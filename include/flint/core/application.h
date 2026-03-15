@@ -1,0 +1,96 @@
+#pragma once
+#include <memory>
+#include <string>
+
+#include <flint/audio/audio.h>
+#include <flint/core/asset-loader.h>
+#include <flint/core/state.h>
+#include <flint/window/IWindow.h>
+
+namespace Flint {
+  class GPURenderer;
+
+  /**
+   * @brief Entry-point base class for a Flint application.
+   */
+  class Application {
+    public:
+      /**
+       * @brief Construct and initialize a Flint application.
+       *
+       * Create and initialize application systems (window GPU renderer, Audio engine, and input
+       * manager)
+       *
+       * @param width Initial window width in pixels.
+       * @param height Initial window width in pixels.
+       * @param title Window title string.
+       * @param assetLoader Asset loader used by th render and games states.
+       */
+      Application(int width, int height, const std::string &title, IAssetLoader &assetLoader);
+      virtual ~Application();
+      void run();
+
+      /** @brief returns A window reference. **/
+      IWindow &getWindow() {
+        return *m_window;
+      }
+
+      /** @brief returns A reference to the GPU renderer. **/
+      GPURenderer &getRenderer() {
+        return *m_gpuRenderer;
+      }
+
+      /** @brief returns A reference to the state manager. **/
+      StateManager &getStateManager() {
+        return m_stateManager;
+      }
+
+      /** @brief returns A reference to the audio engine. **/
+      Audio &getAudioEngine() {
+        return m_audioEngine;
+      }
+
+      /** @brief returns A reference to the asset loader **/
+      IAssetLoader &getAssetLoader() {
+        return m_assetLoader;
+      }
+
+      virtual void close();
+
+    protected:
+      /**
+       * @brief Factory method that creates the game state pushed into the stack.
+       *
+       * Called once in during run() before the main loop begins.
+       *
+       * @return Owning pointer to the initial State.
+       */
+      virtual std::unique_ptr<State> createInitialState() = 0;
+
+      /**
+       * @brief Optional hook called after engine is fully initialized.
+       *
+       * Override to perform additional one-time setup before the first frame.
+       */
+      virtual void onInit() {
+      }
+
+      /**
+       * @brief Optional hook called just before the engine shuts down.
+       *
+       * Override to release resources that depend on the engine still being alive.
+       */
+      virtual void onShutdown() {
+      }
+
+    private:
+      IAssetLoader                &m_assetLoader;
+      std::unique_ptr<IWindow>     m_window;
+      Audio                        m_audioEngine;
+      std::unique_ptr<GPURenderer> m_gpuRenderer;
+      StateManager                 m_stateManager;
+      bool                         m_minimized = false;
+      void                         init(int width, int height, const std::string &title);
+      void                         setupGlobalEvents();
+  };
+}

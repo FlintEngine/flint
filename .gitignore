@@ -1,0 +1,15 @@
+# Generated documentation
+html/
+latex/
+doxygen
+.doxygen
+.doxygen.bak
+
+# Compiled artifacts
+*.spv
+*.msl
+*.dxil
+
+# Build output
+bin/
+bin-intermediates/
