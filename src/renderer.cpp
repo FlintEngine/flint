@@ -1,7 +1,6 @@
 ﻿#include <spdlog/spdlog.h>
 
 #include <algorithm>
-#include <cstring>
 #include <stdexcept>
 
 #include <SDL3/SDL_log.h>
@@ -15,10 +14,11 @@
 
 namespace Flint {
 
-  GPURenderer::GPURenderer(IWindow *window, IAssetLoader &assetLoader)
+  GPURenderer::GPURenderer(IWindow *window, IAssetLoader &assetLoader, ShaderFormat shaderFormat)
     : m_iWindow(window),
       m_assetLoader(assetLoader),
-      m_sdlWindow(static_cast<SDL_Window *>(window->getNativeHandle())) {
+      m_sdlWindow(static_cast<SDL_Window *>(window->getNativeHandle())),
+      m_shaderFormat(shaderFormat) {
 #ifdef __APPLE__
     SDL_GPUShaderFormat shaderFormats = SDL_GPU_SHADERFORMAT_MSL;
 #else
@@ -148,9 +148,21 @@ namespace Flint {
     m_defaultViewport = viewport;
   }
 
-  void GPURenderer::setCamera(const Camera &cam) {
-    m_currentCameraView = FloatRect({cam.getViewRect().x, cam.getViewRect().y},
-                                    {cam.getViewRect().w, cam.getViewRect().h});
+  void GPURenderer::setCamera(const Camera &camera) {
+    m_currentCameraView = FloatRect({camera.getViewRect().x, camera.getViewRect().y},
+                                    {camera.getViewRect().w, camera.getViewRect().h});
+  }
+
+  std::string GPURenderer::getShaderPath(const std::string &basePath) const {
+    return basePath + getShaderExtension(m_shaderFormat);
+  }
+
+  std::vector<char> GPURenderer::loadShader(const std::string &basePath) const {
+    auto path = getShaderPath(basePath);
+    if (!m_assetLoader.hasAsset(path)) {
+      throw std::runtime_error("Shader not found: " + path);
+    }
+    return m_assetLoader.getAsset(path);
   }
 
   SDL_Renderer *GPURenderer::getSDLRenderer() const {
@@ -248,22 +260,19 @@ namespace Flint {
 
     SDL_GPUTextureFormat swapchainFormat = SDL_GetGPUSwapchainTextureFormat(m_gpuDevice,
                                                                             m_sdlWindow);
-    ShaderFormat         format = getPlatformShaderFormat();
 
     try {
-      auto spriteVertPath = getShaderPath("shaders/sprite.vert");
-      auto spriteFragPath = getShaderPath("shaders/sprite.frag");
-      auto spriteVertData = m_assetLoader.getAsset(spriteVertPath);
-      auto spriteFragData = m_assetLoader.getAsset(spriteFragPath);
+      auto spriteVertData = loadShader("shaders/sprite.vert");
+      auto spriteFragData = loadShader("shaders/sprite.frag");
 
-      m_spriteShader = std::make_unique<Shader>(m_gpuDevice);
+      m_spriteShader = std::make_unique<Shader>(m_gpuDevice, m_shaderFormat);
       if (!m_spriteShader->loadFromMemory(ShaderStage::Vertex, spriteVertData.data(),
-                                          spriteVertData.size(), format, 0, 0, 0, 1)) {
+                                          spriteVertData.size(), 0, 0, 0, 1)) {
         spdlog::error("Failed to load sprite vertex shader");
         return;
       }
       if (!m_spriteShader->loadFromMemory(ShaderStage::Fragment, spriteFragData.data(),
-                                          spriteFragData.size(), format, 1, 0, 0, 1)) {
+                                          spriteFragData.size(), 1, 0, 0, 1)) {
         spdlog::error("Failed to load sprite fragment shader");
         return;
       }
@@ -278,14 +287,14 @@ namespace Flint {
       auto shapeVertData = m_assetLoader.getAsset(shapeVertPath);
       auto shapeFragData = m_assetLoader.getAsset(shapeFragPath);
 
-      m_shapeShader = std::make_unique<Shader>(m_gpuDevice);
+      m_shapeShader = std::make_unique<Shader>(m_gpuDevice, m_shaderFormat);
       if (!m_shapeShader->loadFromMemory(ShaderStage::Vertex, shapeVertData.data(),
-                                         shapeVertData.size(), format, 0, 0, 0, 1)) {
+                                         shapeVertData.size(), 0, 0, 0, 1)) {
         spdlog::error("Failed to load shape vertex shader");
         return;
       }
       if (!m_shapeShader->loadFromMemory(ShaderStage::Fragment, shapeFragData.data(),
-                                         shapeFragData.size(), format, 1, 0, 0, 1)) {
+                                         shapeFragData.size(), 1, 0, 0, 1)) {
         spdlog::error("Failed to load shape fragment shader");
         return;
       }
@@ -300,14 +309,14 @@ namespace Flint {
       auto primitiveVertData = m_assetLoader.getAsset(primitiveVertPath);
       auto primitiveFragData = m_assetLoader.getAsset(primitiveFragPath);
 
-      m_primitiveShader = std::make_unique<Shader>(m_gpuDevice);
+      m_primitiveShader = std::make_unique<Shader>(m_gpuDevice, m_shaderFormat);
       if (!m_primitiveShader->loadFromMemory(ShaderStage::Vertex, primitiveVertData.data(),
-                                             primitiveVertData.size(), format)) {
+                                             primitiveVertData.size())) {
         spdlog::error("Failed to load primitive vertex shader");
         return;
       }
       if (!m_primitiveShader->loadFromMemory(ShaderStage::Fragment, primitiveFragData.data(),
-                                             primitiveFragData.size(), format)) {
+                                             primitiveFragData.size())) {
         spdlog::error("Failed to load primitive fragment shader");
         return;
       }

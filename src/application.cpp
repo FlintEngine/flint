@@ -1,4 +1,6 @@
 ﻿#include <SDL3/SDL.h>
+#include <SDL3_ttf/SDL_textengine.h>
+#include <SDL3_ttf/SDL_ttf.h>
 #include <flint/core/application.h>
 #include <flint/graphics/renderer.h>
 #include <flint/input/input.h>
@@ -6,10 +8,10 @@
 
 namespace Flint {
 
-  Application::Application(int width, int height, const std::string &title,
-                           IAssetLoader &assetLoader)
-    : m_assetLoader(assetLoader) {
-    init(width, height, title);
+  Application::Application(const FlintConfig &config, IAssetLoader &assetLoader)
+    : m_config(config),
+      m_assetLoader(assetLoader) {
+    init();
     setupGlobalEvents();
   }
 
@@ -17,11 +19,39 @@ namespace Flint {
     Application::close();
   }
 
-  void Application::init(int width, int height, const std::string &title) {
-    m_window = std::make_unique<SdlWindow>(width, height, title);
-    InputManager::detectController();
-    m_gpuRenderer = std::make_unique<GPURenderer>(m_window.get(), m_assetLoader);
-    m_audioEngine.init();
+  void Application::init() {
+    SDL_SetAppMetadata(m_config.app.appName.c_str(), m_config.app.appVersion.c_str(),
+                       m_config.app.appIdentifier.c_str());
+
+    SDL_SetHint(SDL_HINT_RENDER_VSYNC, m_config.engine.vsync ? "1" : "0");
+
+    m_backend = resolveBackend(m_config.engine.backend);
+
+    if (const char *driver = getGpuDriverHint(m_backend)) {
+      SDL_SetHint(SDL_HINT_GPU_DRIVER, driver);
+    }
+
+    if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD | SDL_INIT_AUDIO | SDL_INIT_HAPTIC)) {
+      throw std::runtime_error(SDL_GetError());
+    }
+
+    if (m_config.engine.initTrueTypeFont) {
+      if (!TTF_Init()) {
+        throw std::runtime_error("TTF_Init failed");
+      }
+    }
+
+    m_window = std::make_unique<SdlWindow>(m_config.app, m_backend);
+    m_gpuRenderer = std::make_unique<GPURenderer>(m_window.get(), m_assetLoader,
+                                                  getShaderFormat(m_backend));
+
+    if (m_config.engine.enableAudio) {
+      m_audioEngine.init();
+    }
+
+    if (m_config.engine.enableGamepads) {
+      InputManager::detectController();
+    }
   }
 
   void Application::setupGlobalEvents() {
@@ -131,12 +161,23 @@ namespace Flint {
 
   void Application::close() {
     InputManager::shutdown();
+
     m_audioEngine.cleanup();
+
     m_stateManager.clearStates();
-    if (m_window->isOpen()) {
+
+    if (m_window && m_window->isOpen()) {
       m_window->close();
     }
+
     m_gpuRenderer.reset();
+    m_window.reset();
+
+    if (m_config.engine.initTrueTypeFont) {
+      TTF_Quit();
+    }
+
+    SDL_Quit();
   }
 
 }

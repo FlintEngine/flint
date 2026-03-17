@@ -32,8 +32,9 @@ namespace Flint {
        *
        * @param window         The window that receives rendered frames.
        * @param assetLoader Asset loader used to load built-in shader files.
+       * @param shaderFormat Format used for loading shaders
        */
-      explicit GPURenderer(IWindow *window, IAssetLoader &assetLoader);
+      explicit GPURenderer(IWindow *window, IAssetLoader &assetLoader, ShaderFormat shaderFormat);
       virtual ~GPURenderer();
 
       /**
@@ -100,7 +101,19 @@ namespace Flint {
        *
        * @param viewport SDL GPU viewport rect to apply at the start of each pass.
        */
-      void setCamera(const Camera &cam);
+      void setCamera(const Camera &camera);
+
+      std::unique_ptr<Shader> createShader() const {
+        return std::make_unique<Shader>(m_gpuDevice, m_shaderFormat);
+      }
+
+      std::vector<char> loadShader(const std::string &basePath) const;
+
+      std::string getShaderPath(const std::string &basePath) const;
+
+      ShaderFormat getShaderFormat() const {
+        return m_shaderFormat;
+      }
 
       /**
        * @brief Return the current frame's render pass.
@@ -160,6 +173,7 @@ namespace Flint {
     private:
       IWindow              *m_iWindow = nullptr;
       SDL_Window           *m_sdlWindow = nullptr;
+      ShaderFormat          m_shaderFormat;
       SDL_GPURenderPass    *m_renderPass = nullptr;
       SDL_GPUDevice        *m_gpuDevice = nullptr;
       SDL_GPUCommandBuffer *m_commandBuffer = nullptr;

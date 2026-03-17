@@ -1,8 +1,9 @@
 ﻿#pragma once
+#include "flint/core/config.h"
+
 #include <spdlog/spdlog.h>
 
 #include <memory>
-#include <vector>
 
 #include <SDL3/SDL_gpu.h>
 #include <flint/graphics/gpu/gpu-tracker.h>
@@ -26,61 +27,72 @@ namespace Flint {
   };
 
   /**
-   * @brief Return the shader format appropriate for the current platform.
+   * @brief Map the configured graphics backend to the compiled shader format it expects.
    *
-   * @return ShaderFormat::MSL on Apple platforms, ShaderFormat::SPIRV elsewhere.
+   * METAL -> MSL, D3D12 -> DXIL, and all other values fall back to SPIR-V so Vulkan and AUTO
+   * share the same binaries. Unknown backends also safely default to SPIR-V.
+   *
+   * @param backend Graphics backend selected at runtime.
+   * @return ShaderFormat matching the backend's bytecode requirements.
    */
-  inline ShaderFormat getPlatformShaderFormat() {
-#ifdef __APPLE__
-    return ShaderFormat::MSL;
-#else
-    return ShaderFormat::SPIRV;
-#endif
+  inline ShaderFormat getShaderFormat(GRAPHICS_BACKEND backend) {
+    switch (backend) {
+      case GRAPHICS_BACKEND::METAL:
+        {
+          return ShaderFormat::MSL;
+        }
+      case GRAPHICS_BACKEND::D3D12:
+        {
+          return ShaderFormat::DXIL;
+        }
+      case GRAPHICS_BACKEND::VULKAN:
+      case GRAPHICS_BACKEND::AUTO:
+      default:
+        {
+          return ShaderFormat::SPIRV;
+        }
+    }
   }
 
   /**
-   * @brief Return the file extension corresponding to the current platform's shader format.
+   * @brief Return the file extension corresponding to a given ShaderFormat.
    *
-   * @return ".spv", ".msl", or ".dxil" depending on the platform.
+   * Mirrors the mapping performed by getShaderFormat() so filesystem lookups match runtime
+   * expectations. Defaults to ".spv" to provide a Vulkan-compatible fallback.
+   *
+   * @return ".spv", ".msl", or ".dxil" depending on the format; ".spv" if unrecognized.
    */
-  inline const char *getShaderExtension() {
-    if (getPlatformShaderFormat() == ShaderFormat::SPIRV) {
+  inline const char *getShaderExtension(ShaderFormat format) {
+    if (format == ShaderFormat::SPIRV) {
       return ".spv";
     }
-    if (getPlatformShaderFormat() == ShaderFormat::MSL) {
+    if (format == ShaderFormat::MSL) {
       return ".msl";
     }
-    if (getPlatformShaderFormat() == ShaderFormat::DXIL) {
+    if (format == ShaderFormat::DXIL) {
       return ".dxil";
     }
     return ".spv";
   }
 
   /**
-   * @brief Append the platform-specific shader extension to @p basePath.
+   * @brief Owns a pair of SDL GPU shaders (vertex + fragment) tied to one SDL_GPUDevice.
    *
-   * @param basePath Base path without extension (e.g. "shaders/sprite.vert").
-   * @return Full platform-specific path (e.g. "shaders/sprite.vert.spv").
-   */
-  inline std::string getShaderPath(const std::string &basePath) {
-    return basePath + getShaderExtension();
-  }
-
-  /**
-   * @brief Owns a pair of SDL GPU shaders (vertex + fragment) for one rendering pipeline.
-   *
-   * Shaders are loaded from in-memory bytecode via loadFromMemory().  The
-   * Shader object keeps both stages alive until cleanup() or destruction.
+   * Shaders are loaded from precompiled bytecode via loadFromMemory() and stay alive until
+   * cleanup() or destruction, guaranteeing GPU resources are reclaimed even if only one stage
+   * was created.
    */
   class Shader {
     public:
       /**
-       * @brief Construct a Shader bound to @p device.
+       * @brief Construct a Shader bound to @p device and configured for @p format binaries.
        *
        * @param device SDL GPU device that will own the shader objects.
+       * @param format Shader bytecode format used to set entry points and SDL formats.
        */
-      Shader(SDL_GPUDevice *device)
-        : m_device(device) {
+      Shader(SDL_GPUDevice *device, ShaderFormat format)
+        : m_device(device),
+          m_format(format) {
       }
 
       virtual ~Shader() {
@@ -89,27 +101,29 @@ namespace Flint {
       }
 
       /**
-       * @brief Compile and upload a shader stage from bytecode in memory.
+       * @brief Compile and upload a shader stage from bytecode already present in memory.
+       *
+       * The supplied data must remain valid for the duration of the call. Reloading a stage
+       * replaces any existing SDL shader of the same type after releasing it.
        *
        * @param stage              Which stage to load (Vertex or Fragment).
        * @param data               Pointer to shader bytecode.
        * @param size               Size of @p data in bytes.
-       * @param format             Bytecode format (SPIRV, MSL, or DXIL).
        * @param numSamplers        Number of texture samplers declared in the shader.
        * @param numStorageTextures Number of storage textures declared in the shader.
        * @param numStorageBuffers  Number of storage buffers declared in the shader.
        * @param numUniformBuffers  Number of uniform buffers declared in the shader.
-       * @return true if the shader stage was created successfully.
+       * @return true if creation succeeded; false if SDL reports an error.
        */
-      bool loadFromMemory(ShaderStage stage, const void *data, size_t size, ShaderFormat format,
-                          Uint32 numSamplers = 0, Uint32 numStorageTextures = 0,
-                          Uint32 numStorageBuffers = 0, Uint32 numUniformBuffers = 0) {
+      bool loadFromMemory(ShaderStage stage, const void *data, size_t size, Uint32 numSamplers = 0,
+                          Uint32 numStorageTextures = 0, Uint32 numStorageBuffers = 0,
+                          Uint32 numUniformBuffers = 0) {
         SDL_GPUShaderCreateInfo createInfo{};
         createInfo.code = static_cast<const Uint8 *>(data);
         createInfo.code_size = size;
-        createInfo.entrypoint = (format == ShaderFormat::MSL) ? "main0" : "main";
+        createInfo.entrypoint = (m_format == ShaderFormat::MSL) ? "main0" : "main";
 
-        switch (format) {
+        switch (m_format) {
           case ShaderFormat::SPIRV:
             createInfo.format = SDL_GPU_SHADERFORMAT_SPIRV;
             break;
@@ -154,25 +168,25 @@ namespace Flint {
         return true;
       }
 
-      /** @brief Return the vertex shader handle, or nullptr if not yet loaded. */
+      /** @brief Return the vertex shader handle tracked by this object (nullptr if absent). */
       SDL_GPUShader *getVertexShader() const {
         return m_vertexShader;
       }
 
-      /** @brief Return the fragment shader handle, or nullptr if not yet loaded. */
+      /** @brief Return the fragment shader handle tracked by this object (nullptr if absent). */
       SDL_GPUShader *getFragmentShader() const {
         return m_fragmentShader;
       }
 
-      /** @brief Return the SDL GPU device that owns these shaders. */
+      /** @brief Return the SDL GPU device that owns these shaders (may be nullptr before init). */
       SDL_GPUDevice *getDevice() const {
         return m_device;
       }
 
       /**
-       * @brief Release both shader stages and reset their handles to nullptr.
+       * @brief Release both shader stages, if present, and reset their handles to nullptr.
        *
-       * Safe to call multiple times.
+       * Safe to call multiple times and invoked automatically by the destructor.
        */
       void cleanup() {
         spdlog::info("Releasing Shader resources");
@@ -193,5 +207,6 @@ namespace Flint {
       SDL_GPUDevice *m_device = nullptr;
       SDL_GPUShader *m_vertexShader = nullptr;
       SDL_GPUShader *m_fragmentShader = nullptr;
+      ShaderFormat   m_format;
   };
 }

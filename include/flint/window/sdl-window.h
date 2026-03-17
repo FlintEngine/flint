@@ -1,14 +1,13 @@
 ﻿#pragma once
 #include "../graphics/gpu/gpu-context.h"
 #include "IWindow.h"
+#include "flint/core/config.h"
 
 #include <spdlog/spdlog.h>
 
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_gpu.h>
 #include <SDL3/SDL_render.h>
-#include <SDL3_ttf/SDL_textengine.h>
-#include <SDL3_ttf/SDL_ttf.h>
 
 namespace Flint {
   /**
@@ -24,11 +23,9 @@ namespace Flint {
       /**
        * @brief Create and show an SDL window.
        *
-       * @param width  Initial window width in pixels.
-       * @param height Initial window height in pixels.
-       * @param title  Window title bar string.
+       * @param config Application configuration
        */
-      SdlWindow(int width, int height, const std::string &title);
+      explicit SdlWindow(const ApplicationConfig &config, GRAPHICS_BACKEND backend);
       ~SdlWindow() override;
 
       void display() override;

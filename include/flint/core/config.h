@@ -1,0 +1,101 @@
+#pragma once
+#include <string>
+
+namespace Flint {
+  /**
+   * @brief Selects which GPU backend Flint should initialize.
+   *
+   * AUTO defers to resolveBackend() to pick a platform-appropriate default; other values force
+   * Vulkan, Metal, or D3D12 explicitly.
+   */
+  enum class GRAPHICS_BACKEND {
+    AUTO,   /**< Let Flint choose a backend appropriate for the platform. */
+    VULKAN, /**< Force the Vulkan renderer. */
+    METAL,  /**< Force the Metal renderer (Apple platforms). */
+    D3D12   /**< Force the Direct3D 12 renderer. */
+  };
+
+  /**
+   * @brief Convert AUTO into a concrete backend by inspecting the target platform.
+   *
+   * Non-AUTO inputs are returned unchanged so call sites can safely pass user preferences through.
+   */
+  inline GRAPHICS_BACKEND resolveBackend(GRAPHICS_BACKEND backend) {
+    if (backend != GRAPHICS_BACKEND::AUTO) {
+      return backend;
+    }
+
+#if defined(__APPLE__)
+    return GRAPHICS_BACKEND::METAL;
+#elif defined(_WIN32) || defined(__linux__)
+    return GRAPHICS_BACKEND::VULKAN;
+#else
+    return GRAPHICS_BACKEND::VULKAN;
+#endif
+  }
+
+  /**
+   * @brief Translate a backend setting into SDL's GPU driver hint string.
+   *
+   * Returns nullptr when letting SDL choose the driver (AUTO) or if an unknown backend slips
+   * through.
+   */
+  inline const char *getGpuDriverHint(GRAPHICS_BACKEND backend) {
+    switch (backend) {
+      case GRAPHICS_BACKEND::VULKAN:
+        {
+          return "VULKAN";
+        }
+      case GRAPHICS_BACKEND::METAL:
+        {
+          return "METAL";
+        }
+      case GRAPHICS_BACKEND::D3D12:
+        {
+          return "direct3d12";
+        }
+      case GRAPHICS_BACKEND::AUTO:
+      default:
+        {
+          return nullptr;
+        }
+    }
+  }
+
+  /**
+   * @brief User-facing metadata and window defaults for a Flint-powered application.
+   */
+  struct ApplicationConfig {
+      std::string appName = "Flint App";            /**< Display name shown in logs/overlays. */
+      std::string appVersion = "0.1.0";             /**< Semantic version exposed to the OS. */
+      std::string appIdentifier = "com.example.flint-app"; /**< Bundle/app identifier string. */
+
+      std::string windowTitle = "Flint"; /**< Title-bar text for the main window. */
+      int         width = 1280;           /**< Default window width in pixels. */
+      int         height = 720;           /**< Default window height in pixels. */
+
+      bool resizable = true;  /**< Allow users to resize the window. */
+      bool fullscreen = false; /**< Start the window in fullscreen mode. */
+  };
+
+  /**
+   * @brief Engine initialization toggles that control runtime systems and GPU behavior.
+   */
+  struct EngineConfig {
+      GRAPHICS_BACKEND backend = GRAPHICS_BACKEND::AUTO; /**< Target GPU backend. */
+      bool             vsync = true;                     /**< Sync frame swaps to display refresh. */
+      bool             enableAudio = true;               /**< Initialize the audio subsystem. */
+      bool             enableGamepads = true;            /**< Enable controller input support. */
+      bool             enableHaptics = true;             /**< Enable SDL haptics if hardware exists. */
+      bool             verboseSdlLogging = false;        /**< Forward detailed SDL logs to stdout. */
+      bool             initTrueTypeFont = true;          /**< Initialize SDL_ttf for font rendering. */
+  };
+
+  /**
+   * @brief Aggregate configuration passed to the engine bootstrap code.
+   */
+  struct FlintConfig {
+      ApplicationConfig app{}; /**< Application-level metadata/window defaults. */
+      EngineConfig      engine{}; /**< Engine runtime toggles and backend selection. */
+  };
+}

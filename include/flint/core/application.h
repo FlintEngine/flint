@@ -1,4 +1,6 @@
 #pragma once
+#include "config.h"
+
 #include <memory>
 #include <string>
 
@@ -21,12 +23,10 @@ namespace Flint {
        * Create and initialize application systems (window GPU renderer, Audio engine, and input
        * manager)
        *
-       * @param width Initial window width in pixels.
-       * @param height Initial window width in pixels.
-       * @param title Window title string.
+       * @param config Configurations
        * @param assetLoader Asset loader used by th render and games states.
        */
-      Application(int width, int height, const std::string &title, IAssetLoader &assetLoader);
+      Application(const FlintConfig &config, IAssetLoader &assetLoader);
       virtual ~Application();
       void run();
 
@@ -53,6 +53,10 @@ namespace Flint {
       /** @brief returns A reference to the asset loader **/
       IAssetLoader &getAssetLoader() {
         return m_assetLoader;
+      }
+
+      const FlintConfig &getConfig() const {
+        return m_config;
       }
 
       virtual void close();
@@ -84,13 +88,16 @@ namespace Flint {
       }
 
     private:
+      void init();
+      void setupGlobalEvents();
+
+      FlintConfig                  m_config;
+      GRAPHICS_BACKEND             m_backend;
       IAssetLoader                &m_assetLoader;
       std::unique_ptr<IWindow>     m_window;
       Audio                        m_audioEngine;
       std::unique_ptr<GPURenderer> m_gpuRenderer;
       StateManager                 m_stateManager;
       bool                         m_minimized = false;
-      void                         init(int width, int height, const std::string &title);
-      void                         setupGlobalEvents();
   };
 }
