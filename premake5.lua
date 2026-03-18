@@ -1,0 +1,87 @@
+local engine_root = path.getabsolute(".")
+if not output_dir then
+    output_dir = "%{cfg.buildcfg}-%{cfg.system}-%{cfg.architecture}"
+end
+-- Absolute paths — used by gcc/clang/msvc on Linux, Windows, macOS command line
+local vendor_includes = {
+    engine_root .. "/vendor/sdl/include",
+    engine_root .. "/vendor/sdl_image/include",
+    engine_root .. "/vendor/sdl_ttf/include",
+    engine_root .. "/vendor/sdl_mixer/include",
+    engine_root .. "/vendor/spdlog/include",
+}
+
+-- Workspace-relative paths — required by Xcode so it can resolve
+-- includes relative to the .xcworkspace location
+local vendor_includes_xcode = {
+    "%{wks.location}/engine/vendor/sdl/include",
+    "%{wks.location}/engine/vendor/sdl_image/include",
+    "%{wks.location}/engine/vendor/sdl_ttf/include",
+    "%{wks.location}/engine/vendor/sdl_mixer/include",
+    "%{wks.location}/engine/vendor/spdlog/include",
+}
+
+-- Expose to the game premake so it can reference vendors without
+-- hardcoding engine-internal paths
+flint_vendor_includes       = vendor_includes
+flint_vendor_includes_xcode = vendor_includes_xcode
+flint_engine_root           = engine_root
+
+project "Flint"
+    kind "StaticLib"
+    language "C++"
+    targetdir ("%{wks.location}/bin/" .. output_dir)
+    objdir    ("%{wks.location}/bin-intermediates/" .. output_dir .. "/%{prj.name}")
+
+    files {
+        engine_root .. "/include/**.h",
+        engine_root .. "/src/**.h",
+        engine_root .. "/src/**.cpp",
+        engine_root .. "/src/generated/**.h",
+    }
+
+    includedirs {
+        engine_root .. "/include",
+        engine_root .. "/src",
+    }
+    externalincludedirs(vendor_includes)
+
+    filter { "system:windows" }
+        cppdialect "c++20"
+        buildoptions { "/utf-8" }
+        prebuildcommands {
+            'call "' .. engine_root .. '/scripts/generate-shaders.bat"'
+        }
+
+    filter { "system:linux" }
+        cppdialect "c++20"
+        buildoptions { "-Wall", "-Wextra", "-pedantic" }
+        prebuildcommands {
+            'chmod +x "' .. engine_root .. '/scripts/generate-shaders.sh"',
+            '"' .. engine_root .. '/scripts/generate-shaders.sh"',
+        }
+
+    filter { "system:macosx" }
+        cppdialect "c++20"
+        buildoptions { "-std=c++20" }
+        prebuildcommands {
+            'chmod +x "' .. engine_root .. '/scripts/generate-shaders.sh"',
+            '"' .. engine_root .. '/scripts/generate-shaders.sh"',
+        }
+        xcodebuildsettings {
+            ["ALWAYS_SEARCH_USER_PATHS"] = "NO",
+            ["MACOSX_DEPLOYMENT_TARGET"] = "14.6",
+            ["ARCHS"] = "arm64 x86_64",
+            ["ONLY_ACTIVE_ARCH"] = "NO",
+        }
+        externalincludedirs(vendor_includes_xcode)
+
+    filter { "configurations:Debug" }
+        defines { "DEBUG", "SDL_STATIC" }
+        symbols "On"
+
+    filter { "configurations:Release" }
+        defines { "NDEBUG", "SDL_STATIC" }
+        optimize "On"
+
+    filter {}

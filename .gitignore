@@ -9,7 +9,25 @@ doxygen
 *.spv
 *.msl
 *.dxil
+src/generated
 
 # Build output
 bin/
 bin-intermediates/
+
+# VisualStudio Project Files and settings
+**.sln
+**.vcxproj
+**.vcxproj.**
+
+# Makefile project
+Makefile
+*.make
+
+# 3rd party dependencies
+vendor/sdl
+vendor/sdl_ttf
+vendor/sdl_image
+vendor/sdl_mixer
+vendor/spdlog
+vendor/tmxlite
