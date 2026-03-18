@@ -1,10 +1,10 @@
 #include "flint/graphics/pipelines/shape-pipeline.h"
 
-#include <generated/shape_frag_spv.h>
-#include <generated/shape_vert_spv.h>
+#include "generated/shape_frag_spv.h"
+#include "generated/shape_vert_spv.h"
 #ifdef __APPLE__
-  #include <generated/shape_frag_msl.h>
-  #include <generated/shape_vert_msl.h>
+  #include "generated/shape_frag_msl.h"
+  #include "generated/shape_vert_msl.h"
 #endif
 #include <cstring>
 

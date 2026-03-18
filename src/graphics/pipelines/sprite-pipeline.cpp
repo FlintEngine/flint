@@ -1,10 +1,10 @@
 #include "flint/graphics/pipelines/sprite-pipeline.h"
 
-#include <generated/sprite_frag_spv.h>
-#include <generated/sprite_vert_spv.h>
+#include "generated/sprite_frag_spv.h"
+#include "generated/sprite_vert_spv.h"
 #ifdef __APPLE__
-  #include <generated/sprite_frag_msl.h>
-  #include <generated/sprite_vert_msl.h>
+  #include "generated/sprite_frag_msl.h"
+  #include "generated/sprite_vert_msl.h"
 #endif
 #include <cstring>
 
