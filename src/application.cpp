@@ -30,9 +30,22 @@ namespace Flint {
     if (const char *driver = getGpuDriverHint(m_backend)) {
       SDL_SetHint(SDL_HINT_GPU_DRIVER, driver);
     }
+    Uint32 flags = SDL_INIT_VIDEO;
+    if (m_config.engine.enableGamepads) {
+      flags |= SDL_INIT_GAMEPAD;
+    }
+    if (m_config.engine.enableHaptics) {
+      flags |= SDL_INIT_HAPTIC;
+    }
 
-    if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD | SDL_INIT_AUDIO | SDL_INIT_HAPTIC)) {
+    if (!SDL_Init(flags)) {
       throw std::runtime_error(SDL_GetError());
+    }
+    if (m_config.engine.enableAudio) {
+      if (!SDL_InitSubSystem(SDL_INIT_AUDIO)) {
+        spdlog::warn("Audio unavailable: {} - continuing without audio", SDL_GetError());
+        m_config.engine.enableAudio = false;
+      }
     }
 
     if (m_config.engine.initTrueTypeFont) {
