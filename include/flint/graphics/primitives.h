@@ -1,11 +1,10 @@
 ﻿#pragma once
 #include "drawable.h"
+#include "flint/math/types.h"
+#include "flint/window/IWindow.h"
 #include "renderer.h"
 
 #include <vector>
-
-#include <flint/math/types.h>
-#include <flint/window/IWindow.h>
 
 namespace Flint {
   /**

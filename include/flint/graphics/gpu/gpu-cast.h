@@ -1,9 +1,9 @@
 ﻿#pragma once
 
-#include <spdlog/spdlog.h>
+#include "flint/graphics/gpu/gpu-context.h"
+#include "flint/window/IWindow.h"
 
-#include <flint/graphics/gpu/gpu-context.h>
-#include <flint/window/IWindow.h>
+#include <spdlog/spdlog.h>
 
 namespace Flint {
 

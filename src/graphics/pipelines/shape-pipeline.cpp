@@ -1,4 +1,5 @@
-#include <flint/graphics/pipelines/shape-pipeline.h>
+#include "flint/graphics/pipelines/shape-pipeline.h"
+
 #include <generated/shape_frag_spv.h>
 #include <generated/shape_vert_spv.h>
 #ifdef __APPLE__

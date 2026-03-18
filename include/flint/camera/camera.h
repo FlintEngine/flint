@@ -1,12 +1,12 @@
 ﻿#pragma once
 #define SDL_CAMERA_IMPLEMENTATION
 #include "camera-backend.h"
+#include "flint/camera/camera-backend.h"
+#include "flint/math/types.h"
 
 #include <algorithm>
 
 #include <SDL3/SDL.h>
-#include <flint/camera/camera-backend.h>
-#include <flint/math/types.h>
 
 namespace Flint {
   class Camera {

@@ -1,4 +1,5 @@
-#include <flint/graphics/pipelines/primitives-pipeline.h>
+#include "flint/graphics/pipelines/primitives-pipeline.h"
+
 #include <generated/primitive_frag_spv.h>
 #include <generated/primitive_vert_spv.h>
 #ifdef __APPLE__

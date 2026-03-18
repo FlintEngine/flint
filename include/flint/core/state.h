@@ -1,11 +1,11 @@
 #pragma once
+#include "flint/graphics/renderer.h"
+#include "flint/window/IWindow.h"
+
 #include <functional>
 #include <memory>
 #include <queue>
 #include <stack>
-
-#include <flint/graphics/renderer.h>
-#include <flint/window/IWindow.h>
 
 namespace Flint {
 

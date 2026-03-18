@@ -1,12 +1,12 @@
 #pragma once
 
 #include "event.h"
+#include "flint/window/IWindow.h"
 
 #include <set>
 
 #include <SDL3/SDL_gamepad.h>
 #include <SDL3/SDL_keycode.h>
-#include <flint/window/IWindow.h>
 
 namespace Flint {
   /**

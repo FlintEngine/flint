@@ -1,6 +1,6 @@
-﻿#include <iostream>
+﻿#include "flint/window/sdl-window.h"
 
-#include <flint/window/sdl-window.h>
+#include <iostream>
 
 namespace Flint {
 

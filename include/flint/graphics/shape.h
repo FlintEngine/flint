@@ -1,10 +1,11 @@
 ﻿#pragma once
+#include "flint/graphics/color.h"
+#include "flint/graphics/drawable.h"
+#include "flint/graphics/texture.h"
+#include "flint/math/types.h"
+#include "flint/window/IWindow.h"
+
 #include <SDL3/SDL.h>
-#include <flint/graphics/color.h>
-#include <flint/graphics/drawable.h>
-#include <flint/graphics/texture.h>
-#include <flint/math/types.h>
-#include <flint/window/IWindow.h>
 
 namespace Flint {
   class Texture;

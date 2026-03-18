@@ -1,10 +1,12 @@
-﻿#include <SDL3/SDL.h>
+﻿#include "flint/core/application.h"
+
+#include "flint/graphics/renderer.h"
+#include "flint/input/input.h"
+#include "flint/window/sdl-window.h"
+
+#include <SDL3/SDL.h>
 #include <SDL3_ttf/SDL_textengine.h>
 #include <SDL3_ttf/SDL_ttf.h>
-#include <flint/core/application.h>
-#include <flint/graphics/renderer.h>
-#include <flint/input/input.h>
-#include <flint/window/sdl-window.h>
 
 namespace Flint {
 

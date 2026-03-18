@@ -1,11 +1,12 @@
-﻿#include <cmath>
+﻿#include "flint/graphics/circle-shape.h"
+
+#include "flint/graphics/build-matrix.h"
+#include "flint/graphics/quad-vertex-buffer.h"
+#include "flint/graphics/renderer.h"
+
+#include <cmath>
 #include <cstring>
 #include <numbers>
-
-#include <flint/graphics/build-matrix.h>
-#include <flint/graphics/circle-shape.h>
-#include <flint/graphics/quad-vertex-buffer.h>
-#include <flint/graphics/renderer.h>
 
 namespace Flint {
 

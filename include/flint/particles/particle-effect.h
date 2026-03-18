@@ -1,7 +1,7 @@
 ﻿#pragma once
 
-#include <flint/camera/camera.h>
-#include <flint/math/types.h>
+#include "flint/camera/camera.h"
+#include "flint/math/types.h"
 
 namespace Flint {
   class GPURenderer;

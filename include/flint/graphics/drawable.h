@@ -1,10 +1,11 @@
 #pragma once
 
+#include "flint/graphics/gpu/gpu-texture.h"
+#include "flint/math/types.h"
+
 #include <memory>
 
 #include <SDL3/SDL_gpu.h>
-#include <flint/graphics/gpu/gpu-texture.h>
-#include <flint/math/types.h>
 
 namespace Flint {
   class GPURenderer;

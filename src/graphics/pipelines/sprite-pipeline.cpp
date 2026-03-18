@@ -1,4 +1,5 @@
-#include <flint/graphics/pipelines/sprite-pipeline.h>
+#include "flint/graphics/pipelines/sprite-pipeline.h"
+
 #include <generated/sprite_frag_spv.h>
 #include <generated/sprite_vert_spv.h>
 #ifdef __APPLE__

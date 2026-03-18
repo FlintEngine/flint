@@ -1,11 +1,12 @@
-﻿#include <spdlog/spdlog.h>
+﻿#include "flint/graphics/sprite.h"
+
+#include "flint/graphics/build-matrix.h"
+#include "flint/graphics/quad-vertex-buffer.h"
+#include "flint/graphics/renderer.h"
+
+#include <spdlog/spdlog.h>
 
 #include <cstring>
-
-#include <flint/graphics/build-matrix.h>
-#include <flint/graphics/quad-vertex-buffer.h>
-#include <flint/graphics/renderer.h>
-#include <flint/graphics/sprite.h>
 
 namespace Flint {
 

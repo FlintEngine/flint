@@ -1,16 +1,18 @@
-﻿#include <spdlog/spdlog.h>
+﻿#include "flint/graphics/renderer.h"
+
+#include "flint/graphics/circle-shape.h"
+#include "flint/graphics/gpu/gpu-cast.h"
+#include "flint/graphics/quad-vertex-buffer.h"
+#include "flint/graphics/rectangle-shape.h"
+#include "flint/graphics/shaders.h"
+
+#include <spdlog/spdlog.h>
 
 #include <algorithm>
 #include <stdexcept>
 
 #include <SDL3/SDL_log.h>
 #include <SDL3/SDL_video.h>
-#include <flint/graphics/circle-shape.h>
-#include <flint/graphics/gpu/gpu-cast.h>
-#include <flint/graphics/quad-vertex-buffer.h>
-#include <flint/graphics/rectangle-shape.h>
-#include <flint/graphics/renderer.h>
-#include <flint/graphics/shaders.h>
 
 namespace Flint {
 

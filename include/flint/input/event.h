@@ -1,8 +1,9 @@
 ﻿#pragma once
+#include "flint/math/types.h"
+
 #include <cstdint>
 
 #include <SDL3/SDL_keycode.h>
-#include <flint/math/types.h>
 
 namespace Flint {
   /**
