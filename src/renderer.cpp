@@ -262,65 +262,19 @@ namespace Flint {
                                                                             m_sdlWindow);
 
     try {
-      auto spriteVertData = loadShader("shaders/sprite.vert");
-      auto spriteFragData = loadShader("shaders/sprite.frag");
-
-      m_spriteShader = std::make_unique<Shader>(m_gpuDevice, m_shaderFormat);
-      if (!m_spriteShader->loadFromMemory(ShaderStage::Vertex, spriteVertData.data(),
-                                          spriteVertData.size(), 0, 0, 0, 1)) {
-        spdlog::error("Failed to load sprite vertex shader");
-        return;
-      }
-      if (!m_spriteShader->loadFromMemory(ShaderStage::Fragment, spriteFragData.data(),
-                                          spriteFragData.size(), 1, 0, 0, 1)) {
-        spdlog::error("Failed to load sprite fragment shader");
-        return;
-      }
-      if (!m_spritePipeline.initialize(m_gpuDevice, m_spriteShader.get(), swapchainFormat)) {
+      if (!m_spritePipeline.initialize(m_gpuDevice, getShaderFormat(), swapchainFormat)) {
         spdlog::error("Failed to initialize sprite pipeline");
       } else {
         spdlog::info("Sprite pipeline initialized successfully");
       }
 
-      auto shapeVertPath = getShaderPath("shaders/shape.vert");
-      auto shapeFragPath = getShaderPath("shaders/shape.frag");
-      auto shapeVertData = m_assetLoader.getAsset(shapeVertPath);
-      auto shapeFragData = m_assetLoader.getAsset(shapeFragPath);
-
-      m_shapeShader = std::make_unique<Shader>(m_gpuDevice, m_shaderFormat);
-      if (!m_shapeShader->loadFromMemory(ShaderStage::Vertex, shapeVertData.data(),
-                                         shapeVertData.size(), 0, 0, 0, 1)) {
-        spdlog::error("Failed to load shape vertex shader");
-        return;
-      }
-      if (!m_shapeShader->loadFromMemory(ShaderStage::Fragment, shapeFragData.data(),
-                                         shapeFragData.size(), 1, 0, 0, 1)) {
-        spdlog::error("Failed to load shape fragment shader");
-        return;
-      }
-      if (!m_shapePipeline.initialize(m_gpuDevice, m_shapeShader.get(), swapchainFormat)) {
+      if (!m_shapePipeline.initialize(m_gpuDevice, getShaderFormat(), swapchainFormat)) {
         spdlog::error("Failed to initialize shape pipeline");
       } else {
         spdlog::info("Shape pipeline initialized successfully");
       }
 
-      auto primitiveVertPath = getShaderPath("shaders/primitive.vert");
-      auto primitiveFragPath = getShaderPath("shaders/primitive.frag");
-      auto primitiveVertData = m_assetLoader.getAsset(primitiveVertPath);
-      auto primitiveFragData = m_assetLoader.getAsset(primitiveFragPath);
-
-      m_primitiveShader = std::make_unique<Shader>(m_gpuDevice, m_shaderFormat);
-      if (!m_primitiveShader->loadFromMemory(ShaderStage::Vertex, primitiveVertData.data(),
-                                             primitiveVertData.size())) {
-        spdlog::error("Failed to load primitive vertex shader");
-        return;
-      }
-      if (!m_primitiveShader->loadFromMemory(ShaderStage::Fragment, primitiveFragData.data(),
-                                             primitiveFragData.size())) {
-        spdlog::error("Failed to load primitive fragment shader");
-        return;
-      }
-      if (!m_primitivePipeline.initialize(m_gpuDevice, m_primitiveShader.get(), swapchainFormat)) {
+      if (!m_primitivePipeline.initialize(m_gpuDevice, getShaderFormat(), swapchainFormat)) {
         spdlog::error("Failed to initialize primitive pipeline");
       } else {
         spdlog::info("Primitive pipeline initialized successfully");
@@ -351,15 +305,6 @@ namespace Flint {
     m_spritePipeline.cleanup();
     m_shapePipeline.cleanup();
     m_primitivePipeline.cleanup();
-    if (m_spriteShader) {
-      m_spriteShader->cleanup();
-    }
-    if (m_shapeShader) {
-      m_shapeShader->cleanup();
-    }
-    if (m_primitiveShader) {
-      m_primitiveShader->cleanup();
-    }
     QuadVertexBuffer::getInstance().cleanup();
   }
 

@@ -1,4 +1,5 @@
 #pragma once
+
 #include <memory>
 #include <vector>
 
@@ -9,6 +10,7 @@
 #include <flint/graphics/color.h>
 #include <flint/graphics/drawable.h>
 #include <flint/graphics/pipelines/primitives-pipeline.h>
+#include <flint/graphics/pipelines/shape-pipeline.h>
 #include <flint/graphics/pipelines/sprite-pipeline.h>
 #include <flint/window/IWindow.h>
 
@@ -186,10 +188,6 @@ namespace Flint {
       SpritePipeline    m_spritePipeline;
       ShapePipeline     m_shapePipeline;
       PrimitivePipeline m_primitivePipeline;
-
-      std::unique_ptr<Shader> m_spriteShader;
-      std::unique_ptr<Shader> m_shapeShader;
-      std::unique_ptr<Shader> m_primitiveShader;
 
       Color m_clearColor = {0, 0, 0, 255};
 

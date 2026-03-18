@@ -26,87 +26,8 @@ namespace Flint {
        * @param swapchainFormat Format of the swapchain/render target
        * @return true if initialization succeeded
        */
-      bool initialize(SDL_GPUDevice *device, Shader *shader, SDL_GPUTextureFormat swapchainFormat) {
-        if (!device) {
-          spdlog::error("PrimitivePipeline: Null device provided");
-          return false;
-        }
-
-        if (!shader || !shader->getVertexShader() || !shader->getFragmentShader()) {
-          spdlog::error("PrimitivePipeline: Invalid shader provided");
-          return false;
-        }
-
-        this->device = device;
-        cleanup();
-
-        SDL_GPUVertexAttribute attrs[2]{};
-        attrs[0].format = SDL_GPU_VERTEXELEMENTFORMAT_FLOAT2;
-        attrs[0].location = 0;
-        attrs[0].offset = 0;
-
-        attrs[1].format = SDL_GPU_VERTEXELEMENTFORMAT_FLOAT4;
-        attrs[1].location = 1;
-        attrs[1].offset = sizeof(float) * 2;
-
-        SDL_GPUVertexBufferDescription vbDesc{};
-        vbDesc.slot = 0;
-        vbDesc.pitch = sizeof(float) * 6;  // 2 floats (pos) + 4 floats (color)
-        vbDesc.input_rate = SDL_GPU_VERTEXINPUTRATE_VERTEX;
-
-        SDL_GPUVertexInputState vertexInput{};
-        vertexInput.vertex_attributes = attrs;
-        vertexInput.num_vertex_attributes = 2;
-        vertexInput.vertex_buffer_descriptions = &vbDesc;
-        vertexInput.num_vertex_buffers = 1;
-
-        SDL_GPUColorTargetDescription colorTarget{};
-        colorTarget.format = swapchainFormat;
-        colorTarget.blend_state.enable_blend = true;
-        colorTarget.blend_state.src_color_blendfactor = SDL_GPU_BLENDFACTOR_SRC_ALPHA;
-        colorTarget.blend_state.dst_color_blendfactor = SDL_GPU_BLENDFACTOR_ONE_MINUS_SRC_ALPHA;
-        colorTarget.blend_state.color_blend_op = SDL_GPU_BLENDOP_ADD;
-        colorTarget.blend_state.src_alpha_blendfactor = SDL_GPU_BLENDFACTOR_ONE;
-        colorTarget.blend_state.dst_alpha_blendfactor = SDL_GPU_BLENDFACTOR_ONE_MINUS_SRC_ALPHA;
-        colorTarget.blend_state.alpha_blend_op = SDL_GPU_BLENDOP_ADD;
-
-        SDL_GPUGraphicsPipelineTargetInfo targetInfo{};
-        targetInfo.color_target_descriptions = &colorTarget;
-        targetInfo.num_color_targets = 1;
-
-        SDL_GPUGraphicsPipelineCreateInfo pipelineInfo{};
-        pipelineInfo.vertex_shader = shader->getVertexShader();
-        pipelineInfo.fragment_shader = shader->getFragmentShader();
-        pipelineInfo.vertex_input_state = vertexInput;
-        pipelineInfo.target_info = targetInfo;
-
-        pipelineInfo.primitive_type = SDL_GPU_PRIMITIVETYPE_LINELIST;
-        linePipeline = SDL_CreateGPUGraphicsPipeline(device, &pipelineInfo);
-        if (!linePipeline) {
-          spdlog::error("PrimitivePipeline: Failed to create line pipeline: {}", SDL_GetError());
-          return false;
-        }
-
-        pipelineInfo.primitive_type = SDL_GPU_PRIMITIVETYPE_LINESTRIP;
-        lineStripPipeline = SDL_CreateGPUGraphicsPipeline(device, &pipelineInfo);
-        if (!lineStripPipeline) {
-          spdlog::error("PrimitivePipeline: Failed to create line strip pipeline: {}",
-                        SDL_GetError());
-          cleanup();
-          return false;
-        }
-
-        pipelineInfo.primitive_type = SDL_GPU_PRIMITIVETYPE_POINTLIST;
-        pointPipeline = SDL_CreateGPUGraphicsPipeline(device, &pipelineInfo);
-        if (!pointPipeline) {
-          spdlog::error("PrimitivePipeline: Failed to create point pipeline: {}", SDL_GetError());
-          cleanup();
-          return false;
-        }
-
-        spdlog::info("PrimitivePipeline: Initialized (lines, line strips, points)");
-        return true;
-      }
+      bool initialize(SDL_GPUDevice *device, ShaderFormat shaderFormat,
+                      SDL_GPUTextureFormat swapchainFormat);
 
       /**
        * Bind the appropriate pipeline for the given primitive type
@@ -145,26 +66,29 @@ namespace Flint {
       }
 
       void cleanup() {
-        if (device) {
+        m_shader.reset();
+        if (m_device) {
           if (linePipeline) {
-            SDL_ReleaseGPUGraphicsPipeline(device, linePipeline);
+            SDL_ReleaseGPUGraphicsPipeline(m_device, linePipeline);
             linePipeline = nullptr;
           }
           if (lineStripPipeline) {
-            SDL_ReleaseGPUGraphicsPipeline(device, lineStripPipeline);
+            SDL_ReleaseGPUGraphicsPipeline(m_device, lineStripPipeline);
             lineStripPipeline = nullptr;
           }
           if (pointPipeline) {
-            SDL_ReleaseGPUGraphicsPipeline(device, pointPipeline);
+            SDL_ReleaseGPUGraphicsPipeline(m_device, pointPipeline);
             pointPipeline = nullptr;
           }
         }
       }
 
     private:
-      SDL_GPUDevice           *device = nullptr;
+      SDL_GPUDevice           *m_device = nullptr;
       SDL_GPUGraphicsPipeline *linePipeline = nullptr;
       SDL_GPUGraphicsPipeline *lineStripPipeline = nullptr;
       SDL_GPUGraphicsPipeline *pointPipeline = nullptr;
+      std::unique_ptr<Shader>  m_shader;
   };
+
 }
