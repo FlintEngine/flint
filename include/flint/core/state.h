@@ -2,9 +2,7 @@
 #include "flint/graphics/renderer.h"
 #include "flint/window/IWindow.h"
 
-#include <functional>
 #include <memory>
-#include <queue>
 #include <stack>
 
 namespace Flint {
@@ -20,17 +18,25 @@ namespace Flint {
     public:
       virtual ~State() = default;
       /**
-       * @brief Process raw input events for this frame.
+       * @brief Process raw input events and translate them into state-specific actions.
        *
-       * @param window The active window, used to query input and window state.
+       * @param window Window providing input state (keyboard, mouse, focus, etc.).
        */
       virtual void handleInput(IWindow &window) = 0;
 
       /**
+       * @brief Advance the simulation logic for this state by @p deltaTime seconds.
        *
-       * @param deltaTime
+       * @param deltaTime Time elapsed since the previous update call.
        */
       virtual void update(float deltaTime) = 0;
+
+      /**
+       * @brief Issue all draw calls necessary to visualize this state.
+       *
+       * @param gpuRenderer Renderer used for submitting GPU work.
+       * @param window      Window supplying viewport and swap-chain context.
+       */
       virtual void render(GPURenderer &gpuRenderer, IWindow &window) = 0;
 
       /**
@@ -59,16 +65,64 @@ namespace Flint {
    */
   class StateManager {
     public:
-      using StatePtr = std::unique_ptr<State>;
-
+      StateManager() = default;
+      virtual ~StateManager() = default;
       /**
        * @brief Describes the kind of stack operation to perform on transition.
        */
       enum class TransitionType {
-        PUSH,   /**< Push a new state on top; current state pauses (onExit). */
-        POP,    /**< Remove the top state; the state below resumes (onEnter). */
-        REPLACE /**< Replace the top state with a new one. */
+        PUSH,    /**< Push a new state on top; current state pauses (onExit). */
+        POP,     /**< Remove the top state; the state below resumes (onEnter). */
+        REPLACE, /**< Replace the top state with a new one. */
+        CLEAR    /**< Remove all states from the stack. */
       };
+
+      /**
+       * @brief Transition description queued for later application.
+       */
+      struct PendingTransition {
+          TransitionType         type;  /**< Operation to perform on the stack. */
+          std::unique_ptr<State> state; /**< State instance associated with PUSH/REPLACE */
+      };
+
+      /**
+       * @brief Push a new state onto the stack and activate it.
+       *
+       * Calls onExit() on the outgoing top (if any) and onEnter() on the new state.
+       *
+       * @param state State instance to take ownership of and push.
+       */
+      void pushState(std::unique_ptr<State> state);
+
+      /**
+       * @brief Pop the current state and resume the one beneath.
+       *
+       * Invokes onExit() on the removed state and onEnter() on the revealed one.
+       */
+      void popState();
+
+      /**
+       * @brief Replace the current state with a new one.
+       *
+       * Safely exits and removes the old top, then pushes the provided state and enters it.
+       *
+       * @param state Replacement state; if null, the stack simply loses its top.
+       */
+      void replaceState(std::unique_ptr<State> state);
+
+      /**
+       * @brief Get currently active (top) state.
+       *
+       * @return Pointer to the top State, or nullptr if the stack is empty.
+       */
+      [[nodiscard]] State *currentState() const;
+
+      /**
+       * @brief Check if there are any states in the stack.
+       *
+       * @return true if the stack is empty, false otherwise.
+       */
+      [[nodiscard]] bool empty() const;
 
       /**
        * @brief Enqueue a state transition to be applied on the next applyTransitions() call.
@@ -76,9 +130,7 @@ namespace Flint {
        * @param type     The transition kind (PUSH, POP, or REPLACE).
        * @param newState The state to push or replace with (ignored for POP).
        */
-      void queueTransition(TransitionType type, StatePtr newState = nullptr) {
-        m_transitionQueue.emplace(type, std::move(newState));
-      }
+      void queueTransition(TransitionType type, std::unique_ptr<State> newState);
 
       /**
        * @brief Execute all pending transitions in FIFO order.
@@ -87,69 +139,19 @@ namespace Flint {
        * Invokes onExit() on states being removed and onEnter() on states
        * that become the new top.
        */
-      void applyTransitions() {
-        while (!m_transitionQueue.empty()) {
-          auto [type, newState] = std::move(m_transitionQueue.front());
-          m_transitionQueue.pop();
-
-          switch (type) {
-            case TransitionType::PUSH:
-              if (currentState()) {
-                currentState()->onExit();
-              }
-              m_states.push_back(std::move(newState));
-              currentState()->onEnter();
-              break;
-
-            case TransitionType::POP:
-              if (!m_states.empty()) {
-                currentState()->onExit();
-                m_states.pop_back();
-              }
-              if (currentState()) {
-                currentState()->onEnter();
-              }
-              break;
-
-            case TransitionType::REPLACE:
-              if (!m_states.empty()) {
-                currentState()->onExit();
-                m_states.pop_back();
-              }
-              m_states.push_back(std::move(newState));
-              currentState()->onEnter();
-              break;
-          }
-        }
-      }
-
-      /**
-       * @brief Return a raw pointer to the currently active (top) state.
-       *
-       * @return Pointer to the top State, or nullptr if the stack is empty.
-       */
-      State *currentState() const {
-        return m_states.empty() ? nullptr : m_states.back().get();
-      }
+      void applyTransitions();
 
       /**
        * @brief Remove all states from the stack, calling onExit() on each.
        */
-      void clearStates() {
-        while (!m_states.empty()) {
-          currentState()->onExit();
-          m_states.pop_back();
-        }
-      }
+      void clearStates();
 
       /**
        * @brief Return read-only access to the full state deque.
        *
        * @return Const reference to the underlying state container (bottom to top).
        */
-      const std::deque<StatePtr> &getStates() const {
-        return m_states;
-      }
+      const std::vector<std::unique_ptr<State>> &getStates() const;
 
       /**
        * @brief Render all states below @p topState in bottom-up order.
@@ -157,16 +159,11 @@ namespace Flint {
        * Useful for transparent or overlay states that need the state beneath
        * them to be visible.
        *
+       * @param gpuRenderer The renderer passed to each state's render call.
        * @param window   Active window passed to each state's render call.
        * @param topState The state to stop at (it is not rendered by this call).
        */
-      void renderAllBelow(IWindow &window, State *topState) const {
-        for (const auto &state : getStates()) {
-          if (state.get() == topState) {
-            break;
-          }
-        }
-      }
+      void renderAllBelow(GPURenderer &gpuRenderer, IWindow &window, State *topState) const;
 
       /**
        * @brief Return the state directly below @p top on the stack.
@@ -174,21 +171,10 @@ namespace Flint {
        * @param top The reference state (must be in the stack).
        * @return Pointer to the state below @p top, or nullptr if none exists.
        */
-      inline State *peekBelow(const State *top) const {
-        if (m_states.size() < 2) {
-          return nullptr;
-        }
-        for (std::size_t i = m_states.size(); i-- > 0;) {
-          if (m_states[i].get() == top && i != 0) {
-            return m_states[i - 1].get();
-          }
-        }
-        return nullptr;
-      }
+      State *peekBelow(const State *top) const;
 
     private:
-      std::deque<StatePtr>                            m_states;
-      std::queue<std::pair<TransitionType, StatePtr>> m_transitionQueue;
-      std::vector<std::unique_ptr<State>>             m_stack;
+      std::vector<std::unique_ptr<State>> m_states;
+      std::deque<PendingTransition>       m_transitionQueue;
   };
 }
