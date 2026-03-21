@@ -75,7 +75,7 @@ namespace Flint {
       void resumeSound(int id);
 
       /**
-       * @brief Query whether a sound is currently paused by a manual pauseSound() call.
+       * @brief Query whether a sound is currently paused.
        *
        * @param id Sound ID to query.
        * @return true if the sound was explicitly paused via pauseSound().

@@ -13,7 +13,7 @@ namespace Flint {
       /**
        * @brief Start the clock if it is currently stopped.
        *
-       * Has no effect if the clock is already m_running.  Resumes from the
+       * Has no effect if the clock is already running. Resumes from the
        * time at which it was last stopped.
        */
       void start();
