@@ -61,22 +61,8 @@ namespace Flint {
     float near_ = -1.0f;
     float far_ = 1.0f;
 
-    float projection[16] = {2.0f / (right - left),
-                            0.0f,
-                            0.0f,
-                            0.0f,
-                            0.0f,
-                            2.0f / (top - bottom),
-                            0.0f,
-                            0.0f,
-                            0.0f,
-                            0.0f,
-                            -2.0f / (far_ - near_),
-                            0.0f,
-                            -(right + left) / (right - left),
-                            -(top + bottom) / (top - bottom),
-                            -(far_ + near_) / (far_ - near_),
-                            1.0f};
+    float projection[16];
+    buildProjectionMatrix(projection, cameraView);
     std::memcpy(push.projection, projection, sizeof(projection));
     push.radius = 0.0f;
     push.padding[0] = 0.0f;
