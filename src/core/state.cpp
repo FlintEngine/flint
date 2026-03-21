@@ -1,7 +1,6 @@
 #include "flint/core/state.h"
 
 #include <algorithm>
-#include <queue>
 
 namespace Flint {
 
