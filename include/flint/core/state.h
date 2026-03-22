@@ -2,8 +2,9 @@
 #include "flint/graphics/renderer.h"
 #include "flint/window/IWindow.h"
 
+#include <deque>
 #include <memory>
-#include <stack>
+#include <vector>
 
 namespace Flint {
 
