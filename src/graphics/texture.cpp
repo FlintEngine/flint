@@ -38,7 +38,7 @@ namespace Flint {
       return false;
     }
 
-    SDL_Surface *surface = IMG_Load_IO(rw, false);
+    SDL_Surface *surface = IMG_Load_IO(rw, true);
     if (!surface) {
       return false;
     }
@@ -95,8 +95,16 @@ namespace Flint {
 
   Texture Texture::fromRenderer(SDL_Renderer *renderer, int width, int height) {
     Texture result = {};
+    if (width <= 0 || height <= 0) {
+      return result;
+    }
+    SDL_Rect readRect;
+    readRect.x = 0;
+    readRect.y = 0;
+    readRect.w = width;
+    readRect.h = height;
 
-    SDL_Surface *surface = SDL_RenderReadPixels(renderer, nullptr);
+    SDL_Surface *surface = SDL_RenderReadPixels(renderer, &readRect);
     if (!surface) {
       return result;
     }
