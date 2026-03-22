@@ -78,7 +78,7 @@ namespace Flint {
        * @brief Query whether a sound is currently paused.
        *
        * @param id Sound ID to query.
-       * @return true if the sound was explicitly paused via pauseSound().
+       * @return true if the sound is currently paused.
        */
       bool isPaused(const int id) const;
 
