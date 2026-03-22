@@ -64,7 +64,6 @@ namespace Flint {
 
     MIX_Audio *mixAudio = MIX_LoadAudio_IO(m_mixer, io, false, true);
     if (!mixAudio) {
-      SDL_CloseIO(io);
       return -1;
     }
 
