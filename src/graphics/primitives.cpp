@@ -14,6 +14,15 @@ namespace Flint {
     }
   }
 
+  PrimitiveArray::~PrimitiveArray() {
+    {
+      if (m_vertexBuffer) {
+        SDL_ReleaseGPUBuffer(m_device, m_vertexBuffer);
+        m_vertexBuffer = nullptr;
+      }
+    }
+  }
+
   void PrimitiveArray::draw(SDL_GPURenderPass *renderPass, SDL_GPUCommandBuffer *commandBuffer,
                             const FloatRect &cameraView) const {
     if (m_vertices.empty() || !m_device) {

@@ -45,6 +45,8 @@ namespace Flint {
         : m_type(type) {
       }
 
+      ~PrimitiveArray() override;
+
       /**
        * @brief Change the primitive topology.
        *
