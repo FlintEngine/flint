@@ -250,7 +250,6 @@ namespace Flint {
     SDL_UploadToGPUTexture(copyPass, &transferSrc, &transferDst, false);
     SDL_EndGPUCopyPass(copyPass);
     SDL_SubmitGPUCommandBuffer(uploadCmd);
-    SDL_WaitForGPUIdle(m_gpuDevice);
     SDL_ReleaseGPUTransferBuffer(m_gpuDevice, transferBuffer);
 
     SDL_GPUSamplerCreateInfo samplerInfo = {};
