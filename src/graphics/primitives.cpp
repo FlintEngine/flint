@@ -15,28 +15,26 @@ namespace Flint {
   }
 
   PrimitiveArray::~PrimitiveArray() {
-    {
-      if (m_vertexBuffer) {
-        SDL_ReleaseGPUBuffer(m_device, m_vertexBuffer);
-        m_vertexBuffer = nullptr;
-      }
+    if (m_vertexBuffer) {
+      SDL_ReleaseGPUBuffer(m_device, m_vertexBuffer);
+      m_vertexBuffer = nullptr;
     }
   }
 
-  void PrimitiveArray::draw(SDL_GPURenderPass *renderPass, SDL_GPUCommandBuffer *commandBuffer,
-                            const FloatRect &cameraView) const {
+  void PrimitiveArray::preUpload(SDL_GPUCommandBuffer *commandBuffer,
+                                 const FloatRect      &cameraView) const {
     if (m_vertices.empty() || !m_device) {
       return;
     }
 
     m_transformedVerts.resize(m_vertices.size());
     for (size_t i = 0; i < m_vertices.size(); ++i) {
-      float ndcX = 2.0f * (m_vertices[i].position.x - cameraView.position.x) / cameraView.size.x -
-                   1.0f;
-      float ndcY = -2.0f * (m_vertices[i].position.y - cameraView.position.y) / cameraView.size.y +
-                   1.0f;
-      m_transformedVerts[i].pos[0] = ndcX;
-      m_transformedVerts[i].pos[1] = ndcY;
+      m_transformedVerts[i].pos[0] = 2.0f * (m_vertices[i].position.x - cameraView.position.x) /
+                                         cameraView.size.x -
+                                     1.0f;
+      m_transformedVerts[i].pos[1] = -2.0f * (m_vertices[i].position.y - cameraView.position.y) /
+                                         cameraView.size.y +
+                                     1.0f;
       m_transformedVerts[i].color[0] = m_vertices[i].color.r / 255.f;
       m_transformedVerts[i].color[1] = m_vertices[i].color.g / 255.f;
       m_transformedVerts[i].color[2] = m_vertices[i].color.b / 255.f;
@@ -44,20 +42,6 @@ namespace Flint {
     }
 
     const Uint32 dataSize = static_cast<Uint32>(m_transformedVerts.size() * sizeof(GPULineVertex));
-
-    SDL_GPUTransferBufferCreateInfo tbInfo{};
-    tbInfo.usage = SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD;
-    tbInfo.size = static_cast<Uint32>(dataSize);
-    SDL_GPUTransferBuffer *tb = SDL_CreateGPUTransferBuffer(m_device, &tbInfo);
-    if (!tb) {
-      return;
-    }
-
-    void *mapped = SDL_MapGPUTransferBuffer(m_device, tb, false);
-    if (mapped) {
-      memcpy(mapped, m_transformedVerts.data(), dataSize);
-      SDL_UnmapGPUTransferBuffer(m_device, tb);
-    }
 
     if (!m_vertexBuffer || dataSize > m_vertexBufferSize) {
       if (m_vertexBuffer) {
@@ -68,21 +52,41 @@ namespace Flint {
       vbInfo.size = dataSize;
       m_vertexBuffer = SDL_CreateGPUBuffer(m_device, &vbInfo);
       if (!m_vertexBuffer) {
-        SDL_ReleaseGPUTransferBuffer(m_device, tb);
         return;
       }
       m_vertexBufferSize = dataSize;
     }
 
-    SDL_GPUCommandBuffer         *uploadCmd = SDL_AcquireGPUCommandBuffer(m_device);
-    SDL_GPUCopyPass              *copy = SDL_BeginGPUCopyPass(uploadCmd);
+    SDL_GPUTransferBufferCreateInfo tbInfo{};
+    tbInfo.usage = SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD;
+    tbInfo.size = dataSize;
+    SDL_GPUTransferBuffer *tb = SDL_CreateGPUTransferBuffer(m_device, &tbInfo);
+    if (!tb) {
+      return;
+    }
+
+    void *mapped = SDL_MapGPUTransferBuffer(m_device, tb, false);
+    if (!mapped) {
+      SDL_ReleaseGPUTransferBuffer(m_device, tb);
+      return;
+    }
+    memcpy(mapped, m_transformedVerts.data(), dataSize);
+    SDL_UnmapGPUTransferBuffer(m_device, tb);
+
+    SDL_GPUCopyPass              *copy = SDL_BeginGPUCopyPass(commandBuffer);
     SDL_GPUTransferBufferLocation src{tb, 0};
-    SDL_GPUBufferRegion           dst{m_vertexBuffer, 0, static_cast<Uint32>(dataSize)};
+    SDL_GPUBufferRegion           dst{m_vertexBuffer, 0, dataSize};
     SDL_UploadToGPUBuffer(copy, &src, &dst, false);
     SDL_EndGPUCopyPass(copy);
-    SDL_SubmitGPUCommandBuffer(uploadCmd);
-    SDL_WaitForGPUIdle(m_device);
+
     SDL_ReleaseGPUTransferBuffer(m_device, tb);
+  }
+
+  void PrimitiveArray::draw(SDL_GPURenderPass *renderPass, SDL_GPUCommandBuffer *,
+                            const FloatRect &) const {
+    if (m_vertices.empty() || !m_device || !m_vertexBuffer) {
+      return;
+    }
 
     SDL_GPUBufferBinding binding{m_vertexBuffer, 0};
     SDL_BindGPUVertexBuffers(renderPass, 0, &binding, 1);

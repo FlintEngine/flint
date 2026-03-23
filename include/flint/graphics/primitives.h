@@ -117,6 +117,18 @@ namespace Flint {
       void prepareDraw(GPURenderer &renderer, SDL_GPURenderPass *renderPass) const override;
 
       /**
+       * @brief Transform vertices and upload them to the GPU.
+       *
+       * Called by GPURenderer::draw() before the render pass opens, so opening
+       * a copy pass here is safe.  Do not call this while a render pass is active.
+       *
+       * @param commandBuffer  The frame's command buffer (no render pass open).
+       * @param cameraView     World-space camera rect used for NDC transform.
+       */
+      void preUpload(SDL_GPUCommandBuffer *commandBuffer,
+                     const FloatRect      &cameraView) const override;
+
+      /**
        * @brief Return a pointer to the most recently transformed vertex data.
        *
        * Valid after the last call to draw().
