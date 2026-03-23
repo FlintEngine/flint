@@ -46,6 +46,10 @@ namespace Flint {
   }
 
   void StateManager::queueTransition(TransitionType type, std::unique_ptr<State> newState) {
+    if ((type == TransitionType::PUSH || type == TransitionType::REPLACE) && !newState) {
+      spdlog::warn("Attempted to queue a push or replace transition with a null state");
+      return;
+    }
     m_transitionQueue.push_back(PendingTransition{type, std::move(newState)});
   }
 
