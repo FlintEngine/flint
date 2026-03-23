@@ -101,14 +101,14 @@ namespace Flint {
       SDL_GPUPrimitiveType getSDLPrimitiveType() const;
 
       /**
-       * @brief Transform vertices to NDC and cache them for GPU upload.
+       * @brief Transform vertices to NDC and emit the draw call.
        *
-       * Converts each vertex from world space to NDC using @p cameraView and
-       * writes the result into the internal GPULineVertex cache.  The renderer
-       * calls getTransformedData() / getTransformedSize() after this to upload.
+       * Vertices are converted from world space to NDC using @p cameraView, cached
+       * in the internal GPULineVertex buffer, and the GPU vertex buffer is bound
+       * before recording the draw into @p renderPass via @p commandBuffer.
        *
-       * @param renderPass  Unused by this implementation; present for interface conformance.
-       * @param commandBuffer Unused by this implementation.
+       * @param renderPass  Render pass that receives the draw commands.
+       * @param commandBuffer Command buffer used to record the draw operations.
        * @param cameraView  World-space rectangle defining the visible area.
        */
       void draw(SDL_GPURenderPass *renderPass, SDL_GPUCommandBuffer *commandBuffer,
