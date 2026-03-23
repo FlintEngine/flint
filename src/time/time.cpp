@@ -39,6 +39,9 @@ namespace Flint {
   }
 
   Uint64 Time::s_seconds(float sec) {
-    return sec * 1000.0f + 0.5f;
+    if (sec <= 0.0f) {
+      return 0;
+    }
+    return static_cast<Uint64>(sec * 1000.0f + 0.5f);
   }
 }
