@@ -1,8 +1,8 @@
 ﻿#pragma once
-#include "drawable.h"
+#include "flint/graphics/color.h"
+#include "flint/graphics/drawable.h"
+#include "flint/graphics/renderer.h"
 #include "flint/math/types.h"
-#include "flint/window/IWindow.h"
-#include "renderer.h"
 
 #include <vector>
 
@@ -44,6 +44,8 @@ namespace Flint {
       PrimitiveArray(PrimitiveType type)
         : m_type(type) {
       }
+
+      ~PrimitiveArray() override;
 
       /**
        * @brief Change the primitive topology.
@@ -96,97 +98,35 @@ namespace Flint {
        *
        * @return SDL_GPUPrimitiveType suitable for pipeline binding.
        */
-      SDL_GPUPrimitiveType getSDLPrimitiveType() const {
-        switch (m_type) {
-          case PrimitiveType::Points:
-            return SDL_GPU_PRIMITIVETYPE_POINTLIST;
-          case PrimitiveType::Lines:
-            return SDL_GPU_PRIMITIVETYPE_LINELIST;
-          case PrimitiveType::LineStrip:
-            return SDL_GPU_PRIMITIVETYPE_LINESTRIP;
-          default:
-            return SDL_GPU_PRIMITIVETYPE_LINELIST;
-        }
-      }
+      SDL_GPUPrimitiveType getSDLPrimitiveType() const;
 
       /**
-       * @brief Transform vertices to NDC and cache them for GPU upload.
+       * @brief Transform vertices to NDC and emit the draw call.
        *
-       * Converts each vertex from world space to NDC using @p cameraView and
-       * writes the result into the internal GPULineVertex cache.  The renderer
-       * calls getTransformedData() / getTransformedSize() after this to upload.
+       * Vertices are converted from world space to NDC using @p cameraView, cached
+       * in the internal GPULineVertex buffer, and the GPU vertex buffer is bound
+       * before recording the draw into @p renderPass via @p commandBuffer.
        *
-       * @param renderPass  Unused by this implementation; present for interface conformance.
-       * @param commandBuffer Unused by this implementation.
+       * @param renderPass  Render pass that receives the draw commands.
+       * @param commandBuffer Command buffer used to record the draw operations.
        * @param cameraView  World-space rectangle defining the visible area.
        */
       void draw(SDL_GPURenderPass *renderPass, SDL_GPUCommandBuffer *commandBuffer,
-                const FloatRect &cameraView) const override {
-        if (m_vertices.empty() || !m_device) {
-          return;
-        }
+                const FloatRect &cameraView) const override;
 
-        m_transformedVerts.resize(m_vertices.size());
-        for (size_t i = 0; i < m_vertices.size(); ++i) {
-          float ndcX = 2.0f * (m_vertices[i].position.x - cameraView.position.x) /
-                           cameraView.size.x -
-                       1.0f;
-          float ndcY = -2.0f * (m_vertices[i].position.y - cameraView.position.y) /
-                           cameraView.size.y +
-                       1.0f;
-          m_transformedVerts[i].pos[0] = ndcX;
-          m_transformedVerts[i].pos[1] = ndcY;
-          m_transformedVerts[i].color[0] = m_vertices[i].color.r / 255.f;
-          m_transformedVerts[i].color[1] = m_vertices[i].color.g / 255.f;
-          m_transformedVerts[i].color[2] = m_vertices[i].color.b / 255.f;
-          m_transformedVerts[i].color[3] = m_vertices[i].color.a / 255.f;
-        }
+      void prepareDraw(GPURenderer &renderer, SDL_GPURenderPass *renderPass) const override;
 
-        size_t dataSize = m_transformedVerts.size() * sizeof(GPULineVertex);
-
-        SDL_GPUTransferBufferCreateInfo tbInfo{};
-        tbInfo.usage = SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD;
-        tbInfo.size = static_cast<Uint32>(dataSize);
-        SDL_GPUTransferBuffer *tb = SDL_CreateGPUTransferBuffer(m_device, &tbInfo);
-        if (!tb) {
-          return;
-        }
-
-        void *mapped = SDL_MapGPUTransferBuffer(m_device, tb, false);
-        if (mapped) {
-          memcpy(mapped, m_transformedVerts.data(), dataSize);
-          SDL_UnmapGPUTransferBuffer(m_device, tb);
-        }
-
-        SDL_GPUBufferCreateInfo vbInfo{};
-        vbInfo.usage = SDL_GPU_BUFFERUSAGE_VERTEX;
-        vbInfo.size = static_cast<Uint32>(dataSize);
-        SDL_GPUBuffer *vb = SDL_CreateGPUBuffer(m_device, &vbInfo);
-        if (!vb) {
-          SDL_ReleaseGPUTransferBuffer(m_device, tb);
-          return;
-        }
-
-        SDL_GPUCommandBuffer         *uploadCmd = SDL_AcquireGPUCommandBuffer(m_device);
-        SDL_GPUCopyPass              *copy = SDL_BeginGPUCopyPass(uploadCmd);
-        SDL_GPUTransferBufferLocation src{tb, 0};
-        SDL_GPUBufferRegion           dst{vb, 0, static_cast<Uint32>(dataSize)};
-        SDL_UploadToGPUBuffer(copy, &src, &dst, false);
-        SDL_EndGPUCopyPass(copy);
-        SDL_SubmitGPUCommandBuffer(uploadCmd);
-        SDL_WaitForGPUIdle(m_device);
-        SDL_ReleaseGPUTransferBuffer(m_device, tb);
-
-        SDL_GPUBufferBinding binding{vb, 0};
-        SDL_BindGPUVertexBuffers(renderPass, 0, &binding, 1);
-        SDL_DrawGPUPrimitives(renderPass, static_cast<Uint32>(m_vertices.size()), 1, 0, 0);
-
-        SDL_ReleaseGPUBuffer(m_device, vb);
-      }
-
-      void prepareDraw(GPURenderer &renderer, SDL_GPURenderPass *renderPass) const override {
-        renderer.getPrimitivePipeline().bind(renderPass, getSDLPrimitiveType());
-      }
+      /**
+       * @brief Transform vertices and upload them to the GPU.
+       *
+       * Called by GPURenderer::draw() before the render pass opens, so opening
+       * a copy pass here is safe.  Do not call this while a render pass is active.
+       *
+       * @param commandBuffer  The frame's command buffer (no render pass open).
+       * @param cameraView     World-space camera rect used for NDC transform.
+       */
+      void preUpload(SDL_GPUCommandBuffer *commandBuffer,
+                     const FloatRect      &cameraView) const override;
 
       /**
        * @brief Return a pointer to the most recently transformed vertex data.
@@ -225,5 +165,8 @@ namespace Flint {
       SDL_GPUDevice      *m_device = nullptr;
 
       mutable std::vector<GPULineVertex> m_transformedVerts;
+
+      mutable SDL_GPUBuffer *m_vertexBuffer = nullptr;
+      mutable Uint32         m_vertexBufferSize = 0;
   };
 }

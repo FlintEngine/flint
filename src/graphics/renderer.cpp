@@ -125,6 +125,21 @@ namespace Flint {
       return static_cast<int>(a.layer) < static_cast<int>(b.layer);
     });
 
+    SDL_EndGPURenderPass(m_renderPass);
+    m_renderPass = nullptr;
+
+    for (auto &command : m_commands) {
+      command.drawable->preUpload(m_commandBuffer, m_currentCameraView);
+    }
+
+    SDL_GPUColorTargetInfo ct{};
+    ct.texture = m_swapTexture;
+    ct.load_op = SDL_GPU_LOADOP_LOAD;
+    ct.store_op = SDL_GPU_STOREOP_STORE;
+
+    m_renderPass = SDL_BeginGPURenderPass(m_commandBuffer, &ct, 1, nullptr);
+    SDL_SetGPUViewport(m_renderPass, &m_defaultViewport);
+
     for (auto &command : m_commands) {
       command.drawable->prepareDraw(*this, m_renderPass);
       command.drawable->draw(m_renderPass, m_commandBuffer, m_currentCameraView);
@@ -235,7 +250,6 @@ namespace Flint {
     SDL_UploadToGPUTexture(copyPass, &transferSrc, &transferDst, false);
     SDL_EndGPUCopyPass(copyPass);
     SDL_SubmitGPUCommandBuffer(uploadCmd);
-    SDL_WaitForGPUIdle(m_gpuDevice);
     SDL_ReleaseGPUTransferBuffer(m_gpuDevice, transferBuffer);
 
     SDL_GPUSamplerCreateInfo samplerInfo = {};

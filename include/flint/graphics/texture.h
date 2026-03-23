@@ -1,4 +1,5 @@
 ﻿#pragma once
+#include <SDL3/SDL_render.h>
 
 namespace Flint {
   /**
@@ -18,34 +19,10 @@ namespace Flint {
       Texture &operator=(const Texture &) = delete;
 
       /** @brief Move constructor; transfers SDL_Texture ownership from the @p other. */
-      Texture(Texture &&other) noexcept {
-        m_texture = other.m_texture;
-        m_width = other.m_width;
-        m_height = other.m_height;
-        m_renderer = other.m_renderer;
-
-        other.m_texture = nullptr;
-        other.m_width = 0;
-        other.m_height = 0;
-        other.m_renderer = nullptr;
-      }
+      Texture(Texture &&other) noexcept;
 
       /** @brief Move-assignment; releases current texture then steals from the @p other. */
-      Texture &operator=(Texture &&other) noexcept {
-        if (this != &other) {
-          free();
-          m_texture = other.m_texture;
-          m_width = other.m_width;
-          m_height = other.m_height;
-          m_renderer = other.m_renderer;
-
-          other.m_texture = nullptr;
-          other.m_width = 0;
-          other.m_height = 0;
-          other.m_renderer = nullptr;
-        }
-        return *this;
-      }
+      Texture &operator=(Texture &&other) noexcept;
 
       /**
        * @brief Load a texture from an in-memory image file.
@@ -58,54 +35,18 @@ namespace Flint {
        * @param size     Number of bytes in @p data.
        * @return true on success.
        */
-      bool loadFromMemory(SDL_Renderer *renderer, const void *data, size_t size) {
-        this->m_renderer = renderer;
-        SDL_IOStream *rw = SDL_IOFromConstMem(data, static_cast<int>(size));
-        if (!rw) {
-          return false;
-        }
+      bool loadFromMemory(SDL_Renderer *renderer, const void *data, size_t size);
 
-        SDL_Surface *surface = IMG_Load_IO(rw, false);
-        if (!surface) {
-          return false;
-        }
-
-        m_texture = SDL_CreateTextureFromSurface(renderer, surface);
-        if (!m_texture) {
-          SDL_DestroySurface(surface);
-          return false;
-        }
-
-        m_width = surface->w;
-        m_height = surface->h;
-        SDL_SetTextureScaleMode(m_texture, SDL_SCALEMODE_NEAREST);
-        SDL_DestroySurface(surface);
-        return true;
-      }
-
-      void free() {
-        if (m_texture) {
-          SDL_DestroyTexture(m_texture);
-          m_texture = nullptr;
-        }
-        m_width = m_height = 0;
-        m_renderer = nullptr;
-      }
+      void free();
 
       /** @brief Return the underlying SDL_Texture handle. */
-      SDL_Texture *getSDLTexture() const {
-        return m_texture;
-      }
+      SDL_Texture *getSDLTexture() const;
 
       /** @brief Return the texture width in pixels. */
-      int getWidth() const {
-        return m_width;
-      }
+      int getWidth() const;
 
       /** @brief Return the texture height in pixels. */
-      int getHeight() const {
-        return m_height;
-      }
+      int getHeight() const;
 
       /**
        * @brief Create a render-target texture of the given dimensions.
@@ -117,45 +58,9 @@ namespace Flint {
        * @param height   Target height in pixels.
        * @return true on success.
        */
-      bool createRenderTarget(SDL_Renderer *renderer, int width, int height) {
-        free();
-        this->m_renderer = renderer;
+      bool createRenderTarget(SDL_Renderer *renderer, int width, int height);
 
-        m_texture = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_RGBA8888, SDL_TEXTUREACCESS_TARGET,
-                                      width, height);
-        if (!m_texture) {
-          return false;
-        }
-
-        this->m_width = width;
-        this->m_height = height;
-        SDL_SetTextureScaleMode(m_texture, SDL_SCALEMODE_NEAREST);
-        return true;
-      }
-
-      static Texture fromRenderer(SDL_Renderer *renderer, int width, int height) {
-        Texture result = {};
-
-        SDL_Surface *surface = SDL_RenderReadPixels(renderer, nullptr);
-        if (!surface) {
-          return result;
-        }
-
-        SDL_Texture *texture = SDL_CreateTextureFromSurface(renderer, surface);
-        if (!texture) {
-          SDL_DestroySurface(surface);
-          return result;
-        }
-
-        result.m_texture = texture;
-        result.m_width = surface->w;
-        result.m_height = surface->h;
-        result.m_renderer = renderer;
-        SDL_SetTextureScaleMode(texture, SDL_SCALEMODE_NEAREST);
-
-        SDL_DestroySurface(surface);
-        return result;
-      }
+      static Texture fromRenderer(SDL_Renderer *renderer, int width, int height);
 
     private:
       SDL_Renderer *m_renderer = nullptr;

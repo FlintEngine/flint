@@ -137,6 +137,13 @@ namespace Flint {
       }
 
       /**
+       * @brief Return the camera view rect used for the current frame.
+       */
+      const FloatRect &getCurrentCameraView() const {
+        return m_currentCameraView;
+      }
+
+      /**
        * @brief Return the SDL GPU device owned by this renderer.
        */
       SDL_GPUDevice *getGPUDevice() const {

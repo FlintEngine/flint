@@ -152,8 +152,6 @@ namespace Flint {
         SDL_EndGPUCopyPass(copyPass);
         SDL_SubmitGPUCommandBuffer(uploadCmd);
 
-        SDL_WaitForGPUIdle(m_device);
-
         SDL_ReleaseGPUTransferBuffer(m_device, transferBuffer);
         SDL_DestroySurface(surface);
 

@@ -55,7 +55,7 @@ namespace Flint {
    * @param cameraView The world-space rectangle defining the visible area
    *                   (position = top-left corner, size = width/height).
    */
-  inline void buildProjectionMatrix(float out[16], FloatRect &cameraView) {
+  inline void buildProjectionMatrix(float out[16], const FloatRect &cameraView) {
     for (int i = 0; i < 16; ++i) {
       out[i] = (i % 5 == 0) ? 1.0f : 0.0f;
     }
