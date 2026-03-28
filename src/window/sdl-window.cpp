@@ -113,6 +113,9 @@ namespace Flint {
         case SDL_EVENT_WINDOW_MINIMIZED:
           appEvent.type = EventType::WindowMinimized;
           break;
+        case SDL_EVENT_WINDOW_DISPLAY_SCALE_CHANGED:
+          appEvent.type = EventType::WindowDisplayScaleChanged;
+          break;
         default:
           appEvent.type = EventType::Unknown;
           break;

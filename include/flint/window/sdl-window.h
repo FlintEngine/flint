@@ -46,7 +46,7 @@ namespace Flint {
       /** @brief Return the current window size in pixels. */
       Flint::Vec2i getSize() const override {
         int width, height;
-        SDL_GetWindowSize(m_window, &width, &height);
+        SDL_GetWindowSizeInPixels(m_window, &width, &height);
         return {width, height};
       }
 

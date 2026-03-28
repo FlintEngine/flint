@@ -10,23 +10,24 @@ namespace Flint {
    * @brief Identifies the category of a dispatched application event.
    */
   enum class EventType {
-    Quit,                  /**< User or OS requested application exit. */
-    KeyDown,               /**< A keyboard key was pressed. */
-    KeyUp,                 /**< A keyboard key was released. */
-    MouseMove,             /**< The mouse cursor was moved. */
-    MouseButtonDown,       /**< A mouse button was pressed. */
-    MouseButtonUp,         /**< A mouse button was released. */
-    GamepadAxisMove,       /**< A gamepad analogue axis changed value. */
-    GamepadButtonPressed,  /**< A gamepad button was pressed. */
-    GamepadButtonReleased, /**< A gamepad button was released. */
-    GamepadConnected,      /**< A gamepad was plugged in. */
-    GamepadDisconnected,   /**< A gamepad was unplugged. */
-    WindowResized,         /**< The application window was resized. */
-    WindowFocusLost,       /**< The application window lost input focus. */
-    WindowFocusGained,     /**< The application window gained input focus. */
-    WindowMoved,           /**< The application window was moved. */
-    WindowMinimized,       /**< The application window was minimized. */
-    Unknown                /**< An unrecognized SDL event. */
+    Quit,                      /**< User or OS requested application exit. */
+    KeyDown,                   /**< A keyboard key was pressed. */
+    KeyUp,                     /**< A keyboard key was released. */
+    MouseMove,                 /**< The mouse cursor was moved. */
+    MouseButtonDown,           /**< A mouse button was pressed. */
+    MouseButtonUp,             /**< A mouse button was released. */
+    GamepadAxisMove,           /**< A gamepad analogue axis changed value. */
+    GamepadButtonPressed,      /**< A gamepad button was pressed. */
+    GamepadButtonReleased,     /**< A gamepad button was released. */
+    GamepadConnected,          /**< A gamepad was plugged in. */
+    GamepadDisconnected,       /**< A gamepad was unplugged. */
+    WindowResized,             /**< The application window was resized. */
+    WindowFocusLost,           /**< The application window lost input focus. */
+    WindowFocusGained,         /**< The application window gained input focus. */
+    WindowMoved,               /**< The application window was moved. */
+    WindowMinimized,           /**< The application window was minimized. */
+    WindowDisplayScaleChanged, /**< The application display scale was changed. */
+    Unknown                    /**< An unrecognized SDL event. */
   };
 
   /**

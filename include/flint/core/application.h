@@ -58,6 +58,10 @@ namespace Flint {
         return m_config;
       }
 
+      float getDisplayScale() const {
+        return m_displayScale;
+      }
+
       virtual void close();
 
     protected:
@@ -89,6 +93,7 @@ namespace Flint {
     private:
       void init();
       void setupGlobalEvents();
+      void updateDisplayScale();
 
       FlintConfig                  m_config;
       GRAPHICS_BACKEND             m_backend;
@@ -98,5 +103,6 @@ namespace Flint {
       std::unique_ptr<GPURenderer> m_gpuRenderer;
       StateManager                 m_stateManager;
       bool                         m_minimized = false;
+      float                        m_displayScale = 1.0f;
   };
 }
