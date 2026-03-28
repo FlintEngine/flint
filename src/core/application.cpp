@@ -59,7 +59,8 @@ namespace Flint {
     m_window = std::make_unique<SdlWindow>(m_config.app, m_backend);
     m_gpuRenderer = std::make_unique<GPURenderer>(m_window.get(), m_assetLoader,
                                                   getShaderFormat(m_backend));
-
+    m_displayScale = SDL_GetWindowDisplayScale(
+        static_cast<SDL_Window *>(m_window->getNativeHandle()));
     if (m_config.engine.enableAudio) {
       m_audioEngine.init();
     }
@@ -117,6 +118,12 @@ namespace Flint {
           {
             spdlog::info("Global: Window minimized");
             m_minimized = true;
+            break;
+          }
+        case EventType::WindowDisplayScaleChanged:
+          {
+            m_displayScale = SDL_GetWindowDisplayScale(
+                static_cast<SDL_Window *>(m_window->getNativeHandle()));
             break;
           }
         case EventType::Quit:
