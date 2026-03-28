@@ -59,8 +59,7 @@ namespace Flint {
     m_window = std::make_unique<SdlWindow>(m_config.app, m_backend);
     m_gpuRenderer = std::make_unique<GPURenderer>(m_window.get(), m_assetLoader,
                                                   getShaderFormat(m_backend));
-    m_displayScale = SDL_GetWindowDisplayScale(
-        static_cast<SDL_Window *>(m_window->getNativeHandle()));
+    updateDisplayScale();
     if (m_config.engine.enableAudio) {
       m_audioEngine.init();
     }
@@ -122,8 +121,7 @@ namespace Flint {
           }
         case EventType::WindowDisplayScaleChanged:
           {
-            m_displayScale = SDL_GetWindowDisplayScale(
-                static_cast<SDL_Window *>(m_window->getNativeHandle()));
+            updateDisplayScale();
             break;
           }
         case EventType::Quit:
@@ -138,6 +136,11 @@ namespace Flint {
           }
       }
     });
+  }
+
+  void Application::updateDisplayScale() {
+    m_displayScale = SDL_GetWindowDisplayScale(
+        static_cast<SDL_Window *>(m_window->getNativeHandle()));
   }
 
   void Application::run() {

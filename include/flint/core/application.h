@@ -58,7 +58,7 @@ namespace Flint {
         return m_config;
       }
 
-      float getDisplayScale() {
+      float getDisplayScale() const {
         return m_displayScale;
       }
 
@@ -93,6 +93,7 @@ namespace Flint {
     private:
       void init();
       void setupGlobalEvents();
+      void updateDisplayScale();
 
       FlintConfig                  m_config;
       GRAPHICS_BACKEND             m_backend;
