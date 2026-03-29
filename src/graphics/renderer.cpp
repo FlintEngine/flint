@@ -278,6 +278,11 @@ namespace Flint {
                                                                             m_sdlWindow);
 
     try {
+      if (!m_uiPipeline.initialize(m_gpuDevice, getShaderFormat(), swapchainFormat)) {
+        spdlog::error("Failed to initialize sprite pipeline");
+      } else {
+        spdlog::info("Sprite pipeline initialized successfully");
+      }
       if (!m_spritePipeline.initialize(m_gpuDevice, getShaderFormat(), swapchainFormat)) {
         spdlog::error("Failed to initialize sprite pipeline");
       } else {
@@ -318,6 +323,7 @@ namespace Flint {
     CircleShape::setDefaultWhiteTexture(nullptr, nullptr);
     RectangleShape::setDefaultWhiteTexture(nullptr, nullptr);
 
+    m_uiPipeline.cleanup();
     m_spritePipeline.cleanup();
     m_shapePipeline.cleanup();
     m_primitivePipeline.cleanup();

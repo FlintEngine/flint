@@ -8,6 +8,7 @@
 #include "flint/graphics/pipelines/shape-pipeline.h"
 #include "flint/graphics/pipelines/sprite-pipeline.h"
 #include "flint/window/IWindow.h"
+#include "pipelines/ui-pipeline.h"
 
 #include <memory>
 #include <vector>
@@ -165,6 +166,11 @@ namespace Flint {
        */
       SDL_Renderer *getSDLRenderer() const;
 
+      /** @brief Return a reference to the UI pipeline. **/
+      UIPipeline &getUIPipeline() {
+        return m_uiPipeline;
+      }
+
       /** @brief Return a reference to the sprite pipeline. */
       SpritePipeline &getSpritePipeline() {
         return m_spritePipeline;
@@ -193,6 +199,7 @@ namespace Flint {
       std::vector<DrawCommand> m_commands;
       FloatRect                m_currentCameraView = FloatRect({0, 0}, {320, 180});
 
+      UIPipeline        m_uiPipeline;
       SpritePipeline    m_spritePipeline;
       ShapePipeline     m_shapePipeline;
       PrimitivePipeline m_primitivePipeline;

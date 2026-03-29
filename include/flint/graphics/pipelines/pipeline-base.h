@@ -49,6 +49,8 @@ namespace Flint {
         : m_device(device) {
       }
 
+      Pipeline() = default;
+
       virtual ~Pipeline() {
         cleanup();
       }

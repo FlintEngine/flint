@@ -5,113 +5,98 @@
 
 namespace Flint {
   /**
-   * @brief Vertex-stage uniform data for the UI pipeline.
+   * @brief Vertex uniforms for the UI pipeline.
    *
-   * Carries the logical screen size (used for pixel-to-NDC conversion)
-   * and an optional screen-space translation offset.
+   * - @c screenSize: render-target dimensions in pixels, used for pixel-to-NDC conversion.
+   * - @c offset: optional screen-space translation applied before conversion.
    */
   struct UIVertexUniforms {
-      float screenSize[2]; /**< Logical render target dimensions (width, height) in pixels. */
-      float offset[2];     /**< Screen-space translation offset applied before conversion. */
+      float screenSize[2]; /**< Render-target width and height in pixels. */
+      float offset[2];     /**< Screen-space translation offset (default 0, 0). */
   };
 
   /**
-   * @brief Fragment-stage uniform data for the UI pipeline.
+   * @brief Fragment uniforms for the UI pipeline.
    *
-   * Provides a single tint color that is multiplied against the sampled texture.
+   * - @c color: RGBA tint multiplied against the sampled texture.
    */
   struct UIFragmentUniforms {
-      float color[4]; /**< RGBA tint color in [0, 1] per channel. */
+      float color[4]; /**< RGBA tint color, each channel in [0, 1]. */
   };
 
   /**
-   * @brief GPU pipeline for rendering UI elements (text, panels, icons).
+   * @brief Alpha-blended pipeline for rendering UI elements (text, panels, icons).
    *
-   * Extends Pipeline with standard alpha blending.  Provides convenience
-   * helpers for uploading per-draw vertex and fragment uniforms and for
-   * constructing the uniform structs from scalar arguments.
+   * Vertex buffer layout:
+   * - location 0: float2 (xy position, in pixels)
+   * - location 1: float2 (uv texcoord)
    */
   class UIPipeline : public Pipeline {
     public:
-      UIPipeline(SDL_GPUDevice *device)
-        : Pipeline(device) {
-      }
+      UIPipeline() = default;
+
+      virtual ~UIPipeline() override = default;
+
+      UIPipeline(const UIPipeline &) = delete;
+      UIPipeline &operator=(const UIPipeline &) = delete;
 
       /**
-       * @brief Create the underlying graphics pipeline with alpha blending.
+       * @brief Create the GPU graphics pipeline with alpha blending enabled.
        *
-       * @param shader Shader whose vertex stage expects UIVertexUniforms and
-       *               whose fragment stage expects a sampler and UIFragmentUniforms.
+       * @param device           SDL GPU device.
+       * @param shaderFormat     Backend shader format (SPIRV, MSL, DXIL).
+       * @param swapchainFormat  Color-target format matching the swap chain.
        * @return true on success.
        */
-      bool initialize(Shader *shader) {
-        PipelineConfig config;
-        config.enableBlending = true;
-        config.srcColorBlend = SDL_GPU_BLENDFACTOR_SRC_ALPHA;
-        config.dstColorBlend = SDL_GPU_BLENDFACTOR_ONE_MINUS_SRC_ALPHA;
-        config.srcAlphaBlend = SDL_GPU_BLENDFACTOR_ONE;
-        config.dstAlphaBlend = SDL_GPU_BLENDFACTOR_ZERO;
-
-        return Pipeline::initialize(shader, config);
-      }
+      bool initialize(SDL_GPUDevice *device, ShaderFormat shaderFormat,
+                      SDL_GPUTextureFormat swapchainFormat);
 
       /**
-       * @brief Push screen-size and offset uniforms to the vertex stage.
+       * @brief Upload vertex uniforms (screen size and offset) to the vertex stage.
        *
-       * @param commandBuffer      Active command buffer.
-       * @param uniforms Vertex uniform data to upload.
+       * @param commandBuffer Active command buffer.
+       * @param uniforms      Data to upload.
        */
-      void setVertexUniforms(SDL_GPUCommandBuffer   *commandBuffer,
-                             const UIVertexUniforms &uniforms) {
-        SDL_PushGPUVertexUniformData(commandBuffer, 0, &uniforms, sizeof(UIVertexUniforms));
-      }
+      static void setVertexUniforms(SDL_GPUCommandBuffer   *commandBuffer,
+                                    const UIVertexUniforms &uniforms);
 
       /**
-       * @brief Push tint color uniforms to the fragment stage.
+       * @brief Upload fragment uniforms (tint color) to the fragment stage.
        *
-       * @param commandBuffer      Active command buffer.
-       * @param uniforms Fragment uniform data to upload.
+       * @param commandBuffer Active command buffer.
+       * @param uniforms      Data to upload.
        */
-      void setFragmentUniforms(SDL_GPUCommandBuffer     *commandBuffer,
-                               const UIFragmentUniforms &uniforms) {
-        SDL_PushGPUFragmentUniformData(commandBuffer, 0, &uniforms, sizeof(UIFragmentUniforms));
-      }
+      static void setFragmentUniforms(SDL_GPUCommandBuffer     *commandBuffer,
+                                      const UIFragmentUniforms &uniforms);
 
       /**
-       * @brief Convenience factory for UIVertexUniforms.
+       * @brief Build a UIVertexUniforms value.
        *
-       * @param screenWidth  Logical render-target width in pixels.
-       * @param screenHeight Logical render-target height in pixels.
-       * @param offsetX      Optional horizontal translation offset.
-       * @param offsetY      Optional vertical translation offset.
-       * @return A populated UIVertexUniforms struct.
+       * @param screenWidth  Render-target width in pixels.
+       * @param screenHeight Render-target height in pixels.
+       * @param offsetX      Horizontal translation offset (default 0).
+       * @param offsetY      Vertical translation offset (default 0).
        */
       static UIVertexUniforms buildVertexUniforms(float screenWidth, float screenHeight,
-                                                  float offsetX = 0.0f, float offsetY = 0.0f) {
-        UIVertexUniforms uniforms;
-        uniforms.screenSize[0] = screenWidth;
-        uniforms.screenSize[1] = screenHeight;
-        uniforms.offset[0] = offsetX;
-        uniforms.offset[1] = offsetY;
-        return uniforms;
-      }
+                                                  float offsetX = 0.0f, float offsetY = 0.0f);
 
       /**
-       * @brief Convenience factory for UIFragmentUniforms.
+       * @brief Build a UIFragmentUniforms value.
        *
        * @param r Red   channel in [0, 1].
        * @param g Green channel in [0, 1].
        * @param b Blue  channel in [0, 1].
        * @param a Alpha channel in [0, 1].
-       * @return A populated UIFragmentUniforms struct.
        */
-      static UIFragmentUniforms buildFragmentUniforms(float r, float g, float b, float a) {
-        UIFragmentUniforms uniforms;
-        uniforms.color[0] = r;
-        uniforms.color[1] = g;
-        uniforms.color[2] = b;
-        uniforms.color[3] = a;
-        return uniforms;
-      }
+      static UIFragmentUniforms buildFragmentUniforms(float r, float g, float b, float a);
+
+      /**
+       * @brief Release the pipeline and its shader.
+       */
+      void cleanup();
+
+    private:
+      using inherited = Pipeline;
+      std::unique_ptr<Shader> m_shader;
   };
 }
