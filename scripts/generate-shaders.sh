@@ -6,9 +6,9 @@
 # output as a C++ header containing embedded byte arrays.
 #
 # Requirements:
-#   glslc      — shader compiler (part of Vulkan SDK / shaderc)
+#   glslc       — shader compiler (part of Vulkan SDK / shaderc)
 #   spirv-cross — SPIR-V to MSL converter (only needed on macOS)
-#   xxd        — hex dump utility (standard on Linux/macOS)
+#   xxd         — hex dump utility (standard on Linux/macOS)
 #
 # Usage:
 #   ./scripts/generate-shaders.sh
@@ -24,16 +24,6 @@ ENGINE_DIR="$SCRIPT_DIR/.."
 SHADER_DIR="$ENGINE_DIR/res/shaders"
 OUT_DIR="$ENGINE_DIR/src/generated"
 TMP_DIR="$OUT_DIR/tmp"
-
-# Engine-owned shaders — name:stage pairs
-SHADERS=(
-    "sprite:vert"
-    "sprite:frag"
-    "shape:vert"
-    "shape:frag"
-    "primitive:vert"
-    "primitive:frag"
-)
 
 # ─────────────────────────────────────────────────────────────────────────────
 # Helpers
@@ -84,7 +74,6 @@ namespace Flint::Generated {
   inline constexpr uint8_t ${var_prefix}_spv[] = {
 EOF
 
-    # xxd -i with stdin produces raw hex bytes without a variable declaration
     xxd -i < "$spv_file" | sed 's/^/    /' >> "$out_file"
 
     cat >> "$out_file" << EOF
@@ -152,23 +141,22 @@ echo ""
 GENERATED=0
 FAILED=0
 
-for entry in "${SHADERS[@]}"; do
-    NAME="${entry%%:*}"
-    STAGE="${entry##*:}"
+shopt -s nullglob
 
-    SRC_FILE="$SHADER_DIR/$NAME.$STAGE"
-    VAR_PREFIX="${NAME}_${STAGE}"
+for SRC_FILE in "$SHADER_DIR"/*.{vert,frag}; do
+    [[ -f "$SRC_FILE" ]] || continue
+
+    BASENAME="$(basename "$SRC_FILE")"   # e.g. sprite.vert
+    NAME="${BASENAME%.*}"                # e.g. sprite
+    STAGE="${BASENAME##*.}"              # e.g. vert
+    VAR_PREFIX="${NAME}_${STAGE}"        # e.g. sprite_vert
+
     SPV_FILE="$TMP_DIR/${VAR_PREFIX}.spv"
     MSL_FILE="$TMP_DIR/${VAR_PREFIX}.msl"
     SPV_HEADER="$OUT_DIR/${VAR_PREFIX}_spv.h"
     MSL_HEADER="$OUT_DIR/${VAR_PREFIX}_msl.h"
 
-    if [[ ! -f "$SRC_FILE" ]]; then
-        echo "  [SKIP]  $NAME.$STAGE  (not found at $SRC_FILE)"
-        continue
-    fi
-
-    echo -n "  [GLSL → SPIR-V]  $NAME.$STAGE ... "
+    echo -n "  [GLSL → SPIR-V]  $BASENAME ... "
     if glslc -fshader-stage="$STAGE" "$SRC_FILE" -o "$SPV_FILE" 2>&1; then
         SPV_SIZE=$(wc -c < "$SPV_FILE")
         echo "ok  (${SPV_SIZE} bytes)"
@@ -179,15 +167,15 @@ for entry in "${SHADERS[@]}"; do
     fi
 
     echo -n "  [SPIR-V → SPV header]  ${VAR_PREFIX}_spv.h ... "
-    write_spv_header "$SPV_FILE" "$SPV_HEADER" "$VAR_PREFIX" "$NAME.$STAGE"
+    write_spv_header "$SPV_FILE" "$SPV_HEADER" "$VAR_PREFIX" "$BASENAME"
     echo "ok"
 
     if $IS_MACOS; then
-        echo -n "  [SPIR-V → MSL]  $NAME.$STAGE ... "
+        echo -n "  [SPIR-V → MSL]  $BASENAME ... "
         if spirv-cross --msl "$SPV_FILE" --output "$MSL_FILE" 2>&1; then
             echo "ok"
             echo -n "  [MSL → MSL header]  ${VAR_PREFIX}_msl.h ... "
-            write_msl_header "$MSL_FILE" "$MSL_HEADER" "$VAR_PREFIX" "$NAME.$STAGE"
+            write_msl_header "$MSL_FILE" "$MSL_HEADER" "$VAR_PREFIX" "$BASENAME"
             echo "ok"
         else
             echo "FAILED"
@@ -199,7 +187,6 @@ for entry in "${SHADERS[@]}"; do
     echo ""
 done
 
-# cleanup temp files
 rm -rf "$TMP_DIR"
 
 echo "===================================================="

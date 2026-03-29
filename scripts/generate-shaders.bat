@@ -5,6 +5,8 @@
 :: Compiles engine-owned GLSL shaders to SPIR-V, then writes each output
 :: as a C++ header containing embedded byte arrays.
 ::
+:: Discovers all *.vert and *.frag files in res\shaders automatically.
+::
 :: Requirements:
 ::   glslc.exe  - shader compiler (part of Vulkan SDK)
 ::   xxd.exe    - hex dump utility (Git for Windows ships this)
@@ -12,7 +14,7 @@
 :: Usage:
 ::   scripts\generate-shaders.bat
 :: =============================================================================
-setlocal
+setlocal enabledelayedexpansion
 
 set SCRIPT_DIR=%~dp0
 set ENGINE_DIR=%SCRIPT_DIR%..
@@ -45,12 +47,9 @@ echo.
 set FAILED=0
 set GENERATED=0
 
-call :ProcessShader sprite vert
-call :ProcessShader sprite frag
-call :ProcessShader shape vert
-call :ProcessShader shape frag
-call :ProcessShader primitive vert
-call :ProcessShader primitive frag
+for %%F in ("%SHADER_DIR%\*.vert" "%SHADER_DIR%\*.frag") do (
+    call :ProcessShader "%%F"
+)
 
 :: Cleanup temp
 rd /s /q "%TMP_DIR%"
@@ -67,39 +66,37 @@ exit /b 0
 
 
 :: =============================================================================
-:: :ProcessShader  <name> <stage>
-::   name  = shader base name e.g. sprite
-::   stage = vert or frag
+:: :ProcessShader  <src_file>
+::   src_file = full path to the shader source e.g. res\shaders\sprite.vert
 :: =============================================================================
 :ProcessShader
-set NAME=%1
-set STAGE=%2
+set SRC_FILE=%~1
+set BASENAME=%~nx1
+set NAME=%~n1
+set STAGE=%~x1
+:: Strip the leading dot from the extension
+set STAGE=%STAGE:~1%
+
 set VAR_PREFIX=%NAME%_%STAGE%
-set SRC_FILE=%SHADER_DIR%\%NAME%.%STAGE%
 set SPV_FILE=%TMP_DIR%\%VAR_PREFIX%.spv
 set SPV_HEADER=%OUT_DIR%\%VAR_PREFIX%_spv.h
 
-if not exist "%SRC_FILE%" (
-    echo   [SKIP]  %NAME%.%STAGE%  ^(not found^)
-    goto :eof
-)
-
-echo   [GLSL to SPIR-V]  %NAME%.%STAGE% ...
+echo   [GLSL to SPIR-V]  %BASENAME% ...
 glslc -fshader-stage=%STAGE% "%SRC_FILE%" -o "%SPV_FILE%"
 if errorlevel 1 goto :ShaderFailed
 echo   ok
 
 echo   [SPIR-V to SPV header]  %VAR_PREFIX%_spv.h ...
-call :WriteSpvHeader "%SPV_FILE%" "%SPV_HEADER%" "%VAR_PREFIX%" "%NAME%.%STAGE%"
+call :WriteSpvHeader "%SPV_FILE%" "%SPV_HEADER%" "%VAR_PREFIX%" "%BASENAME%"
 echo   ok
 echo.
 
-set /a GENERATED=%GENERATED%+1
+set /a GENERATED=!GENERATED!+1
 goto :eof
 
 :ShaderFailed
 echo   FAILED
-set /a FAILED=%FAILED%+1
+set /a FAILED=!FAILED!+1
 goto :eof
 
 
@@ -112,7 +109,6 @@ set OUT=%~2
 set PREFIX=%~3
 set SRC=%~4
 
-:: Get file size
 for %%F in ("%SPV%") do set SPV_SIZE=%%~zF
 
 (
