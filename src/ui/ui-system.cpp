@@ -1,0 +1,103 @@
+#include "flint/ui/ui-system.h"
+
+#include "flint/input/event.h"
+#include "flint/ui/rendering/ui-renderer.h"
+
+#include <spdlog/spdlog.h>
+
+namespace Flint {
+
+  UIContext *UISystem::createContext(const std::string &name) {
+    auto [it, inserted] = m_contexts.emplace(name, std::make_unique<UIContext>(name));
+    if (!inserted) {
+      spdlog::warn("UISystem::createContext: context '{}' already exists, returning existing",
+                   name);
+    }
+    return it->second.get();
+  }
+
+  void UISystem::destroyContext(const std::string &name) {
+    auto it = m_contexts.find(name);
+    if (it == m_contexts.end()) {
+      spdlog::warn("UISystem::destroyContext: context '{}' not found", name);
+      return;
+    }
+    if (m_activeContext == it->second.get()) {
+      m_activeContext = nullptr;
+    }
+    m_contexts.erase(it);
+  }
+
+  UIContext *UISystem::getContext(const std::string &name) const {
+    auto it = m_contexts.find(name);
+    return (it != m_contexts.end()) ? it->second.get() : nullptr;
+  }
+
+  UIContext *UISystem::getActiveContext() const {
+    return m_activeContext;
+  }
+
+  void UISystem::setActiveContext(const std::string &name) {
+    UIContext *ctx = getContext(name);
+    if (!ctx) {
+      spdlog::error("UISystem::setActiveContext: context '{}' not found", name);
+      return;
+    }
+    m_activeContext = ctx;
+    m_axisNavFiredX = false;
+    m_axisNavFiredY = false;
+  }
+
+  void UISystem::clearActiveContext() {
+    m_activeContext = nullptr;
+  }
+
+  void UISystem::update(float deltaTime) const {
+    if (m_activeContext) {
+      m_activeContext->update(deltaTime);
+    }
+  }
+
+  void UISystem::handleEvent(const AppEvent &appEvent) {
+    if (!m_activeContext) {
+      return;
+    }
+
+    if (appEvent.type == EventType::GamepadAxisMove) {
+      const float v = appEvent.gamepadAxis.value;
+      const bool  isX = (appEvent.gamepadAxis.axis == GamepadAxis::leftX);
+      const bool  isY = (appEvent.gamepadAxis.axis == GamepadAxis::leftY);
+      bool       &fired = isX ? m_axisNavFiredX : m_axisNavFiredY;
+
+      const bool deflected = std::abs(v) > NAV_FIRE_THRESHOLD;
+      const bool neutral = std::abs(v) < NAV_RESET_THRESHOLD;
+
+      if (deflected && !fired) {
+        fired = true;
+      } else if (neutral) {
+        fired = false;
+        return;
+      } else {
+        return;
+      }
+
+      if (!isX && !isY) {
+        return;
+      }
+    }
+
+    UIEvent uiEvent = toUiEvent(appEvent);
+    if (uiEvent.type == UIEventType::None) {
+      return;
+    }
+
+    m_activeContext->handleEvent(uiEvent);
+  }
+
+  void UISystem::render(UIRenderer &renderer) const {
+    if (m_activeContext) {
+      m_activeContext->render(renderer);
+    }
+  }
+
+}

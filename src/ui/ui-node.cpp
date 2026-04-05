@@ -1,0 +1,71 @@
+#include "flint/ui/ui-node.h"
+
+namespace Flint {
+
+  void UINode::addChild(std::unique_ptr<UINode> child) {
+    if (child) {
+      child->m_parent = this;
+      m_children.push_back(std::move(child));
+    }
+  }
+
+  void UINode::setPosition(Vec2f position) {
+    m_localPosition = position;
+  }
+
+  void UINode::setSize(Vec2f size) {
+    m_desiredSize = size;
+  }
+
+  void UINode::setVisible(bool visible) {
+    m_visible = visible;
+  }
+
+  void UINode::setEnabled(bool enabled) {
+    m_enabled = enabled;
+  }
+
+  const Rect<float> &UINode::getLayoutRect() const {
+    return m_layoutRect;
+  }
+
+  const std::string &UINode::getId() const {
+    return m_id;
+  }
+
+  void UINode::measure(UIConstraints constraints) {
+    m_displayScale = constraints.scale;
+    for (auto &child : m_children) {
+      child->measure(constraints);
+    }
+  }
+
+  void UINode::arrange(const Rect<float> &rect) {
+    m_layoutRect = rect;
+    for (auto &child : m_children) {
+      child->arrange(rect);
+    }
+  }
+
+  void UINode::handleEvent(const UIEvent &event) {
+    for (auto &child : m_children) {
+      child->handleEvent(event);
+    }
+  }
+
+  void UINode::render(UIRenderer &renderer) const {
+    if (!m_visible) {
+      return;
+    }
+    for (const auto &child : m_children) {
+      if (child) {
+        child->render(renderer);
+      }
+    }
+  }
+
+  bool UINode::hitTest(Vec2f point) const {
+    return m_layoutRect.contains(point);
+  }
+
+}

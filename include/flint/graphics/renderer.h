@@ -151,6 +151,11 @@ namespace Flint {
         return m_gpuDevice;
       }
 
+      /** @brief Return the asset loader (used by UIRenderer for font loading). */
+      IAssetLoader &getAssetLoader() const {
+        return m_assetLoader;
+      }
+
       /**
        * @brief Return the default full-screen viewport.
        */

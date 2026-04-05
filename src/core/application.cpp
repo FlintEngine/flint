@@ -59,6 +59,7 @@ namespace Flint {
     m_window = std::make_unique<SdlWindow>(m_config.app, m_backend);
     m_gpuRenderer = std::make_unique<GPURenderer>(m_window.get(), m_assetLoader,
                                                   getShaderFormat(m_backend));
+    m_uiRenderer = std::make_unique<UIRenderer>(*m_gpuRenderer);
     updateDisplayScale();
     if (m_config.engine.enableAudio) {
       m_audioEngine.init();
@@ -141,6 +142,12 @@ namespace Flint {
   void Application::updateDisplayScale() {
     m_displayScale = SDL_GetWindowDisplayScale(
         static_cast<SDL_Window *>(m_window->getNativeHandle()));
+    if (auto activeContext = m_uiSystem.getActiveContext()) {
+      activeContext->setDisplayScale(m_displayScale);
+      spdlog::info("Active context display updated: {}", m_displayScale);
+    } else {
+      spdlog::error("Failed to update display scale in UI context");
+    }
   }
 
   void Application::run() {
@@ -174,7 +181,12 @@ namespace Flint {
 
       if (!m_minimized && m_gpuRenderer && m_gpuRenderer->beginFrame()) {
         state->render(*m_gpuRenderer, *m_window);
+        const auto sz = m_window->getSize();
+        m_uiRenderer->setScreenSize({static_cast<float>(sz.x), static_cast<float>(sz.y)});
         m_gpuRenderer->draw();
+        m_uiSystem.render(*m_uiRenderer);
+        m_uiRenderer->uploadGeometry();
+        m_uiRenderer->flushDrawCalls();
         m_gpuRenderer->endFrame();
       } else {
         SDL_Delay(1);
@@ -194,7 +206,7 @@ namespace Flint {
     if (m_window && m_window->isOpen()) {
       m_window->close();
     }
-
+    m_uiRenderer.reset();
     m_gpuRenderer.reset();
     m_window.reset();
 

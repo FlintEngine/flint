@@ -3,6 +3,8 @@
 #include "flint/audio/audio.h"
 #include "flint/core/asset-loader.h"
 #include "flint/core/state.h"
+#include "flint/ui/rendering/ui-renderer.h"
+#include "flint/ui/ui-system.h"
 #include "flint/window/IWindow.h"
 
 #include <memory>
@@ -35,8 +37,18 @@ namespace Flint {
       }
 
       /** @brief returns A reference to the GPU renderer. **/
-      GPURenderer &getRenderer() {
+      GPURenderer &getRenderer() const {
         return *m_gpuRenderer;
+      }
+
+      /** @brief Returns the UI system. **/
+      UISystem &getUISystem() {
+        return m_uiSystem;
+      }
+
+      /** @brief Returns the UI renderer. **/
+      UIRenderer &getUIRenderer() {
+        return *m_uiRenderer;
       }
 
       /** @brief returns A reference to the state manager. **/
@@ -101,6 +113,8 @@ namespace Flint {
       std::unique_ptr<IWindow>     m_window;
       Audio                        m_audioEngine;
       std::unique_ptr<GPURenderer> m_gpuRenderer;
+      UISystem                     m_uiSystem;
+      std::unique_ptr<UIRenderer>  m_uiRenderer;
       StateManager                 m_stateManager;
       bool                         m_minimized = false;
       float                        m_displayScale = 1.0f;

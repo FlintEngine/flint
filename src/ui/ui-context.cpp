@@ -1,0 +1,216 @@
+#include "flint/ui/ui-context.h"
+
+#include "flint/ui/rendering/ui-renderer.h"
+#include "flint/ui/ui-event.h"
+#include "flint/ui/ui-node.h"
+#include "flint/ui/widgets/button.h"
+
+#include <spdlog/spdlog.h>
+
+#include <algorithm>
+
+namespace Flint {
+
+  UIContext::UIContext(std::string name)
+    : m_name(std::move(name)) {
+  }
+
+  UIContext::~UIContext() = default;
+
+  const std::string &UIContext::getName() const {
+    return m_name;
+  }
+
+  void UIContext::setRoot(std::unique_ptr<UINode> root) {
+    m_root = std::move(root);
+    m_hoveredNode = nullptr;
+    m_focusedNode = nullptr;
+  }
+
+  UINode *UIContext::getRoot() const {
+    return m_root.get();
+  }
+
+  UINode *UIContext::getFocusedNode() const {
+    return m_focusedNode;
+  }
+
+  UINode *UIContext::getHoveredNode() const {
+    return m_hoveredNode;
+  }
+
+  void UIContext::setFocusedNode(UINode *node) {
+    if (auto *prev = dynamic_cast<UIButton *>(m_focusedNode)) {
+      prev->setFocused(false);
+    }
+    m_focusedNode = node;
+    if (auto *next = dynamic_cast<UIButton *>(m_focusedNode)) {
+      next->setFocused(true);
+    }
+  }
+
+  void UIContext::clearFocus() {
+    setFocusedNode(nullptr);
+  }
+
+  void UIContext::update(float /*deltaTime*/) {
+  }
+
+  static void collectFocusable(const UINode *node, std::vector<UINode *> &out) {
+    if (!node || !node->isVisible()) {
+      return;
+    }
+    if (node->isFocusable()) {
+      out.push_back(const_cast<UINode *>(node));
+    }
+    for (const auto &child : node->getChildren()) {
+      collectFocusable(child.get(), out);
+    }
+  }
+
+  void UIContext::findHitNode(UINode *node, Vec2f point, UINode *&result) {
+    if (!node || !node->isVisible()) {
+      return;
+    }
+    if (node->hitTest(point)) {
+      result = const_cast<UINode *>(node);
+    }
+    for (const auto &child : node->getChildren()) {
+      findHitNode(child.get(), point, result);
+    }
+  }
+
+  void UIContext::handleEvent(const UIEvent &event) {
+    if (!m_root) {
+      return;
+    }
+
+    switch (event.type) {
+      case UIEventType::MouseMove:
+        {
+          UINode *hit = nullptr;
+          findHitNode(m_root.get(), event.mousePosition, hit);
+          m_hoveredNode = hit;
+          m_root->handleEvent(event);
+          break;
+        }
+
+      case UIEventType::MouseButtonDown:
+      case UIEventType::MouseButtonUp:
+        {
+          m_root->handleEvent(event);
+          break;
+        }
+
+      case UIEventType::NavigateUp:
+      case UIEventType::NavigateLeft:
+        {
+          std::vector<UINode *> focusable;
+          collectFocusable(m_root.get(), focusable);
+          if (focusable.empty()) {
+            break;
+          }
+
+          if (!m_focusedNode) {
+            setFocusedNode(focusable.back());
+          } else {
+            auto it = std::find(focusable.begin(), focusable.end(), m_focusedNode);
+            if (it == focusable.end() || it == focusable.begin()) {
+              setFocusedNode(focusable.back());
+            } else {
+              setFocusedNode(*std::prev(it));
+            }
+          }
+          break;
+        }
+
+      case UIEventType::NavigateDown:
+      case UIEventType::NavigateRight:
+        {
+          std::vector<UINode *> focusable;
+          collectFocusable(m_root.get(), focusable);
+          if (focusable.empty()) {
+            break;
+          }
+
+          if (!m_focusedNode) {
+            setFocusedNode(focusable.front());
+          } else {
+            auto it = std::find(focusable.begin(), focusable.end(), m_focusedNode);
+            if (it == focusable.end()) {
+              setFocusedNode(focusable.front());
+            } else {
+              ++it;
+              setFocusedNode(it == focusable.end() ? focusable.front() : *it);
+            }
+          }
+          break;
+        }
+
+      case UIEventType::Submit:
+        {
+          if (m_focusedNode) {
+            m_focusedNode->handleEvent(event);
+          }
+          break;
+        }
+
+      case UIEventType::Cancel:
+        {
+          clearFocus();
+          m_root->handleEvent(event);
+          break;
+        }
+
+      case UIEventType::KeyDown:
+      case UIEventType::KeyUp:
+        {
+          m_root->handleEvent(event);
+          break;
+        }
+
+      default:
+        {
+          break;
+        }
+    }
+  }
+
+  void UIContext::render(UIRenderer &renderer) const {
+    if (!m_root) {
+      return;
+    }
+    const Rect<float> screen{
+        {0.f, 0.f},
+        {renderer.getScreenSize()}
+    };
+    UIConstraints constraints{
+        {0.f, 0.f},
+        renderer.getScreenSize(), m_displayScale
+    };
+    m_root->measure(constraints);
+    m_root->arrange(screen);
+
+    m_root->render(renderer);
+  }
+
+  UINode *UIContext::findById(const std::string &id) const {
+    return findByIdRecursive(m_root.get(), id);
+  }
+
+  UINode *UIContext::findByIdRecursive(UINode *node, const std::string &id) const {
+    if (!node) {
+      return nullptr;
+    }
+    if (node->getId() == id) {
+      return node;
+    }
+    for (const auto &child : node->getChildren()) {
+      if (UINode *found = findByIdRecursive(child.get(), id)) {
+        return found;
+      }
+    }
+    return nullptr;
+  }
+
+}

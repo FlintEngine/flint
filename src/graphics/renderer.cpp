@@ -279,9 +279,9 @@ namespace Flint {
 
     try {
       if (!m_uiPipeline.initialize(m_gpuDevice, getShaderFormat(), swapchainFormat)) {
-        spdlog::error("Failed to initialize sprite pipeline");
+        spdlog::error("Failed to initialize UI pipeline");
       } else {
-        spdlog::info("Sprite pipeline initialized successfully");
+        spdlog::info("UI pipeline initialized successfully");
       }
       if (!m_spritePipeline.initialize(m_gpuDevice, getShaderFormat(), swapchainFormat)) {
         spdlog::error("Failed to initialize sprite pipeline");

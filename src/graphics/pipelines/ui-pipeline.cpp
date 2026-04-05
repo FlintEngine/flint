@@ -44,11 +44,11 @@ namespace Flint {
 
     m_shader = std::make_unique<Shader>(device, shaderFormat);
 
-    if (!m_shader->loadFromMemory(ShaderStage::Vertex, vertData, vertSize)) {
+    if (!m_shader->loadFromMemory(ShaderStage::Vertex, vertData, vertSize, 0, 0, 0, 1)) {
       spdlog::error("UIPipeline: Failed to load vertex shader");
       return false;
     }
-    if (!m_shader->loadFromMemory(ShaderStage::Fragment, fragData, fragSize)) {
+    if (!m_shader->loadFromMemory(ShaderStage::Fragment, fragData, fragSize, 1, 0, 0, 1)) {
       spdlog::error("UIPipeline: Failed to load fragment shader");
       return false;
     }
