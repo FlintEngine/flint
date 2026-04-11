@@ -2,11 +2,16 @@
 
 #include "flint/graphics/color.h"
 #include "flint/ui/ui-node.h"
+#include "sprite.h"
 
 #include <functional>
 #include <string>
 
 namespace Flint {
+  enum class IconPlacement {
+    Left,
+    Right
+  };
 
   class UIButton : public UINode {
     public:
@@ -45,6 +50,16 @@ namespace Flint {
         return m_focused;
       }
 
+      void setIcon(std::unique_ptr<UISprite> icon, IconPlacement placement = IconPlacement::Left) {
+        m_icon = std::move(icon);
+
+        m_iconPlacement = placement;
+      }
+
+      void setIconGap(float gap) {
+        m_iconGap = gap;
+      }
+
     private:
       std::string           m_text;
       Color                 m_normalColor = Colors::white;
@@ -56,6 +71,10 @@ namespace Flint {
 
       void                       activate();
       [[nodiscard]] const Color &currentColor() const;
+
+      std::unique_ptr<UISprite> m_icon;
+      IconPlacement             m_iconPlacement = IconPlacement::Left;
+      float                     m_iconGap = 4.f;
   };
 
 }

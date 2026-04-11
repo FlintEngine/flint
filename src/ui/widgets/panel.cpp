@@ -96,11 +96,15 @@ namespace Flint {
     for (const auto &child : m_children) {
       const Vec2f desiredSize = child->getDesiredSize();
       const float main = vertical ? desiredSize.y : desiredSize.x;
+      const float cross = vertical ? desiredSize.x : desiredSize.y;
       const float slot = (main > 0.f) ? main : flexSlot;
 
+      const float crossSlot = vertical ? (cross > 0.f ? cross : contentW)
+                                       : (cross > 0.f ? cross : contentH);
+
       Rect<float> childRect = vertical
-        ? Rect<float>{{contentX, cursor}, {contentW, slot}}
-        : Rect<float>{{cursor, contentY}, {slot,     contentH}};
+          ? Rect<float>{{contentX, cursor}, {crossSlot, slot}}
+      : Rect<float>{{cursor, contentY}, {slot, crossSlot}};
 
       child->arrange(childRect);
       cursor += slot + m_spacing;

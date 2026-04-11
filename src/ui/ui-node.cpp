@@ -14,7 +14,7 @@ namespace Flint {
   }
 
   void UINode::setSize(Vec2f size) {
-    m_desiredSize = size;
+    m_baseSize = size;
   }
 
   void UINode::setVisible(bool visible) {

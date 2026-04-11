@@ -186,7 +186,10 @@ namespace Flint {
     };
     UIConstraints constraints{
         {0.f, 0.f},
-        renderer.getScreenSize(), m_displayScale
+        renderer.getScreenSize(),
+        m_displayScale,
+        [&renderer](const std::string &text, float size) {
+          return renderer.measureText(text, size);      }
     };
     m_root->measure(constraints);
     m_root->arrange(screen);

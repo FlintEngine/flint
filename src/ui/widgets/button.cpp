@@ -55,15 +55,40 @@ namespace Flint {
 
   void UIButton::measure(UIConstraints constraints) {
     UINode::measure(constraints);
-    if (m_desiredSize.x == 0.f && m_desiredSize.y == 0.f) {
-      m_desiredSize = {0.f, m_fontSize * m_displayScale};
+    if (m_icon) {
+      m_icon->measure(constraints);
     }
+
+    float iconW = m_icon ? (m_icon->getDesiredSize().x + m_iconGap) : 0.f;
+    float height = m_fontSize * m_displayScale;
+    float textW = 0.f;
+
+    if (constraints.measureText && !m_text.empty()) {
+      Vec2f measured = constraints.measureText(m_text, m_fontSize * m_displayScale);
+      textW = measured.x;
+    }
+
+    m_desiredSize = {iconW + textW, height};
   }
 
   void UIButton::arrange(const Rect<float> &rect) {
     m_layoutRect = rect;
 
-    m_layoutRect.position.y = rect.position.y;
+    if (!m_icon) {
+      return;
+    }
+
+    Vec2f iconSize = m_icon->getDesiredSize();
+    float x = (m_iconPlacement == IconPlacement::Left)
+                  ? m_layoutRect.position.x
+                  : m_layoutRect.position.x + m_layoutRect.size.x - iconSize.x;
+
+    float y = m_layoutRect.position.y + (m_layoutRect.size.y - iconSize.y) * 0.5f;
+
+    m_icon->arrange({
+        {x, y},
+        iconSize
+    });
   }
 
   void UIButton::handleEvent(const UIEvent &event) {
@@ -109,18 +134,19 @@ namespace Flint {
     if (!m_visible) {
       return;
     }
-
-    Vec2f textSize = renderer.measureText(m_text, m_fontSize * m_displayScale);
-
-    if (!m_text.empty()) {
-      renderer.drawText(m_text, m_layoutRect.position.x, m_layoutRect.position.y + textSize.y,
-                        m_fontSize * m_displayScale, currentColor());
+    if (m_icon) {
+      const Color &tint = (m_hovered || m_focused) ? m_activeColor : m_normalColor;
+      m_icon->setTint(tint);
+      m_icon->render(renderer);
     }
-
-    for (const auto &child : m_children) {
-      if (child) {
-        child->render(renderer);
-      }
+    float textX = m_layoutRect.position.x;
+    if (m_icon && m_iconPlacement == IconPlacement::Left) {
+      textX += m_icon->getDesiredSize().x + m_iconGap;
+    }
+    if (!m_text.empty()) {
+      Vec2f textSize = renderer.measureText(m_text, m_fontSize * m_displayScale);
+      renderer.drawText(m_text, textX, m_layoutRect.position.y + textSize.y,
+                        m_fontSize * m_displayScale, currentColor());
     }
   }
 

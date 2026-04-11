@@ -3,6 +3,7 @@
 #include "flint/math/types.h"
 
 #include <cstdint>
+#include <functional>
 #include <string>
 
 namespace Flint {
@@ -53,6 +54,8 @@ namespace Flint {
       Vec2f minSize{};
       Vec2f maxSize{};
       float scale = 1.f;
+
+      std::function<Vec2f(const std::string &, float)> measureText;
   };
 
 }

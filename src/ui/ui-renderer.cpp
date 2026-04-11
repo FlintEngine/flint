@@ -319,8 +319,9 @@ namespace Flint {
     m_textDrawCalls.push_back({text, x, y, fontSize, color});
   }
 
-  void UIRenderer::drawTexture(const GPUTexture &texture, const Rect<float> &rect) {
-    m_textureDrawCalls.push_back({&texture, rect});
+  void UIRenderer::drawTexture(const GPUTexture &texture, const Rect<float> &rect,
+                               const Color &tint) {
+    m_textureDrawCalls.push_back({&texture, rect, tint});
   }
 
   Vec2f UIRenderer::measureText(const std::string &text, float fontSize) {
@@ -487,7 +488,9 @@ namespace Flint {
 
         auto vertexUniforms = UIPipeline::buildVertexUniforms(m_screenSize.x, m_screenSize.y);
         UIPipeline::setVertexUniforms(commandBuffer, vertexUniforms);
-        auto fragmentUniform = UIPipeline::buildFragmentUniforms(1.f, 1.f, 1.f, 1.f);
+        auto fragmentUniform = UIPipeline::buildFragmentUniforms(
+            textureDrawCall.tint.r / 255.f, textureDrawCall.tint.g / 255.f,
+            textureDrawCall.tint.b / 255.f, textureDrawCall.tint.a / 255.f);
         UIPipeline::setFragmentUniforms(commandBuffer, fragmentUniform);
 
         SDL_DrawGPUPrimitives(renderPass, 6, 1, 0, 0);

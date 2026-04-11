@@ -31,7 +31,8 @@ namespace Flint {
 
       void drawRect(const Rect<float> &rect, const Color &color);
       void drawText(const std::string &text, float x, float y, float fontSize, const Color &color);
-      void drawTexture(const GPUTexture &texture, const Rect<float> &rect);
+      void drawTexture(const GPUTexture &texture, const Rect<float> &rect,
+                       const Color &tint = {255, 255, 255, 255});
 
       Vec2f getScreenSize() const {
         return m_screenSize;
@@ -58,6 +59,7 @@ namespace Flint {
       struct TextureDrawCall {
           const GPUTexture *texture;
           Rect<float>       rect;
+          Color             tint = {255, 255, 255, 255};
       };
 
       GPURenderer &m_renderer;
