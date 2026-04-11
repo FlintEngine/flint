@@ -136,6 +136,7 @@ namespace Flint {
             break;
           }
       }
+      m_uiSystem.handleEvent(event);
     });
   }
 
