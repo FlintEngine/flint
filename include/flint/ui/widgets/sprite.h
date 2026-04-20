@@ -4,7 +4,7 @@
 namespace Flint {
   class UISprite : public UINode {
     public:
-      UISprite() = default;
+      UISprite() = delete;
       explicit UISprite(GPUTexture &texture);
 
       void measure(UIConstraints constraints) override;
@@ -18,7 +18,7 @@ namespace Flint {
       }
 
     private:
-      GPUTexture *m_texture;
+      GPUTexture *m_texture = nullptr;
       float       m_scale = 16.f;
       Color       m_tint = {255, 255, 255, 255};
   };

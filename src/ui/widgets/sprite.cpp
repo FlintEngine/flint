@@ -11,7 +11,7 @@ namespace Flint {
   }
 
   void UISprite::render(UIRenderer &renderer) const {
-    if (!m_visible) {
+    if (!m_texture || !m_visible) {
       return;
     }
     renderer.drawTexture(*m_texture, m_layoutRect, m_tint);
