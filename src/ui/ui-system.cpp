@@ -5,6 +5,8 @@
 
 #include <spdlog/spdlog.h>
 
+#include <cmath>
+
 namespace Flint {
 
   UIContext *UISystem::createContext(const std::string &name) {

@@ -67,8 +67,8 @@ namespace Flint {
 
     const float contentX = rect.position.x + m_padding.left;
     const float contentY = rect.position.y + m_padding.top;
-    const float contentW = rect.size.x - m_padding.left - m_padding.right;
-    const float contentH = rect.size.y - m_padding.top - m_padding.bottom;
+    const float contentW = std::max(0.f, rect.size.x - m_padding.left - m_padding.right);
+    const float contentH = std::max(0.f, rect.size.y - m_padding.top - m_padding.bottom);
     const bool  vertical = (m_direction == UILayoutDirection::Vertical);
 
     float fixedTotal = 0.f;
