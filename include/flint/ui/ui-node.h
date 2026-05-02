@@ -56,7 +56,7 @@ namespace Flint {
 
       Vec2f       m_localPosition{};
       Vec2f       m_desiredSize{};
-      Vec2f       m_baseSize{16.f, 16.f};
+      Vec2f       m_baseSize{};
       Rect<float> m_layoutRect{};
       bool        m_visible = true;
       bool        m_enabled = true;

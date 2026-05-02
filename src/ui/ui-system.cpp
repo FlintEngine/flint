@@ -6,6 +6,7 @@
 #include <spdlog/spdlog.h>
 
 #include <cmath>
+#include <ranges>
 
 namespace Flint {
 
@@ -15,7 +16,9 @@ namespace Flint {
       spdlog::warn("UISystem::createContext: context '{}' already exists, returning existing",
                    name);
     }
-    return it->second.get();
+    UIContext *context = it->second.get();
+    context->setDisplayScale(m_displayScale);
+    return context;
   }
 
   void UISystem::destroyContext(const std::string &name) {
@@ -37,6 +40,16 @@ namespace Flint {
 
   UIContext *UISystem::getActiveContext() const {
     return m_activeContext;
+  }
+
+  void UISystem::setDisplayScaleAll(float scale) {
+    m_displayScale = scale;
+    if (m_contexts.empty()) {
+      return;
+    }
+    for (auto &context : m_contexts | std::views::values) {
+      context->setDisplayScale(m_displayScale);
+    }
   }
 
   void UISystem::setActiveContext(const std::string &name) {

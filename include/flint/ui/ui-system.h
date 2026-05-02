@@ -32,7 +32,12 @@ namespace Flint {
       /** @brief Return the currently active context, or nullptr. */
       [[nodiscard]] UIContext *getActiveContext() const;
 
+      [[nodiscard]] float getDisplayScale() const {
+        return m_displayScale;
+      }
+
       void setActiveContext(const std::string &name);
+      void setDisplayScaleAll(float scale);
       void clearActiveContext();
 
       void update(float deltaTime) const;
@@ -63,6 +68,8 @@ namespace Flint {
 
       static constexpr float NAV_FIRE_THRESHOLD = 50.f;
       static constexpr float NAV_RESET_THRESHOLD = 20.f;
+
+      float m_displayScale = 1.0f;
   };
 
 }

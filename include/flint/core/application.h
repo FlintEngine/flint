@@ -70,10 +70,6 @@ namespace Flint {
         return m_config;
       }
 
-      float getDisplayScale() const {
-        return m_displayScale;
-      }
-
       virtual void close();
 
     protected:
@@ -117,6 +113,5 @@ namespace Flint {
       std::unique_ptr<UIRenderer>  m_uiRenderer;
       StateManager                 m_stateManager;
       bool                         m_minimized = false;
-      float                        m_displayScale = 1.0f;
   };
 }
