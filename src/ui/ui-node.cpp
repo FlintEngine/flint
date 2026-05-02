@@ -42,8 +42,14 @@ namespace Flint {
 
   void UINode::arrange(const Rect<float> &rect) {
     m_layoutRect = rect;
+    Rect<float> arrangeRect(
+        {rect.position.x + m_localPosition.x, rect.position.y + m_localPosition.y},
+        {m_baseSize.x > 0.f ? m_baseSize.x : rect.size.x,
+         m_baseSize.y > 0.f ? m_baseSize.y : rect.size.y});
+
+    m_layoutRect = arrangeRect;
     for (auto &child : m_children) {
-      child->arrange(rect);
+      child->arrange(arrangeRect);
     }
   }
 

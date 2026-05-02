@@ -30,10 +30,6 @@ namespace Flint {
       child->measure(inner);
     }
 
-    if (m_desiredSize.x != 0.f || m_desiredSize.y != 0.f) {
-      return;
-    }
-
     const bool vertical = (m_direction == UILayoutDirection::Vertical);
     float      totalMain = 0.f;
     float      maxCross = 0.f;
