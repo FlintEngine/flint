@@ -40,6 +40,8 @@ namespace Flint {
 
       Vec2f measureText(const std::string &text, float fontSize);
 
+      bool loadFontData(std::vector<char> data);
+
     private:
       struct RectVertex {
           float x, y, u, v;
@@ -87,7 +89,6 @@ namespace Flint {
       std::vector<char>                     m_fontData;
 
       TTF_Font *getFont(float fontSize);
-      bool      loadFontData();
   };
 
 }

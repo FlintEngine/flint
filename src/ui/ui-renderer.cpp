@@ -8,6 +8,7 @@
 #include <spdlog/spdlog.h>
 
 #include <cstring>
+#include <ranges>
 
 #include <SDL3_ttf/SDL_textengine.h>
 #include <SDL3_ttf/SDL_ttf.h>
@@ -194,7 +195,7 @@ namespace Flint {
       SDL_ReleaseGPUTexture(dev, m_whiteTexture);
     }
 
-    for (auto &[size, font] : m_fontCache) {
+    for (auto font : m_fontCache | std::views::values) {
       TTF_CloseFont(font);
     }
   }
@@ -327,7 +328,7 @@ namespace Flint {
   Vec2f UIRenderer::measureText(const std::string &text, float fontSize) {
     TTF_Font *font = getFont(fontSize);
     if (!font || text.empty()) {
-      return {0.f, static_cast<float>(TTF_GetFontHeight(font))};
+      return {0.f, 0.f};
     }
 
     int w = 0, h = 0;
@@ -505,39 +506,33 @@ namespace Flint {
     m_textureDrawCalls.clear();
   }
 
-  bool UIRenderer::loadFontData() {
+  bool UIRenderer::loadFontData(std::vector<char> data) {
     if (!m_fontData.empty()) {
       return true;
     }
-    IAssetLoader     &loader = m_renderer.getAssetLoader();
-    const std::string path = "fonts/PressStart2P-Regular.ttf";
-    if (!loader.hasAsset(path)) {
-      spdlog::error("UIRenderer: font not found: {}", path);
-      return false;
-    }
-    m_fontData = loader.getAsset(path);
+
+    m_fontData = data;
     return !m_fontData.empty();
   }
 
   TTF_Font *UIRenderer::getFont(float fontSize) {
-    auto it = m_fontCache.find(fontSize);
-    if (it != m_fontCache.end()) {
+    const float key = fontSize;
+    if (auto const it = m_fontCache.find(key); it != m_fontCache.end()) {
       return it->second;
     }
 
-    if (!loadFontData()) {
+    if (m_fontData.empty()) {
       return nullptr;
     }
 
     TTF_Font *font = TTF_OpenFontIO(
-        SDL_IOFromConstMem(m_fontData.data(), static_cast<int>(m_fontData.size())), false,
-        fontSize);
+        SDL_IOFromConstMem(m_fontData.data(), static_cast<int>(m_fontData.size())), true, fontSize);
 
     if (!font) {
       spdlog::error("UIRenderer: TTF_OpenFontIO size={}: {}", fontSize, SDL_GetError());
       return nullptr;
     }
-    m_fontCache[fontSize] = font;
+    m_fontCache[key] = font;
     return font;
   }
 
