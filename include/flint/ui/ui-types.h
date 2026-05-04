@@ -1,12 +1,14 @@
 #pragma once
 
 #include "flint/math/types.h"
+#include "rendering/ui-renderer.h"
 
 #include <cstdint>
 #include <functional>
 #include <string>
 
 namespace Flint {
+  class UIRenderer;
 
   enum class UIAxis {
     Horizontal,
@@ -55,7 +57,7 @@ namespace Flint {
       Vec2f maxSize{};
       float scale = 1.f;
 
-      std::function<Vec2f(const std::string &, float)> measureText;
+      UIRenderer *renderer = nullptr;
   };
 
 }

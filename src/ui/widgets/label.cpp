@@ -36,8 +36,9 @@ namespace Flint {
     UINode::measure(constraints);
     const float scaledFontSize = m_fontSize * m_displayScale;
     float       desiredWidth = 0.f;
-    if (constraints.measureText && !m_text.empty()) {
-      desiredWidth = constraints.measureText(m_text, scaledFontSize).x;
+    if (constraints.renderer && !m_text.empty()) {
+      desiredWidth =
+          constraints.renderer->measureText(m_text, scaledFontSize, m_fontName, m_fontWeight).x;
     }
     m_desiredSize = {desiredWidth, scaledFontSize};
   }
@@ -46,14 +47,8 @@ namespace Flint {
     if (!m_visible || m_text.empty()) {
       return;
     }
-
     renderer.drawText(m_text, m_layoutRect.position.x, m_layoutRect.position.y,
-                      m_fontSize * m_displayScale, m_color);
-    for (const auto &child : m_children) {
-      if (child) {
-        child->render(renderer);
-      }
-    }
+                      m_fontSize * m_displayScale, m_color, m_fontName, m_fontWeight);
   }
 
 }

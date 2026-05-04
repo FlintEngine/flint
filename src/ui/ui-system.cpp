@@ -59,6 +59,7 @@ namespace Flint {
       return;
     }
     m_activeContext = ctx;
+    m_activeContext->setDisplayScale(m_displayScale);
     m_axisNavFiredX = false;
     m_axisNavFiredY = false;
   }

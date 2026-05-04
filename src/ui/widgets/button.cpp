@@ -63,8 +63,8 @@ namespace Flint {
     float height = m_fontSize * m_displayScale;
     float textW = 0.f;
 
-    if (constraints.measureText && !m_text.empty()) {
-      Vec2f measured = constraints.measureText(m_text, m_fontSize * m_displayScale);
+    if (constraints.renderer && !m_text.empty()) {
+      Vec2f measured = constraints.renderer->measureText(m_text, m_fontSize * m_displayScale);
       textW = measured.x;
     }
 
@@ -145,8 +145,8 @@ namespace Flint {
     }
     if (!m_text.empty()) {
       Vec2f textSize = renderer.measureText(m_text, m_fontSize * m_displayScale);
-      renderer.drawText(m_text, textX, m_layoutRect.position.y + textSize.y,
-                        m_fontSize * m_displayScale, currentColor());
+      float textY = m_layoutRect.position.y + (m_layoutRect.size.y - textSize.y) * 0.5f;
+      renderer.drawText(m_text, textX, textY, m_fontSize * m_displayScale, currentColor());
     }
   }
 
