@@ -25,6 +25,10 @@ namespace Flint {
     m_enabled = enabled;
   }
 
+  void UINode::setID(std::string id) {
+    m_id = id;
+  }
+
   const Rect<float> &UINode::getLayoutRect() const {
     return m_layoutRect;
   }

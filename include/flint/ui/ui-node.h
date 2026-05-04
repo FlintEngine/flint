@@ -18,6 +18,7 @@ namespace Flint {
       void setSize(Vec2f size);
       void setVisible(bool visible);
       void setEnabled(bool enabled);
+      void setID(std::string id);
 
       [[nodiscard]] const Rect<float> &getLayoutRect() const;
       [[nodiscard]] const std::string &getId() const;
@@ -49,6 +50,14 @@ namespace Flint {
 
       virtual bool hitTest(Vec2f point) const;
 
+      void setFont(const std::string &name) {
+        m_fontName = name;
+      }
+
+      void setFontWeight(int weight) {
+        m_fontWeight = weight;
+      }
+
     protected:
       std::string                          m_id;
       UINode                              *m_parent = nullptr;
@@ -60,7 +69,10 @@ namespace Flint {
       Rect<float> m_layoutRect{};
       bool        m_visible = true;
       bool        m_enabled = true;
-      float       m_fontSize = 16.0f;
       float       m_displayScale = 1.0f;
+
+      std::string m_fontName;
+      int         m_fontWeight = 400;
+      float       m_fontSize = 16.0f;
   };
 }
