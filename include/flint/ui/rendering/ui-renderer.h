@@ -14,8 +14,45 @@
 #include <SDL3_ttf/SDL_ttf.h>
 
 namespace Flint {
+  struct GpuTextItem;
 
   class GPURenderer;
+
+  struct FontKey {
+      std::string name;
+      int         weight;
+      int         fontSize = 0;
+
+      bool operator==(const FontKey &other) const {
+        return name == other.name && weight == other.weight && fontSize == other.fontSize;
+      }
+  };
+
+  struct FontKeyHash {
+      std::size_t operator()(const FontKey &key) const {
+        return std::hash<std::string>()(key.name) ^ (std::hash<int>()(key.weight) << 8) ^
+               (std::hash<int>()(key.fontSize) << 16);
+      }
+  };
+
+  struct TextCacheKey {
+      std::string text;
+      std::string fontName;
+      float       fontSize;
+      int         weight;
+
+      bool operator==(const TextCacheKey &other) const {
+        return text == other.text && fontName == other.fontName && fontSize == other.fontSize &&
+               weight == other.weight;
+      }
+  };
+
+  struct TextCacheKeyHash {
+      std::size_t operator()(const TextCacheKey &key) const {
+        return std::hash<std::string>()(key.text) ^ (std::hash<std::string>()(key.fontName) << 8) ^
+               (std::hash<float>()(key.fontSize) << 16) ^ (std::hash<int>()(key.weight) << 24);
+      }
+  };
 
   class UIRenderer {
     public:
@@ -25,12 +62,13 @@ namespace Flint {
       UIRenderer(const UIRenderer &) = delete;
       UIRenderer &operator=(const UIRenderer &) = delete;
 
-      void uploadGeometry() const;
+      void uploadGeometry();
       void flushDrawCalls();
       void setScreenSize(Vec2f size);
 
       void drawRect(const Rect<float> &rect, const Color &color);
-      void drawText(const std::string &text, float x, float y, float fontSize, const Color &color);
+      void drawText(const std::string &text, float x, float y, float fontSize, const Color &color,
+                    const std::string &fontName = "", int weight = 400);
       void drawTexture(const GPUTexture &texture, const Rect<float> &rect,
                        const Color &tint = {255, 255, 255, 255});
 
@@ -38,9 +76,14 @@ namespace Flint {
         return m_screenSize;
       }
 
-      Vec2f measureText(const std::string &text, float fontSize);
+      Vec2f measureText(const std::string &text, float fontSize, const std::string &fontName = "",
+                        int weight = 400);
 
-      bool loadFontData(std::vector<char> data);
+      bool loadFont(std::vector<char> data, const std::string &fontName, int weight = 400);
+
+      void setDefaultFont(const std::string &name) {
+        m_defaultFont = name;
+      }
 
     private:
       struct RectVertex {
@@ -48,20 +91,18 @@ namespace Flint {
       };
 
       struct RectDrawCall {
-          std::size_t vertexOffset;
-          Color       color;
+          std::size_t     vertexOffset;
+          Color           color;
+          SDL_GPUTexture *texture = nullptr;
       };
 
       struct TextDrawCall {
           std::string text;
-          float       x, y, fontSize;
+          float       x, y;
+          std::string fontName;
+          float       fontSize;
+          int         weight = 400;
           Color       color;
-      };
-
-      struct TextureDrawCall {
-          const GPUTexture *texture;
-          Rect<float>       rect;
-          Color             tint = {255, 255, 255, 255};
       };
 
       GPURenderer &m_renderer;
@@ -77,18 +118,19 @@ namespace Flint {
       void initRectBuffers();
       void appendRectVertices(const Rect<float> &rect);
 
-      std::vector<TextDrawCall>    m_textDrawCalls;
-      std::vector<TextureDrawCall> m_textureDrawCalls;
+      std::vector<TextDrawCall> m_textDrawCalls;
 
       SDL_GPUSampler *m_sampler = nullptr;
       SDL_GPUTexture *m_whiteTexture = nullptr;
 
       void initSharedGpuObjects();
 
-      std::unordered_map<float, TTF_Font *> m_fontCache;
-      std::vector<char>                     m_fontData;
+      std::unordered_map<FontKey, TTF_Font *, FontKeyHash>        m_fontCache;
+      std::unordered_map<FontKey, std::vector<char>, FontKeyHash> m_fontDataByWeight;
+      std::unordered_map<TextCacheKey, std::unique_ptr<GpuTextItem>, TextCacheKeyHash> m_textCache;
 
-      TTF_Font *getFont(float fontSize);
+      TTF_Font   *getFont(const std::string &name, float fontSize, int weight = 400);
+      std::string m_defaultFont = "default";
   };
 
 }

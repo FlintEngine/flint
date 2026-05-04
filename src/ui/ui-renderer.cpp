@@ -14,157 +14,157 @@
 #include <SDL3_ttf/SDL_ttf.h>
 
 namespace Flint {
-
   struct GpuTextItem {
-      SDL_GPUDevice         *device = nullptr;
-      TTF_TextEngine        *engine = nullptr;
-      TTF_Text              *text = nullptr;
-      SDL_GPUBuffer         *vbo = nullptr;
-      SDL_GPUBuffer         *ibo = nullptr;
-      SDL_GPUTransferBuffer *staging = nullptr;
-      std::size_t            vboBytes = 0;
-      std::size_t            iboBytes = 0;
+      SDL_GPUDevice         *m_device = nullptr;
+      TTF_TextEngine        *m_engine = nullptr;
+      TTF_Text              *m_text = nullptr;
+      SDL_GPUBuffer         *m_vbo = nullptr;
+      SDL_GPUBuffer         *m_ibo = nullptr;
+      SDL_GPUTransferBuffer *m_staging = nullptr;
+      std::size_t            m_vboBytes = 0;
+      std::size_t            m_iboBytes = 0;
+      bool                   m_usedThisFrame = false;
+
+      bool m_prepared = false;
+      bool m_uploaded = false;
 
       GpuTextItem() = default;
       GpuTextItem(const GpuTextItem &) = delete;
       GpuTextItem &operator=(const GpuTextItem &) = delete;
 
       ~GpuTextItem() {
-        if (device) {
-          if (vbo) {
-            GPU_RELEASE_BUFFER(device, vbo);
+        if (m_device) {
+          if (m_vbo) {
+            GPU_RELEASE_BUFFER(m_device, m_vbo);
           }
-          if (ibo) {
-            GPU_RELEASE_BUFFER(device, ibo);
+          if (m_ibo) {
+            GPU_RELEASE_BUFFER(m_device, m_ibo);
           }
-          if (staging) {
-            SDL_ReleaseGPUTransferBuffer(device, staging);
+          if (m_staging) {
+            SDL_ReleaseGPUTransferBuffer(m_device, m_staging);
           }
         }
-        if (text) {
-          TTF_DestroyText(text);
+        if (m_text) {
+          TTF_DestroyText(m_text);
         }
-        if (engine) {
-          TTF_DestroyGPUTextEngine(engine);
+        if (m_engine) {
+          TTF_DestroyGPUTextEngine(m_engine);
         }
       }
 
-      bool create(SDL_GPUDevice *dev, const char *utf8, TTF_Font *font, Color color) {
-        device = dev;
+      bool prepare(SDL_GPUDevice *dev, const char *utf8, TTF_Font *font, Color color) {
+        m_device = dev;
 
-        engine = TTF_CreateGPUTextEngine(device);
-        if (!engine) {
+        m_engine = TTF_CreateGPUTextEngine(m_device);
+        if (!m_engine) {
           spdlog::error("GpuTextItem: TTF_CreateGPUTextEngine: {}", SDL_GetError());
           return false;
         }
 
-        text = TTF_CreateText(engine, font, utf8, 0);
-        if (!text) {
+        m_text = TTF_CreateText(m_engine, font, utf8, 0);
+        if (!m_text) {
           spdlog::error("GpuTextItem: TTF_CreateText: {}", SDL_GetError());
           return false;
         }
-        text->internal->color = {color.r / 255.f, color.g / 255.f, color.b / 255.f,
-                                 color.a / 255.f};
+        m_text->internal->color = {color.r / 255.f, color.g / 255.f, color.b / 255.f,
+                                   color.a / 255.f};
 
-        const TTF_GPUAtlasDrawSequence *seq = TTF_GetGPUTextDrawData(text);
+        const TTF_GPUAtlasDrawSequence *seq = TTF_GetGPUTextDrawData(m_text);
         if (!seq) {
+          m_prepared = true;
           return true;
         }
 
-        vboBytes = sizeof(SDL_FPoint) * 2 * static_cast<std::size_t>(seq->num_vertices);
-        iboBytes = sizeof(int) * static_cast<std::size_t>(seq->num_indices);
+        m_vboBytes = sizeof(SDL_FPoint) * 2 * static_cast<std::size_t>(seq->num_vertices);
+        m_iboBytes = sizeof(int) * static_cast<std::size_t>(seq->num_indices);
 
-        SDL_GPUBufferCreateInfo vboInfo = {
-            .usage = SDL_GPU_BUFFERUSAGE_VERTEX,
-            .size = static_cast<Uint32>(vboBytes),
-        };
-        vbo = SDL_CreateGPUBuffer(device, &vboInfo);
+        SDL_GPUBufferCreateInfo vboInfo = {.usage = SDL_GPU_BUFFERUSAGE_VERTEX,
+                                           .size = static_cast<Uint32>(m_vboBytes)};
+        m_vbo = SDL_CreateGPUBuffer(m_device, &vboInfo);
 
-        SDL_GPUBufferCreateInfo iboInfo = {
-            .usage = SDL_GPU_BUFFERUSAGE_INDEX,
-            .size = static_cast<Uint32>(iboBytes),
-        };
-        ibo = SDL_CreateGPUBuffer(device, &iboInfo);
+        SDL_GPUBufferCreateInfo iboInfo = {.usage = SDL_GPU_BUFFERUSAGE_INDEX,
+                                           .size = static_cast<Uint32>(m_iboBytes)};
+        m_ibo = SDL_CreateGPUBuffer(m_device, &iboInfo);
 
         SDL_GPUTransferBufferCreateInfo stgInfo = {
             .usage = SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD,
-            .size = static_cast<Uint32>(vboBytes + iboBytes),
-        };
-        staging = SDL_CreateGPUTransferBuffer(device, &stgInfo);
+            .size = static_cast<Uint32>(m_vboBytes + m_iboBytes)};
+        m_staging = SDL_CreateGPUTransferBuffer(m_device, &stgInfo);
 
-        if (!vbo || !ibo || !staging) {
+        if (!m_vbo || !m_ibo || !m_staging) {
           spdlog::error("GpuTextItem: buffer allocation: {}", SDL_GetError());
           return false;
         }
 
-        GPU_TRACK_BUFFER(vbo, "UIRenderer text VBO");
-        GPU_TRACK_BUFFER(ibo, "UIRenderer text IBO");
+        GPU_TRACK_BUFFER(m_vbo, "UIRenderer text VBO");
+        GPU_TRACK_BUFFER(m_ibo, "UIRenderer text IBO");
 
-        void *mapped = SDL_MapGPUTransferBuffer(device, staging, false);
+        void *mapped = SDL_MapGPUTransferBuffer(m_device, m_staging, false);
         if (!mapped) {
           spdlog::error("GpuTextItem: map: {}", SDL_GetError());
           return false;
         }
-        int texH = 0;
 
-        // Write interleaved pos+uv into the first vboBytes, then indices after
+        int textHeight = 0;
+        TTF_GetTextSize(m_text, nullptr, &textHeight);
+
         auto *ptr = static_cast<uint8_t *>(mapped);
         for (int i = 0; i < seq->num_vertices; ++i) {
           SDL_FPoint pos = seq->xy[i];
           SDL_FPoint uv = seq->uv[i];
-          pos.y = static_cast<float>(texH) - pos.y;
+          pos.y = static_cast<float>(textHeight) - pos.y;
           memcpy(ptr, &pos, sizeof(SDL_FPoint));
           memcpy(ptr + sizeof(SDL_FPoint), &uv, sizeof(SDL_FPoint));
           ptr += sizeof(SDL_FPoint) * 2;
         }
-        memcpy(ptr, seq->indices, iboBytes);
+        memcpy(ptr, seq->indices, m_iboBytes);
 
-        SDL_UnmapGPUTransferBuffer(device, staging);
+        SDL_UnmapGPUTransferBuffer(m_device, m_staging);
 
-        TTF_GetTextSize(text, nullptr, &texH);
+        m_prepared = true;
+        m_uploaded = false;
+        return true;
+      }
 
-        // Upload on a separate command buffer — render pass may already be open.
-        SDL_GPUCommandBuffer *cmd = SDL_AcquireGPUCommandBuffer(device);
-        SDL_GPUCopyPass      *cpy = SDL_BeginGPUCopyPass(cmd);
-
-        SDL_GPUTransferBufferLocation srcV = {staging, 0};
-        SDL_GPUBufferRegion           dstV = {vbo, 0, static_cast<Uint32>(vboBytes)};
-        SDL_UploadToGPUBuffer(cpy, &srcV, &dstV, true);
-
-        SDL_GPUTransferBufferLocation srcI = {staging, static_cast<Uint32>(vboBytes)};
-        SDL_GPUBufferRegion           dstI = {ibo, 0, static_cast<Uint32>(iboBytes)};
-        SDL_UploadToGPUBuffer(cpy, &srcI, &dstI, true);
-
-        SDL_EndGPUCopyPass(cpy);
-        if (!SDL_SubmitGPUCommandBuffer(cmd)) {
-          spdlog::error("GpuTextItem: submit: {}", SDL_GetError());
+      bool upload(SDL_GPUCopyPass *cpy) {
+        if (!m_prepared || !m_staging || !m_vbo || !m_ibo) {
           return false;
         }
+
+        SDL_GPUTransferBufferLocation srcV = {m_staging, 0};
+        SDL_GPUBufferRegion           dstV = {m_vbo, 0, static_cast<Uint32>(m_vboBytes)};
+        SDL_UploadToGPUBuffer(cpy, &srcV, &dstV, true);
+
+        SDL_GPUTransferBufferLocation srcI = {m_staging, static_cast<Uint32>(m_vboBytes)};
+        SDL_GPUBufferRegion           dstI = {m_ibo, 0, static_cast<Uint32>(m_iboBytes)};
+        SDL_UploadToGPUBuffer(cpy, &srcI, &dstI, true);
+
+        m_uploaded = true;
         return true;
       }
 
       void draw(SDL_GPURenderPass *rp, SDL_GPUGraphicsPipeline *pipeline,
                 SDL_GPUSampler *sampler) const {
-        if (!text || !vbo || !ibo) {
+        if (!m_text || !m_vbo || !m_ibo) {
           return;
         }
-        const TTF_GPUAtlasDrawSequence *seq = TTF_GetGPUTextDrawData(text);
+        const TTF_GPUAtlasDrawSequence *seq = TTF_GetGPUTextDrawData(m_text);
         if (!seq) {
           return;
         }
 
         SDL_BindGPUGraphicsPipeline(rp, pipeline);
 
-        SDL_GPUBufferBinding vbBind = {vbo, 0};
+        SDL_GPUBufferBinding vbBind = {m_vbo, 0};
         SDL_BindGPUVertexBuffers(rp, 0, &vbBind, 1);
 
-        SDL_GPUBufferBinding ibBind = {ibo, 0};
+        SDL_GPUBufferBinding ibBind = {m_ibo, 0};
         SDL_BindGPUIndexBuffer(rp, &ibBind, SDL_GPU_INDEXELEMENTSIZE_32BIT);
 
         SDL_GPUTextureSamplerBinding ts = {seq->atlas_texture, sampler};
         SDL_BindGPUFragmentSamplers(rp, 0, &ts, 1);
 
-        SDL_DrawGPUIndexedPrimitives(rp, static_cast<Uint32>(iboBytes / sizeof(int)), 1, 0, 0, 0);
+        SDL_DrawGPUIndexedPrimitives(rp, static_cast<Uint32>(m_iboBytes / sizeof(int)), 1, 0, 0, 0);
       }
   };
 
@@ -316,17 +316,33 @@ namespace Flint {
   }
 
   void UIRenderer::drawText(const std::string &text, float x, float y, float fontSize,
-                            const Color &color) {
-    m_textDrawCalls.push_back({text, x, y, fontSize, color});
+                            const Color &color, const std::string &fontName, int weight) {
+    m_textDrawCalls.push_back({
+        text,
+        x,
+        y,
+        fontName,
+        fontSize,
+        weight,
+        color,
+    });
   }
 
   void UIRenderer::drawTexture(const GPUTexture &texture, const Rect<float> &rect,
                                const Color &tint) {
-    m_textureDrawCalls.push_back({&texture, rect, tint});
+    if (m_rectVertices.size() + 6 > MAX_RECT_VERTICES) {
+      spdlog::warn("UIRenderer::drawTexture: batch full");
+      return;
+    }
+    const std::size_t offset = m_rectVertices.size();
+    appendRectVertices(rect);
+    m_rectDrawCalls.push_back({offset, tint, texture.getTexture()});
   }
 
-  Vec2f UIRenderer::measureText(const std::string &text, float fontSize) {
-    TTF_Font *font = getFont(fontSize);
+  Vec2f UIRenderer::measureText(const std::string &text, float fontSize,
+                                const std::string &fontName, int weight) {
+    const std::string &resolvedName = fontName.empty() ? m_defaultFont : fontName;
+    TTF_Font          *font = getFont(resolvedName, fontSize, weight);
     if (!font || text.empty()) {
       return {0.f, 0.f};
     }
@@ -336,27 +352,45 @@ namespace Flint {
     return {static_cast<float>(w), static_cast<float>(h)};
   }
 
-  void UIRenderer::uploadGeometry() const {
-    if (m_rectDrawCalls.empty() || !m_rectTransfer || !m_rectVBO) {
-      return;
+  void UIRenderer::uploadGeometry() {
+    SDL_GPUDevice        *dev = m_renderer.getGPUDevice();
+    SDL_GPUCommandBuffer *cmd = SDL_AcquireGPUCommandBuffer(dev);
+    SDL_GPUCopyPass      *cpy = SDL_BeginGPUCopyPass(cmd);
+
+    if (!m_rectDrawCalls.empty() && m_rectTransfer && m_rectVBO) {
+      const Uint32 byteCount = static_cast<Uint32>(m_rectVertices.size() * sizeof(RectVertex));
+      void        *mapped = SDL_MapGPUTransferBuffer(dev, m_rectTransfer, true);
+      if (mapped) {
+        memcpy(mapped, m_rectVertices.data(), byteCount);
+        SDL_UnmapGPUTransferBuffer(dev, m_rectTransfer);
+        SDL_GPUTransferBufferLocation src = {m_rectTransfer, 0};
+        SDL_GPUBufferRegion           dst = {m_rectVBO, 0, byteCount};
+        SDL_UploadToGPUBuffer(cpy, &src, &dst, true);
+      }
     }
 
-    SDL_GPUDevice *dev = m_renderer.getGPUDevice();
-    const Uint32   byteCount = static_cast<Uint32>(m_rectVertices.size() * sizeof(RectVertex));
+    for (const auto &call : m_textDrawCalls) {
+      const std::string &resolvedName = call.fontName.empty() ? m_defaultFont : call.fontName;
+      TextCacheKey       key{call.text, resolvedName, call.fontSize, call.weight};
 
-    void *mapped = SDL_MapGPUTransferBuffer(dev, m_rectTransfer, true);
-    if (!mapped) {
-      spdlog::error("UIRenderer::uploadGeometry: {}", SDL_GetError());
-      return;
+      auto it = m_textCache.find(key);
+      if (it == m_textCache.end()) {
+        TTF_Font *font = getFont(resolvedName, call.fontSize, call.weight);
+        if (!font) {
+          continue;
+        }
+
+        auto item = std::make_unique<GpuTextItem>();
+        if (item->prepare(dev, call.text.c_str(), font, call.color)) {
+          item->upload(cpy);
+          item->m_usedThisFrame = true;
+          m_textCache[key] = std::move(item);
+        }
+      } else {
+        it->second->m_usedThisFrame = true;
+      }
     }
-    memcpy(mapped, m_rectVertices.data(), byteCount);
-    SDL_UnmapGPUTransferBuffer(dev, m_rectTransfer);
 
-    SDL_GPUCommandBuffer         *cmd = SDL_AcquireGPUCommandBuffer(dev);
-    SDL_GPUCopyPass              *cpy = SDL_BeginGPUCopyPass(cmd);
-    SDL_GPUTransferBufferLocation src = {m_rectTransfer, 0};
-    SDL_GPUBufferRegion           dst = {m_rectVBO, 0, byteCount};
-    SDL_UploadToGPUBuffer(cpy, &src, &dst, true);
     SDL_EndGPUCopyPass(cpy);
     SDL_SubmitGPUCommandBuffer(cmd);
   }
@@ -376,7 +410,6 @@ namespace Flint {
 
     UIPipeline              &pipeline = m_renderer.getUIPipeline();
     SDL_GPUGraphicsPipeline *rawPipeline = pipeline.getPipeline();
-    SDL_GPUDevice           *gpuDevice = m_renderer.getGPUDevice();
 
     if (!m_rectDrawCalls.empty() && m_rectVBO) {
       pipeline.bind(renderPass);
@@ -384,156 +417,103 @@ namespace Flint {
       SDL_GPUBufferBinding vbBind = {m_rectVBO, 0};
       SDL_BindGPUVertexBuffers(renderPass, 0, &vbBind, 1);
 
-      SDL_GPUTextureSamplerBinding textureSample = {m_whiteTexture, m_sampler};
-      SDL_BindGPUFragmentSamplers(renderPass, 0, &textureSample, 1);
-
       auto vertexUniforms = UIPipeline::buildVertexUniforms(m_screenSize.x, m_screenSize.y);
       UIPipeline::setVertexUniforms(commandBuffer, vertexUniforms);
 
-      for (const auto &rectDrawCall : m_rectDrawCalls) {
-        auto fragmentUniforms = UIPipeline::buildFragmentUniforms(
-            rectDrawCall.color.r / 255.f, rectDrawCall.color.g / 255.f,
-            rectDrawCall.color.b / 255.f, rectDrawCall.color.a / 255.f);
-        UIPipeline::setFragmentUniforms(commandBuffer, fragmentUniforms);
-        SDL_DrawGPUPrimitives(renderPass, 6, 1, static_cast<Uint32>(rectDrawCall.vertexOffset), 0);
+      for (const auto &call : m_rectDrawCalls) {
+        SDL_GPUTexture              *tex = call.texture ? call.texture : m_whiteTexture;
+        SDL_GPUTextureSamplerBinding binding = {tex, m_sampler};
+        SDL_BindGPUFragmentSamplers(renderPass, 0, &binding, 1);
+
+        auto frag = UIPipeline::buildFragmentUniforms(call.color.r / 255.f, call.color.g / 255.f,
+                                                      call.color.b / 255.f, call.color.a / 255.f);
+        UIPipeline::setFragmentUniforms(commandBuffer, frag);
+        SDL_DrawGPUPrimitives(renderPass, 6, 1, static_cast<Uint32>(call.vertexOffset), 0);
       }
     }
 
     if (rawPipeline) {
-      for (const auto &textDrawCall : m_textDrawCalls) {
-        TTF_Font *font = getFont(textDrawCall.fontSize);
-        if (!font) {
+      for (const auto &call : m_textDrawCalls) {
+        const std::string &resolvedName = call.fontName.empty() ? m_defaultFont : call.fontName;
+        TextCacheKey       key{call.text, resolvedName, call.fontSize, call.weight};
+
+        auto it = m_textCache.find(key);
+        if (it == m_textCache.end() || !it->second->m_uploaded) {
           continue;
         }
 
-        GpuTextItem item;
-        if (!item.create(gpuDevice, textDrawCall.text.c_str(), font, textDrawCall.color)) {
-          continue;
-        }
-
-        auto vertexUniform = UIPipeline::buildVertexUniforms(
-            m_screenSize.x, m_screenSize.y, textDrawCall.x,
-            textDrawCall.y - (textDrawCall.fontSize - 1.f));
+        auto vertexUniform = UIPipeline::buildVertexUniforms(m_screenSize.x, m_screenSize.y, call.x,
+                                                             call.y - (call.fontSize - 1.f));
         UIPipeline::setVertexUniforms(commandBuffer, vertexUniform);
 
         auto fragmentUniform = UIPipeline::buildFragmentUniforms(
-            textDrawCall.color.r / 255.f, textDrawCall.color.g / 255.f,
-            textDrawCall.color.b / 255.f, textDrawCall.color.a / 255.f);
+            call.color.r / 255.f, call.color.g / 255.f, call.color.b / 255.f, call.color.a / 255.f);
         UIPipeline::setFragmentUniforms(commandBuffer, fragmentUniform);
 
-        item.draw(renderPass, rawPipeline, m_sampler);
+        it->second->draw(renderPass, rawPipeline, m_sampler);
       }
     }
 
-    if (rawPipeline && !m_textureDrawCalls.empty()) {
-      for (const auto &textureDrawCall : m_textureDrawCalls) {
-        if (!textureDrawCall.texture || !textureDrawCall.texture->getTexture()) {
-          continue;
-        }
-
-        const float left = textureDrawCall.rect.position.x;
-        const float top = textureDrawCall.rect.position.y;
-        const float right = left + textureDrawCall.rect.size.x;
-        const float bottom = top + textureDrawCall.rect.size.y;
-
-        const RectVertex verts[6] = {
-            { left,    top, 0.f, 0.f},
-            {right,    top, 1.f, 0.f},
-            { left, bottom, 0.f, 1.f},
-            {right,    top, 1.f, 0.f},
-            {right, bottom, 1.f, 1.f},
-            { left, bottom, 0.f, 1.f},
-        };
-
-        SDL_GPUTransferBufferCreateInfo stgInfo = {
-            .usage = SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD,
-            .size = sizeof(verts),
-        };
-        SDL_GPUTransferBuffer *stg = SDL_CreateGPUTransferBuffer(gpuDevice, &stgInfo);
-        if (!stg) {
-          continue;
-        }
-
-        if (void *m = SDL_MapGPUTransferBuffer(gpuDevice, stg, false)) {
-          memcpy(m, verts, sizeof(verts));
-          SDL_UnmapGPUTransferBuffer(gpuDevice, stg);
-        }
-
-        SDL_GPUBufferCreateInfo vboInfo = {
-            .usage = SDL_GPU_BUFFERUSAGE_VERTEX,
-            .size = sizeof(verts),
-        };
-        SDL_GPUBuffer *vbo = SDL_CreateGPUBuffer(gpuDevice, &vboInfo);
-        if (!vbo) {
-          SDL_ReleaseGPUTransferBuffer(gpuDevice, stg);
-          continue;
-        }
-
-        SDL_GPUCommandBuffer         *uploadCmd = SDL_AcquireGPUCommandBuffer(gpuDevice);
-        SDL_GPUCopyPass              *copyPass = SDL_BeginGPUCopyPass(uploadCmd);
-        SDL_GPUTransferBufferLocation src = {stg, 0};
-        SDL_GPUBufferRegion           dst = {vbo, 0, sizeof(verts)};
-        SDL_UploadToGPUBuffer(copyPass, &src, &dst, false);
-        SDL_EndGPUCopyPass(copyPass);
-        SDL_SubmitGPUCommandBuffer(uploadCmd);
-        SDL_ReleaseGPUTransferBuffer(gpuDevice, stg);
-
-        pipeline.bind(renderPass);
-
-        SDL_GPUBufferBinding vbBind = {vbo, 0};
-        SDL_BindGPUVertexBuffers(renderPass, 0, &vbBind, 1);
-
-        SDL_GPUTextureSamplerBinding textureSampler = {textureDrawCall.texture->getTexture(),
-                                                       m_sampler};
-        SDL_BindGPUFragmentSamplers(renderPass, 0, &textureSampler, 1);
-
-        auto vertexUniforms = UIPipeline::buildVertexUniforms(m_screenSize.x, m_screenSize.y);
-        UIPipeline::setVertexUniforms(commandBuffer, vertexUniforms);
-        auto fragmentUniform = UIPipeline::buildFragmentUniforms(
-            textureDrawCall.tint.r / 255.f, textureDrawCall.tint.g / 255.f,
-            textureDrawCall.tint.b / 255.f, textureDrawCall.tint.a / 255.f);
-        UIPipeline::setFragmentUniforms(commandBuffer, fragmentUniform);
-
-        SDL_DrawGPUPrimitives(renderPass, 6, 1, 0, 0);
-
-        GPU_RELEASE_BUFFER(gpuDevice, vbo);
-      }
+    std::erase_if(m_textCache, [](const auto &pair) { return !pair.second->m_usedThisFrame; });
+    for (auto &[k, v] : m_textCache) {
+      v->m_usedThisFrame = false;
     }
 
     m_rectVertices.clear();
     m_rectDrawCalls.clear();
     m_textDrawCalls.clear();
-    m_textureDrawCalls.clear();
   }
 
-  bool UIRenderer::loadFontData(std::vector<char> data) {
-    if (!m_fontData.empty()) {
-      return true;
+  bool UIRenderer::loadFont(std::vector<char> data, const std::string &fontName, int weight) {
+    if (data.empty()) {
+      return false;
     }
 
-    m_fontData = data;
-    return !m_fontData.empty();
+    FontKey cacheKey{fontName, weight};
+
+    if (auto it = m_fontCache.find(cacheKey); it != m_fontCache.end()) {
+      TTF_CloseFont(it->second);
+      m_fontCache.erase(it);
+    }
+    m_fontDataByWeight[{fontName, weight}] = std::move(data);
+    return true;
   }
 
-  TTF_Font *UIRenderer::getFont(float fontSize) {
-    const float key = fontSize;
-    if (auto const it = m_fontCache.find(key); it != m_fontCache.end()) {
+  TTF_Font *UIRenderer::getFont(const std::string &name, float fontSize, int weight) {
+    const FontKey key{name, weight, static_cast<int>(std::round(fontSize * 100))};
+
+    auto it = m_fontCache.find(key);
+    if (it != m_fontCache.end()) {
       return it->second;
     }
 
-    if (m_fontData.empty()) {
+    const std::vector<char> *fontData = nullptr;
+    int                      bestDiff = INT_MAX;
+    for (auto &[key, data] : m_fontDataByWeight) {
+      if (key.name != name) {
+        continue;
+      }
+
+      if (const int diff = std::abs(key.weight - weight); diff < bestDiff) {
+        bestDiff = diff;
+        fontData = &data;
+      }
+    }
+
+    if (!fontData || fontData->empty()) {
+      spdlog::error("UIRenderer: no font '{}' weight {}", name, weight);
       return nullptr;
     }
 
     TTF_Font *font = TTF_OpenFontIO(
-        SDL_IOFromConstMem(m_fontData.data(), static_cast<int>(m_fontData.size())), true, fontSize);
+        SDL_IOFromConstMem(fontData->data(), static_cast<int>(fontData->size())), true, fontSize);
 
     if (!font) {
-      spdlog::error("UIRenderer: TTF_OpenFontIO size={}: {}", fontSize, SDL_GetError());
+      spdlog::error("UIRenderer: TTF_OpenFontIO: {}", SDL_GetError());
       return nullptr;
     }
+
     m_fontCache[key] = font;
     return font;
   }
-
 }
