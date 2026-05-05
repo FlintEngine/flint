@@ -1,4 +1,4 @@
-﻿#include "flint/graphics/pipelines/ui-pipeline.h"
+#include "flint/graphics/pipelines/ui-pipeline.h"
 
 #include "generated/ui_frag_spv.h"
 #include "generated/ui_vert_spv.h"

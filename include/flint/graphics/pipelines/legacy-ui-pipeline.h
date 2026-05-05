@@ -1,4 +1,4 @@
-﻿#pragma once
+#pragma once
 #include "pipeline-base.h"
 
 #include <SDL3/SDL_gpu.h>
