@@ -80,10 +80,16 @@ namespace Flint {
     }
 
     if (appEvent.type == EventType::GamepadAxisMove) {
+      const bool isX = (appEvent.gamepadAxis.axis == GamepadAxis::leftX);
+      const bool isY = (appEvent.gamepadAxis.axis == GamepadAxis::leftY);
+
+      if (!isX && !isY) {
+        return;
+      }
+
       const float v = appEvent.gamepadAxis.value;
-      const bool  isX = (appEvent.gamepadAxis.axis == GamepadAxis::leftX);
-      const bool  isY = (appEvent.gamepadAxis.axis == GamepadAxis::leftY);
-      bool       &fired = isX ? m_axisNavFiredX : m_axisNavFiredY;
+
+      bool &fired = isX ? m_axisNavFiredX : m_axisNavFiredY;
 
       const bool deflected = std::abs(v) > NAV_FIRE_THRESHOLD;
       const bool neutral = std::abs(v) < NAV_RESET_THRESHOLD;
@@ -94,10 +100,6 @@ namespace Flint {
         fired = false;
         return;
       } else {
-        return;
-      }
-
-      if (!isX && !isY) {
         return;
       }
     }
