@@ -54,8 +54,8 @@ namespace Flint {
       /**
        * @brief Render the active context.
        *
-       * Called by Application::run() after uploadGeometry() and while the
-       * render pass is active.
+       * Called by Application::run() while the render pass is active, before
+       * the renderer uploads geometry and flushes draw calls.
        */
       void render(UIRenderer &renderer) const;
 
