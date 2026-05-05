@@ -7,8 +7,8 @@
 #include "flint/graphics/pipelines/primitives-pipeline.h"
 #include "flint/graphics/pipelines/shape-pipeline.h"
 #include "flint/graphics/pipelines/sprite-pipeline.h"
+#include "flint/graphics/pipelines/ui-pipeline.h"
 #include "flint/window/IWindow.h"
-#include "pipelines/ui-pipeline.h"
 
 #include <memory>
 #include <vector>

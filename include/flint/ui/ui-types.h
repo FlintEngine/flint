@@ -1,7 +1,7 @@
 #pragma once
 
 #include "flint/math/types.h"
-#include "rendering/ui-renderer.h"
+#include "flint/ui/rendering/ui-renderer.h"
 
 #include <cstdint>
 #include <functional>
