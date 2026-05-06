@@ -18,7 +18,7 @@ namespace Flint {
       void setSize(Vec2f size);
       void setVisible(bool visible);
       void setEnabled(bool enabled);
-      void setID(std::string id);
+      void setID(const std::string id);
 
       [[nodiscard]] const Rect<float> &getLayoutRect() const;
       [[nodiscard]] const std::string &getId() const;

@@ -5,6 +5,7 @@
 #include "flint/math/types.h"
 #include "flint/ui/ui-types.h"
 
+#include <memory>
 #include <string>
 #include <unordered_map>
 #include <vector>

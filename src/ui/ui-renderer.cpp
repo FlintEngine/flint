@@ -66,9 +66,10 @@ namespace Flint {
           spdlog::error("GpuTextItem: TTF_CreateText: {}", SDL_GetError());
           return false;
         }
-        m_text->internal->color = {color.r / 255.f, color.g / 255.f, color.b / 255.f,
-                                   color.a / 255.f};
-
+        if (!TTF_SetTextColor(m_text, color.r, color.g, color.b, color.a)) {
+          spdlog::error("GpuTextItem: TTF_SetTextColor: {}", SDL_GetError());
+          return false;
+        }
         const TTF_GPUAtlasDrawSequence *seq = TTF_GetGPUTextDrawData(m_text);
         if (!seq) {
           m_prepared = true;
@@ -354,7 +355,11 @@ namespace Flint {
   }
 
   void UIRenderer::uploadGeometry() {
-    SDL_GPUDevice        *dev = m_renderer.getGPUDevice();
+    SDL_GPUDevice *dev = m_renderer.getGPUDevice();
+    if (!dev) {
+      spdlog::error("UIRenderer::uploadGeometry: null device");
+      return;
+    }
     SDL_GPUCommandBuffer *cmd = SDL_AcquireGPUCommandBuffer(dev);
     SDL_GPUCopyPass      *cpy = SDL_BeginGPUCopyPass(cmd);
 

@@ -16,6 +16,9 @@ namespace Flint {
   }
 
   void UIButton::setFontSize(uint16_t size) {
+    if (size == 0) {
+      return;
+    }
     m_fontSize = size;
   }
 
@@ -60,8 +63,10 @@ namespace Flint {
     }
 
     float iconW = m_icon ? (m_icon->getDesiredSize().x + m_iconGap) : 0.f;
-    float height = m_fontSize * m_displayScale;
+    float iconH = m_icon ? m_icon->getDesiredSize().y : 0.f;
+    float textH = m_fontSize * m_displayScale;
     float textW = 0.f;
+    float height = iconH > textH ? iconH : textH;
 
     if (constraints.renderer && !m_text.empty()) {
       Vec2f measured = constraints.renderer->measureText(m_text, m_fontSize * m_displayScale,
@@ -145,7 +150,8 @@ namespace Flint {
       textX += m_icon->getDesiredSize().x + m_iconGap;
     }
     if (!m_text.empty()) {
-      Vec2f textSize = renderer.measureText(m_text, m_fontSize * m_displayScale);
+      Vec2f textSize = renderer.measureText(m_text, m_fontSize * m_displayScale, m_fontName,
+                                            m_fontWeight);
       float textY = m_layoutRect.position.y + (m_layoutRect.size.y - textSize.y) * 0.5f;
       renderer.drawText(m_text, textX, textY, m_fontSize * m_displayScale, currentColor(),
                         m_fontName, m_fontWeight);
