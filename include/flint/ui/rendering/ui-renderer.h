@@ -20,8 +20,8 @@ namespace Flint {
 
   struct FontKey {
       std::string name;
-      int         weight;
-      int         fontSize = 0;
+      uint16_t    weight;
+      uint16_t    fontSize = 0;
 
       bool operator==(const FontKey &other) const {
         return name == other.name && weight == other.weight && fontSize == other.fontSize;
@@ -30,16 +30,16 @@ namespace Flint {
 
   struct FontKeyHash {
       std::size_t operator()(const FontKey &key) const {
-        return std::hash<std::string>()(key.name) ^ (std::hash<int>()(key.weight) << 8) ^
-               (std::hash<int>()(key.fontSize) << 16);
+        return std::hash<std::string>()(key.name) ^ (std::hash<uint16_t>()(key.weight) << 8) ^
+               (std::hash<uint16_t>()(key.fontSize) << 16);
       }
   };
 
   struct TextCacheKey {
       std::string text;
       std::string fontName;
-      float       fontSize;
-      int         weight;
+      uint16_t    fontSize;
+      uint16_t    weight;
 
       bool operator==(const TextCacheKey &other) const {
         return text == other.text && fontName == other.fontName && fontSize == other.fontSize &&
@@ -50,7 +50,8 @@ namespace Flint {
   struct TextCacheKeyHash {
       std::size_t operator()(const TextCacheKey &key) const {
         return std::hash<std::string>()(key.text) ^ (std::hash<std::string>()(key.fontName) << 8) ^
-               (std::hash<float>()(key.fontSize) << 16) ^ (std::hash<int>()(key.weight) << 24);
+               (std::hash<uint16_t>()(key.fontSize) << 16) ^
+               (std::hash<uint16_t>()(key.weight) << 24);
       }
   };
 
@@ -68,7 +69,7 @@ namespace Flint {
 
       void drawRect(const Rect<float> &rect, const Color &color);
       void drawText(const std::string &text, float x, float y, float fontSize, const Color &color,
-                    const std::string &fontName = "", int weight = 400);
+                    const std::string &fontName = "", uint16_t weight = 400);
       void drawTexture(const GPUTexture &texture, const Rect<float> &rect,
                        const Color &tint = {255, 255, 255, 255});
 
@@ -77,9 +78,9 @@ namespace Flint {
       }
 
       Vec2f measureText(const std::string &text, float fontSize, const std::string &fontName = "",
-                        int weight = 400);
+                        uint16_t weight = 400);
 
-      bool loadFont(std::vector<char> data, const std::string &fontName, int weight = 400);
+      bool loadFont(std::vector<char> data, const std::string &fontName, uint16_t weight = 400);
 
       void setDefaultFont(const std::string &name) {
         m_defaultFont = name;
@@ -101,7 +102,7 @@ namespace Flint {
           float       x, y;
           std::string fontName;
           float       fontSize;
-          int         weight = 400;
+          uint16_t    weight = 400;
           Color       color;
       };
 
@@ -129,7 +130,7 @@ namespace Flint {
       std::unordered_map<FontKey, std::vector<char>, FontKeyHash> m_fontDataByWeight;
       std::unordered_map<TextCacheKey, std::unique_ptr<GpuTextItem>, TextCacheKeyHash> m_textCache;
 
-      TTF_Font   *getFont(const std::string &name, float fontSize, int weight = 400);
+      TTF_Font   *getFont(const std::string &name, uint16_t fontSize, uint16_t weight = 400);
       std::string m_defaultFont = "default";
   };
 

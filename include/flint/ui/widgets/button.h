@@ -22,7 +22,7 @@ namespace Flint {
       void                             setText(const std::string &text);
       [[nodiscard]] const std::string &getText() const;
 
-      void                setFontSize(float size);
+      void                setFontSize(uint16_t size);
       [[nodiscard]] float getFontSize() const;
 
       /** @brief Color used when the button is in its default (idle) state. */

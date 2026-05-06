@@ -316,7 +316,7 @@ namespace Flint {
   }
 
   void UIRenderer::drawText(const std::string &text, float x, float y, float fontSize,
-                            const Color &color, const std::string &fontName, int weight) {
+                            const Color &color, const std::string &fontName, uint16_t weight) {
     m_textDrawCalls.push_back({
         text,
         x,
@@ -340,9 +340,10 @@ namespace Flint {
   }
 
   Vec2f UIRenderer::measureText(const std::string &text, float fontSize,
-                                const std::string &fontName, int weight) {
+                                const std::string &fontName, uint16_t weight) {
     const std::string &resolvedName = fontName.empty() ? m_defaultFont : fontName;
-    TTF_Font          *font = getFont(resolvedName, fontSize, weight);
+    const uint16_t     resolvedFont = static_cast<uint16_t>(std::round(fontSize));
+    TTF_Font          *font = getFont(resolvedName, resolvedFont, weight);
     if (!font || text.empty()) {
       return {0.f, 0.f};
     }
@@ -371,11 +372,12 @@ namespace Flint {
 
     for (const auto &call : m_textDrawCalls) {
       const std::string &resolvedName = call.fontName.empty() ? m_defaultFont : call.fontName;
-      TextCacheKey       key{call.text, resolvedName, call.fontSize, call.weight};
+      uint16_t           resolvedFontSize = static_cast<uint16_t>(std::round(call.fontSize));
+      TextCacheKey       key{call.text, resolvedName, resolvedFontSize, call.weight};
 
       auto it = m_textCache.find(key);
       if (it == m_textCache.end()) {
-        TTF_Font *font = getFont(resolvedName, call.fontSize, call.weight);
+        TTF_Font *font = getFont(resolvedName, resolvedFontSize, call.weight);
         if (!font) {
           continue;
         }
@@ -435,7 +437,8 @@ namespace Flint {
     if (rawPipeline) {
       for (const auto &call : m_textDrawCalls) {
         const std::string &resolvedName = call.fontName.empty() ? m_defaultFont : call.fontName;
-        TextCacheKey       key{call.text, resolvedName, call.fontSize, call.weight};
+        uint16_t           resolvedFontSize = static_cast<uint16_t>(std::round(call.fontSize));
+        TextCacheKey       key{call.text, resolvedName, resolvedFontSize, call.weight};
 
         auto it = m_textCache.find(key);
         if (it == m_textCache.end() || !it->second->m_uploaded) {
@@ -464,7 +467,7 @@ namespace Flint {
     m_textDrawCalls.clear();
   }
 
-  bool UIRenderer::loadFont(std::vector<char> data, const std::string &fontName, int weight) {
+  bool UIRenderer::loadFont(std::vector<char> data, const std::string &fontName, uint16_t weight) {
     if (data.empty()) {
       return false;
     }
@@ -481,8 +484,8 @@ namespace Flint {
     return true;
   }
 
-  TTF_Font *UIRenderer::getFont(const std::string &name, float fontSize, int weight) {
-    const FontKey key{name, weight, static_cast<int>(std::round(fontSize * 100))};
+  TTF_Font *UIRenderer::getFont(const std::string &name, uint16_t fontSize, uint16_t weight) {
+    const FontKey key{name, weight, fontSize};
 
     auto it = m_fontCache.find(key);
     if (it != m_fontCache.end()) {

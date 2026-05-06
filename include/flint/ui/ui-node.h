@@ -54,7 +54,7 @@ namespace Flint {
         m_fontName = name;
       }
 
-      void setFontWeight(int weight) {
+      void setFontWeight(uint16_t weight) {
         m_fontWeight = weight;
       }
 
@@ -73,6 +73,6 @@ namespace Flint {
 
       std::string m_fontName;
       int         m_fontWeight = 400;
-      float       m_fontSize = 16.0f;
+      uint16_t    m_fontSize = 16;
   };
 }

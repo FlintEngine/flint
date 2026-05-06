@@ -15,7 +15,7 @@ namespace Flint {
     m_text = text;
   }
 
-  void UIButton::setFontSize(float size) {
+  void UIButton::setFontSize(uint16_t size) {
     m_fontSize = size;
   }
 

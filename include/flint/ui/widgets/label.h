@@ -17,7 +17,7 @@ namespace Flint {
       void                             setText(std::string text);
       [[nodiscard]] const std::string &getText() const;
 
-      void                setFontSize(float fontSize);
+      void                setFontSize(uint16_t fontSize);
       [[nodiscard]] float getFontSize() const;
 
       void                       setColor(const Color &color);
