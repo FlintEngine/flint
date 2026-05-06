@@ -106,7 +106,7 @@ namespace Flint {
 
       case UIEventType::MouseButtonDown:
         {
-          if (event.mouseButton == SDL_BUTTON_LEFT && m_hovered) {
+          if (event.mouseButton == SDL_BUTTON_LEFT && hitTest(event.mousePosition)) {
             activate();
           }
           break;
