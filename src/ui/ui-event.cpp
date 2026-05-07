@@ -34,6 +34,9 @@ namespace Flint {
         {
           out.type = UIEventType::MouseButtonUp;
           out.mouseButton = event.mouseButton.button;
+          float mx = 0.f, my = 0.f;
+          SDL_GetMouseState(&mx, &my);
+          out.mousePosition = {mx, my};
           break;
         }
 

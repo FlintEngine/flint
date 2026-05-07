@@ -57,7 +57,7 @@ namespace Flint {
   }
 
   static void collectFocusable(const UINode *node, std::vector<UINode *> &out) {
-    if (!node || !node->isVisible()) {
+    if (!node || !node->isVisible() || !node->isEnabled()) {
       return;
     }
     if (node->isFocusable()) {
@@ -69,7 +69,7 @@ namespace Flint {
   }
 
   void UIContext::findHitNode(UINode *node, Vec2f point, UINode *&result) {
-    if (!node || !node->isVisible()) {
+    if (!node || !node->isVisible() || !node->isEnabled()) {
       return;
     }
     if (node->hitTest(point)) {
