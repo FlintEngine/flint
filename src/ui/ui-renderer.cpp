@@ -498,13 +498,15 @@ namespace Flint {
     }
 
     for (auto it = m_fontCache.begin(); it != m_fontCache.end();) {
-      if (it->first.name == fontName && it->first.weight == weight) {
+      if (it->first.name == fontName) {
         TTF_CloseFont(it->second);
         it = m_fontCache.erase(it);
       } else {
         ++it;
       }
     }
+    std::erase_if(m_textCache, [&](const auto &entry) { return entry.first.fontName == fontName; });
+
     m_fontDataByWeight[{fontName, weight}] = std::move(data);
     return true;
   }
