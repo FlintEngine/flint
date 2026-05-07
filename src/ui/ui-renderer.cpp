@@ -66,14 +66,15 @@ namespace Flint {
           spdlog::error("GpuTextItem: TTF_SetTextColor: {}", SDL_GetError());
           return false;
         }
-        const TTF_GPUAtlasDrawSequence *seq = TTF_GetGPUTextDrawData(m_text);
-        if (!seq) {
-          m_prepared = true;
-          return true;
+        size_t totalVertices = 0;
+        size_t totalIndices = 0;
+        for (const auto *s = TTF_GetGPUTextDrawData(m_text); s; s = s->next) {
+          totalVertices += s->num_vertices;
+          totalIndices += s->num_indices;
         }
 
-        m_vboBytes = sizeof(SDL_FPoint) * 2 * static_cast<std::size_t>(seq->num_vertices);
-        m_iboBytes = sizeof(int) * static_cast<std::size_t>(seq->num_indices);
+        m_vboBytes = sizeof(SDL_FPoint) * 2 * totalVertices;
+        m_iboBytes = sizeof(int) * totalIndices;
 
         SDL_GPUBufferCreateInfo vboInfo = {.usage = SDL_GPU_BUFFERUSAGE_VERTEX,
                                            .size = static_cast<Uint32>(m_vboBytes)};
@@ -105,16 +106,26 @@ namespace Flint {
         int textHeight = 0;
         TTF_GetTextSize(m_text, nullptr, &textHeight);
 
-        auto *ptr = static_cast<uint8_t *>(mapped);
-        for (int i = 0; i < seq->num_vertices; ++i) {
-          SDL_FPoint pos = seq->xy[i];
-          SDL_FPoint uv = seq->uv[i];
-          pos.y = static_cast<float>(textHeight) - pos.y;
-          memcpy(ptr, &pos, sizeof(SDL_FPoint));
-          memcpy(ptr + sizeof(SDL_FPoint), &uv, sizeof(SDL_FPoint));
-          ptr += sizeof(SDL_FPoint) * 2;
+        auto *vptr = static_cast<uint8_t *>(mapped);
+        auto *iptr = static_cast<uint8_t *>(mapped) + m_vboBytes;
+        int   indexOffset = 0;
+
+        for (const auto *s = TTF_GetGPUTextDrawData(m_text); s; s = s->next) {
+          for (int i = 0; i < s->num_vertices; ++i) {
+            SDL_FPoint pos = s->xy[i];
+            SDL_FPoint uv = s->uv[i];
+            pos.y = static_cast<float>(textHeight) - pos.y;
+            memcpy(vptr, &pos, sizeof(SDL_FPoint));
+            memcpy(vptr + sizeof(SDL_FPoint), &uv, sizeof(SDL_FPoint));
+            vptr += sizeof(SDL_FPoint) * 2;
+          }
+          for (int i = 0; i < s->num_indices; ++i) {
+            int idx = s->indices[i] + indexOffset;
+            memcpy(iptr, &idx, sizeof(int));
+            iptr += sizeof(int);
+          }
+          indexOffset += s->num_vertices;
         }
-        memcpy(ptr, seq->indices, m_iboBytes);
 
         SDL_UnmapGPUTransferBuffer(m_device, m_staging);
 
@@ -145,10 +156,6 @@ namespace Flint {
         if (!m_text || !m_vbo || !m_ibo) {
           return;
         }
-        const TTF_GPUAtlasDrawSequence *seq = TTF_GetGPUTextDrawData(m_text);
-        if (!seq) {
-          return;
-        }
 
         SDL_BindGPUGraphicsPipeline(rp, pipeline);
 
@@ -158,10 +165,15 @@ namespace Flint {
         SDL_GPUBufferBinding ibBind = {m_ibo, 0};
         SDL_BindGPUIndexBuffer(rp, &ibBind, SDL_GPU_INDEXELEMENTSIZE_32BIT);
 
-        SDL_GPUTextureSamplerBinding ts = {seq->atlas_texture, sampler};
-        SDL_BindGPUFragmentSamplers(rp, 0, &ts, 1);
+        Uint32 indexStart = 0;
+        for (const auto *s = TTF_GetGPUTextDrawData(m_text); s; s = s->next) {
+          SDL_GPUTextureSamplerBinding ts = {s->atlas_texture, sampler};
+          SDL_BindGPUFragmentSamplers(rp, 0, &ts, 1);
 
-        SDL_DrawGPUIndexedPrimitives(rp, static_cast<Uint32>(m_iboBytes / sizeof(int)), 1, 0, 0, 0);
+          SDL_DrawGPUIndexedPrimitives(rp, static_cast<Uint32>(s->num_indices), 1, indexStart, 0,
+                                       0);
+          indexStart += static_cast<Uint32>(s->num_indices);
+        }
       }
   };
 
