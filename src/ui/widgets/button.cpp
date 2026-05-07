@@ -62,8 +62,11 @@ namespace Flint {
       m_icon->measure(constraints);
     }
 
-    float iconW = m_icon ? (m_icon->getDesiredSize().x + m_iconGap) : 0.f;
+    float iconW = m_icon ? m_icon->getDesiredSize().x : 0.f;
     float iconH = m_icon ? m_icon->getDesiredSize().y : 0.f;
+    if (m_icon && !m_text.empty()) {
+      iconW += m_iconGap;
+    }
     float textH = m_fontSize * m_displayScale;
     float textW = 0.f;
     float height = iconH > textH ? iconH : textH;
