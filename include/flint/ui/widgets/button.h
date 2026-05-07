@@ -69,7 +69,7 @@ namespace Flint {
       bool m_hovered = false;
       bool m_focused = false;
 
-      void                       activate();
+      void                       activate() const;
       [[nodiscard]] const Color &currentColor() const;
 
       std::unique_ptr<UISprite> m_icon;

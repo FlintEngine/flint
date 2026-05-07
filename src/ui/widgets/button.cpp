@@ -46,7 +46,7 @@ namespace Flint {
     m_onClick = std::move(callback);
   }
 
-  void UIButton::activate() {
+  void UIButton::activate() const {
     if (m_onClick) {
       m_onClick();
     }
@@ -118,6 +118,7 @@ namespace Flint {
         {
           if (event.mouseButton == SDL_BUTTON_LEFT && hitTest(event.mousePosition)) {
             activate();
+            return;
           }
           break;
         }
@@ -126,6 +127,7 @@ namespace Flint {
         {
           if (m_focused) {
             activate();
+            return;
           }
           break;
         }
