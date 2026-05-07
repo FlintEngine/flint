@@ -16,7 +16,6 @@
 namespace Flint {
   struct GpuTextItem {
       SDL_GPUDevice         *m_device = nullptr;
-      TTF_TextEngine        *m_engine = nullptr;
       TTF_Text              *m_text = nullptr;
       SDL_GPUBuffer         *m_vbo = nullptr;
       SDL_GPUBuffer         *m_ibo = nullptr;
@@ -47,21 +46,18 @@ namespace Flint {
         if (m_text) {
           TTF_DestroyText(m_text);
         }
-        if (m_engine) {
-          TTF_DestroyGPUTextEngine(m_engine);
-        }
       }
 
-      bool prepare(SDL_GPUDevice *dev, const char *utf8, TTF_Font *font, Color color) {
+      bool prepare(SDL_GPUDevice *dev, const char *utf8, TTF_TextEngine *engine, TTF_Font *font,
+                   Color color) {
         m_device = dev;
 
-        m_engine = TTF_CreateGPUTextEngine(m_device);
-        if (!m_engine) {
+        if (!engine) {
           spdlog::error("GpuTextItem: TTF_CreateGPUTextEngine: {}", SDL_GetError());
           return false;
         }
 
-        m_text = TTF_CreateText(m_engine, font, utf8, 0);
+        m_text = TTF_CreateText(engine, font, utf8, 0);
         if (!m_text) {
           spdlog::error("GpuTextItem: TTF_CreateText: {}", SDL_GetError());
           return false;
@@ -182,6 +178,9 @@ namespace Flint {
     if (!dev) {
       return;
     }
+    if (m_textEngine) {
+      TTF_DestroyGPUTextEngine(m_textEngine);
+    }
 
     if (m_rectVBO) {
       GPU_RELEASE_BUFFER(dev, m_rectVBO);
@@ -235,6 +234,10 @@ namespace Flint {
     SDL_GPUDevice *dev = m_renderer.getGPUDevice();
     if (!dev) {
       return;
+    }
+    m_textEngine = TTF_CreateGPUTextEngine(dev);
+    if (!m_textEngine) {
+      spdlog::error("UIRender: TTF_CreateGPUTextEngine: {}", SDL_GetError());
     }
 
     SDL_GPUSamplerCreateInfo si = {
@@ -388,7 +391,7 @@ namespace Flint {
         }
 
         auto item = std::make_unique<GpuTextItem>();
-        if (item->prepare(dev, call.text.c_str(), font, call.color)) {
+        if (item->prepare(dev, call.text.c_str(), m_textEngine, font, call.color)) {
           item->upload(cpy);
           item->m_usedThisFrame = true;
           m_textCache[key] = std::move(item);
@@ -407,11 +410,13 @@ namespace Flint {
     SDL_GPUCommandBuffer *commandBuffer = m_renderer.getCommandBuffer();
     if (!renderPass || !commandBuffer) {
       spdlog::error("UIRenderer::flushDrawCalls: no active render pass");
+      discardDrawCalls();
       return;
     }
 
     if (!m_sampler || !m_whiteTexture) {
       spdlog::error("UIRenderer::flushDrawCalls: GPU objects not initialized");
+      discardDrawCalls();
       return;
     }
 
@@ -466,7 +471,10 @@ namespace Flint {
     for (auto &[k, v] : m_textCache) {
       v->m_usedThisFrame = false;
     }
+    discardDrawCalls();
+  }
 
+  void UIRenderer::discardDrawCalls() {
     m_rectVertices.clear();
     m_rectDrawCalls.clear();
     m_textDrawCalls.clear();

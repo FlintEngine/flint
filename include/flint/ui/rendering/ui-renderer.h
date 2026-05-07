@@ -87,6 +87,8 @@ namespace Flint {
         m_defaultFont = name;
       }
 
+      void discardDrawCalls();
+
     private:
       struct RectVertex {
           float x, y, u, v;
@@ -133,6 +135,8 @@ namespace Flint {
 
       TTF_Font   *getFont(const std::string &name, uint16_t fontSize, uint16_t weight = 400);
       std::string m_defaultFont = "default";
+
+      TTF_TextEngine *m_textEngine = nullptr;
   };
 
 }
