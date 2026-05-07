@@ -57,6 +57,10 @@ namespace Flint {
   }
 
   void UINode::handleEvent(const UIEvent &event) {
+    if (!m_visible || !m_enabled) {
+      return;
+    }
+
     for (auto &child : m_children) {
       child->handleEvent(event);
     }

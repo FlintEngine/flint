@@ -17,6 +17,9 @@ namespace Flint {
   }
 
   void UILabel::setFontSize(uint16_t fontSize) {
+    if (fontSize == 0) {
+      return;
+    }
     m_fontSize = fontSize;
   }
 

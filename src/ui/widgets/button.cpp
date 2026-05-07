@@ -72,13 +72,15 @@ namespace Flint {
       Vec2f measured = constraints.renderer->measureText(m_text, m_fontSize * m_displayScale,
                                                          m_fontName, m_fontWeight);
       textW = measured.x;
+      textH = measured.y;
+      height = iconH > textH ? iconH : textH;
     }
 
     m_desiredSize = {iconW + textW, height};
   }
 
   void UIButton::arrange(const Rect<float> &rect) {
-    m_layoutRect = rect;
+    UINode::arrange(rect);
 
     if (!m_icon) {
       return;
