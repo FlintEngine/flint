@@ -19,7 +19,6 @@ namespace Flint {
 
     private:
       GPUTexture *m_texture = nullptr;
-      float       m_scale = 16.f;
       Color       m_tint = {255, 255, 255, 255};
   };
 
