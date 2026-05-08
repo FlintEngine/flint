@@ -148,18 +148,21 @@ namespace Flint {
 
       case EventType::GamepadAxisMove:
         {
-          out.source = UIInputSource::Gamepad;
           if (event.gamepadAxis.axis == GamepadAxis::leftY) {
             if (event.gamepadAxis.value > AXIS_NAV_THRESHOLD) {
               out.type = UIEventType::NavigateDown;
+              out.source = UIInputSource::Gamepad;
             } else if (event.gamepadAxis.value < -AXIS_NAV_THRESHOLD) {
               out.type = UIEventType::NavigateUp;
+              out.source = UIInputSource::Gamepad;
             }
           } else if (event.gamepadAxis.axis == GamepadAxis::leftX) {
             if (event.gamepadAxis.value > AXIS_NAV_THRESHOLD) {
               out.type = UIEventType::NavigateRight;
+              out.source = UIInputSource::Gamepad;
             } else if (event.gamepadAxis.value < -AXIS_NAV_THRESHOLD) {
               out.type = UIEventType::NavigateLeft;
+              out.source = UIInputSource::Gamepad;
             }
           }
           break;
