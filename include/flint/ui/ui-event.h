@@ -23,8 +23,17 @@ namespace Flint {
     Cancel
   };
 
+  enum class UIInputSource {
+    Unknown,
+    Mouse,
+    Keyboard,
+    Gamepad
+  };
+
   struct UIEvent {
-      UIEventType  type = UIEventType::None;
+      UIEventType   type = UIEventType::None;
+      UIInputSource source = UIInputSource::Unknown;
+
       Flint::Vec2f mousePosition{};
       int          mouseButton = 0;
       SDL_Keycode  keycode = SDLK_UNKNOWN;

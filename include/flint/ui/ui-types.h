@@ -9,6 +9,12 @@
 namespace Flint {
   class UIRenderer;
 
+  enum class UIInputMode {
+    Mouse,
+    Keyboard,
+    Gamepad
+  };
+
   enum class UIAxis {
     Horizontal,
     Vertical

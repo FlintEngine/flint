@@ -15,6 +15,7 @@ namespace Flint {
       case EventType::MouseMove:
         {
           out.type = UIEventType::MouseMove;
+          out.source = UIInputSource::Mouse;
           out.mousePosition = event.mouseMove.position;
           break;
         }
@@ -22,6 +23,7 @@ namespace Flint {
       case EventType::MouseButtonDown:
         {
           out.type = UIEventType::MouseButtonDown;
+          out.source = UIInputSource::Mouse;
           out.mouseButton = event.mouseButton.button;
 
           float mx = 0.f, my = 0.f;
@@ -33,6 +35,7 @@ namespace Flint {
       case EventType::MouseButtonUp:
         {
           out.type = UIEventType::MouseButtonUp;
+          out.source = UIInputSource::Mouse;
           out.mouseButton = event.mouseButton.button;
           float mx = 0.f, my = 0.f;
           SDL_GetMouseState(&mx, &my);
@@ -43,6 +46,7 @@ namespace Flint {
       case EventType::KeyDown:
         {
           out.type = UIEventType::KeyDown;
+          out.source = UIInputSource::Keyboard;
           out.keycode = event.key.keycode;
           switch (event.key.keycode) {
             case SDLK_W:
@@ -94,12 +98,14 @@ namespace Flint {
       case EventType::KeyUp:
         {
           out.type = UIEventType::KeyUp;
+          out.source = UIInputSource::Keyboard;
           out.keycode = event.key.keycode;
           break;
         }
 
       case EventType::GamepadButtonPressed:
         {
+          out.source = UIInputSource::Gamepad;
           switch (event.gamepadButton.button) {
             case GamepadButton::south:
               {
@@ -145,14 +151,18 @@ namespace Flint {
           if (event.gamepadAxis.axis == GamepadAxis::leftY) {
             if (event.gamepadAxis.value > AXIS_NAV_THRESHOLD) {
               out.type = UIEventType::NavigateDown;
+              out.source = UIInputSource::Gamepad;
             } else if (event.gamepadAxis.value < -AXIS_NAV_THRESHOLD) {
               out.type = UIEventType::NavigateUp;
+              out.source = UIInputSource::Gamepad;
             }
           } else if (event.gamepadAxis.axis == GamepadAxis::leftX) {
             if (event.gamepadAxis.value > AXIS_NAV_THRESHOLD) {
               out.type = UIEventType::NavigateRight;
+              out.source = UIInputSource::Gamepad;
             } else if (event.gamepadAxis.value < -AXIS_NAV_THRESHOLD) {
               out.type = UIEventType::NavigateLeft;
+              out.source = UIInputSource::Gamepad;
             }
           }
           break;
