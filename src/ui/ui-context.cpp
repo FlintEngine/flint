@@ -39,6 +39,10 @@ namespace Flint {
     return m_hoveredNode;
   }
 
+  UIInputMode UIContext::getInputMode() const {
+    return m_inputMode;
+  }
+
   void UIContext::setFocusedNode(UINode *node) {
     if (auto *prev = dynamic_cast<UIButton *>(m_focusedNode)) {
       prev->setFocused(false);
@@ -47,6 +51,13 @@ namespace Flint {
     if (auto *next = dynamic_cast<UIButton *>(m_focusedNode)) {
       next->setFocused(true);
     }
+  }
+
+  void UIContext::setInputMode(UIInputMode mode) {
+    if (m_inputMode == mode) {
+      return;
+    }
+    m_inputMode = mode;
   }
 
   void UIContext::clearFocus() {
@@ -85,9 +96,40 @@ namespace Flint {
       return;
     }
 
+    const UIInputMode previousMode = m_inputMode;
+
+    switch (event.source) {
+      case UIInputSource::Mouse:
+        {
+          setInputMode(UIInputMode::Mouse);
+          break;
+        }
+
+      case UIInputSource::Keyboard:
+        {
+          setInputMode(UIInputMode::Keyboard);
+          break;
+        }
+
+      case UIInputSource::Gamepad:
+        {
+          setInputMode(UIInputMode::Gamepad);
+          break;
+        }
+
+      default:
+        {
+          break;
+        }
+    }
+
     switch (event.type) {
       case UIEventType::MouseMove:
         {
+          if (previousMode != UIInputMode::Mouse) {
+            clearFocus();
+          }
+
           UINode *hit = nullptr;
           findHitNode(m_root.get(), event.mousePosition, hit);
           m_hoveredNode = hit;
@@ -111,10 +153,12 @@ namespace Flint {
             break;
           }
 
-          if (!m_focusedNode) {
+          UINode *start = getNavigationStartNode(focusable);
+
+          if (!start) {
             setFocusedNode(focusable.back());
           } else {
-            auto it = std::find(focusable.begin(), focusable.end(), m_focusedNode);
+            auto it = std::find(focusable.begin(), focusable.end(), start);
             if (it == focusable.end() || it == focusable.begin()) {
               setFocusedNode(focusable.back());
             } else {
@@ -133,10 +177,12 @@ namespace Flint {
             break;
           }
 
-          if (!m_focusedNode) {
+          UINode *start = getNavigationStartNode(focusable);
+
+          if (!start) {
             setFocusedNode(focusable.front());
           } else {
-            auto it = std::find(focusable.begin(), focusable.end(), m_focusedNode);
+            auto it = std::find(focusable.begin(), focusable.end(), start);
             if (it == focusable.end()) {
               setFocusedNode(focusable.front());
             } else {
@@ -213,4 +259,18 @@ namespace Flint {
     return nullptr;
   }
 
+  UINode *UIContext::getNavigationStartNode(const std::vector<UINode *> &focusable) const {
+    if (m_focusedNode) {
+      return m_focusedNode;
+    }
+
+    if (m_hoveredNode) {
+      auto it = std::find(focusable.begin(), focusable.end(), m_hoveredNode);
+      if (it != focusable.end()) {
+        return m_hoveredNode;
+      }
+    }
+
+    return nullptr;
+  }
 }
