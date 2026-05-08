@@ -412,6 +412,10 @@ namespace Flint {
         SDL_GPUTransferBufferLocation src = {m_rectTransfer, 0};
         SDL_GPUBufferRegion           dst = {m_rectVBO, 0, byteCount};
         SDL_UploadToGPUBuffer(cpy, &src, &dst, true);
+      } else {
+        spdlog::error("UIRenderer::uploadGeometry: rect map: {}", SDL_GetError());
+        m_rectVertices.clear();
+        m_rectDrawCalls.clear();
       }
     }
 
