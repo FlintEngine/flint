@@ -2,7 +2,7 @@
 
 #include "flint/graphics/color.h"
 #include "flint/ui/ui-node.h"
-#include "sprite.h"
+#include "flint/ui/widgets/sprite.h"
 
 #include <functional>
 #include <string>
