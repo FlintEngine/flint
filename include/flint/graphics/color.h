@@ -32,6 +32,10 @@ namespace Flint {
           b(b),
           a(a) {
       }
+
+      constexpr bool operator==(const Color &other) const {
+        return r == other.r && g == other.g && b == other.b && a == other.a;
+      }
   };
 
   /**

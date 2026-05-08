@@ -41,18 +41,31 @@ namespace Flint {
       std::string fontName;
       uint16_t    fontSize;
       uint16_t    weight;
+      Color       color;
 
       bool operator==(const TextCacheKey &other) const {
         return text == other.text && fontName == other.fontName && fontSize == other.fontSize &&
-               weight == other.weight;
+               weight == other.weight && color == other.color;
+        ;
       }
   };
 
   struct TextCacheKeyHash {
       std::size_t operator()(const TextCacheKey &key) const {
-        return std::hash<std::string>()(key.text) ^ (std::hash<std::string>()(key.fontName) << 8) ^
-               (std::hash<uint16_t>()(key.fontSize) << 16) ^
-               (std::hash<uint16_t>()(key.weight) << 24);
+        struct Packed {
+            uint32_t textHash;
+            uint32_t fontHash;
+            uint16_t fontSize;
+            uint16_t weight;
+            uint32_t color;
+        } packed = {
+            static_cast<uint32_t>(std::hash<std::string>()(key.text)),
+            static_cast<uint32_t>(std::hash<std::string>()(key.fontName)), key.fontSize, key.weight,
+            static_cast<uint32_t>(key.color.r) << 24 | static_cast<uint32_t>(key.color.g) << 16 |
+                static_cast<uint32_t>(key.color.b) << 8 | static_cast<uint32_t>(key.color.a)};
+
+        return std::hash<std::string_view>()(
+            {reinterpret_cast<const char *>(&packed), sizeof(packed)});
       }
   };
 
