@@ -247,6 +247,9 @@ namespace Flint {
     m_rectTransfer = SDL_CreateGPUTransferBuffer(dev, &stgInfo);
     if (!m_rectTransfer) {
       spdlog::error("UIRenderer: rect transfer: {}", SDL_GetError());
+      GPU_RELEASE_BUFFER(dev, m_rectVBO);
+      m_rectVBO = nullptr;
+      return;
     }
   }
 
