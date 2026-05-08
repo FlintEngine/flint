@@ -186,12 +186,24 @@ namespace Flint {
   }
 
   UIRenderer::~UIRenderer() {
+    m_textCache.clear();
+
+    if (m_textEngine) {
+      TTF_DestroyGPUTextEngine(m_textEngine);
+      m_textEngine = nullptr;
+    }
+
+    for (auto font : m_fontCache | std::views::values) {
+      if (font) {
+        TTF_CloseFont(font);
+      }
+    }
+    m_fontCache.clear();
+    m_fontDataByWeight.clear();
+
     SDL_GPUDevice *dev = m_renderer.getGPUDevice();
     if (!dev) {
       return;
-    }
-    if (m_textEngine) {
-      TTF_DestroyGPUTextEngine(m_textEngine);
     }
 
     if (m_rectVBO) {
@@ -205,10 +217,6 @@ namespace Flint {
     }
     if (m_whiteTexture) {
       SDL_ReleaseGPUTexture(dev, m_whiteTexture);
-    }
-
-    for (auto font : m_fontCache | std::views::values) {
-      TTF_CloseFont(font);
     }
   }
 
