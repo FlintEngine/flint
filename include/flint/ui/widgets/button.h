@@ -44,7 +44,7 @@ namespace Flint {
       void handleEvent(const UIEvent &event) override;
       void render(UIRenderer &renderer) const override;
 
-      void setFocused(bool focused);
+      void setFocused(bool focused) override;
 
       [[nodiscard]] bool isFocused() const {
         return m_focused;
@@ -65,9 +65,6 @@ namespace Flint {
       Color                 m_normalColor = Colors::white;
       Color                 m_activeColor = {0, 255, 0, 255};
       std::function<void()> m_onClick;
-
-      bool m_hovered = false;
-      bool m_focused = false;
 
       void                       activate() const;
       [[nodiscard]] const Color &currentColor() const;

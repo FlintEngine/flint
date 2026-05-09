@@ -44,11 +44,11 @@ namespace Flint {
   }
 
   void UIContext::setFocusedNode(UINode *node) {
-    if (auto *prev = dynamic_cast<UIButton *>(m_focusedNode)) {
+    if (auto *prev = m_focusedNode) {
       prev->setFocused(false);
     }
     m_focusedNode = node;
-    if (auto *next = dynamic_cast<UIButton *>(m_focusedNode)) {
+    if (auto *next = m_focusedNode) {
       next->setFocused(true);
     }
   }

@@ -39,6 +39,9 @@ namespace Flint {
         return m_children;
       }
 
+      virtual void setFocused(bool focused) {
+      }
+
       virtual void measure(UIConstraints constraints);
       virtual void arrange(const Rect<float> &rect);
       virtual void handleEvent(const UIEvent &event);
@@ -74,5 +77,8 @@ namespace Flint {
       std::string m_fontName;
       int         m_fontWeight = 400;
       uint16_t    m_fontSize = 16;
+
+      bool m_hovered = false;
+      bool m_focused = false;
   };
 }
