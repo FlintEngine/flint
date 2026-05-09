@@ -6,7 +6,7 @@
 
 namespace Flint {
 
-  static constexpr float AXIS_NAV_THRESHOLD = 50.f;
+  static constexpr float AXIS_NAV_THRESHOLD = 0.5f;
 
   UIEvent toUiEvent(const AppEvent &event) {
     UIEvent out{};
