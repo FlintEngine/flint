@@ -81,4 +81,8 @@ namespace Flint {
     return m_layoutRect.contains(point);
   }
 
+  const Color &UINode::currentColor() const {
+    return (m_hovered || m_focused) ? m_activeColor : m_normalColor;
+  }
+
 }

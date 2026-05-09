@@ -62,12 +62,9 @@ namespace Flint {
 
     private:
       std::string           m_text;
-      Color                 m_normalColor = Colors::white;
-      Color                 m_activeColor = {0, 255, 0, 255};
       std::function<void()> m_onClick;
 
-      void                       activate() const;
-      [[nodiscard]] const Color &currentColor() const;
+      void activate() const;
 
       std::unique_ptr<UISprite> m_icon;
       IconPlacement             m_iconPlacement = IconPlacement::Left;

@@ -78,6 +78,10 @@ namespace Flint {
       int         m_fontWeight = 400;
       uint16_t    m_fontSize = 16;
 
+      Color                      m_normalColor = Colors::white;
+      Color                      m_activeColor = {0, 255, 0, 255};
+      [[nodiscard]] const Color &currentColor() const;
+
       bool m_hovered = false;
       bool m_focused = false;
   };

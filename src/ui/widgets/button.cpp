@@ -52,10 +52,6 @@ namespace Flint {
     }
   }
 
-  const Color &UIButton::currentColor() const {
-    return (m_hovered || m_focused) ? m_activeColor : m_normalColor;
-  }
-
   void UIButton::measure(UIConstraints constraints) {
     UINode::measure(constraints);
     if (m_icon) {
@@ -149,7 +145,7 @@ namespace Flint {
     }
     if (m_icon) {
       const Color &tint = (m_hovered || m_focused) ? m_activeColor : m_normalColor;
-      m_icon->setTint(tint);
+      m_icon->setTint(currentColor());
       m_icon->render(renderer);
     }
     float textX = m_layoutRect.position.x;
