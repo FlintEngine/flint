@@ -227,7 +227,7 @@ namespace Flint {
       return;
     }
 
-    const Uint32 vboSize = static_cast<Uint32>(MAX_RECT_VERTICES * sizeof(RectVertex));
+    constexpr Uint32 vboSize = MAX_RECT_VERTICES * sizeof(RectVertex);
 
     SDL_GPUBufferCreateInfo vboInfo = {
         .usage = SDL_GPU_BUFFERUSAGE_VERTEX,
