@@ -31,7 +31,7 @@ namespace Flint {
   }
 
   void UIButton::setFocused(bool focused) {
-    m_focused = focused;
+    UINode::setFocused(focused);
   }
 
   const std::string &UIButton::getText() const {
@@ -144,7 +144,6 @@ namespace Flint {
       return;
     }
     if (m_icon) {
-      const Color &tint = (m_hovered || m_focused) ? m_activeColor : m_normalColor;
       m_icon->setTint(currentColor());
       m_icon->render(renderer);
     }

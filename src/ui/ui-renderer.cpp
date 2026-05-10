@@ -1,6 +1,5 @@
 #include "flint/ui/rendering/ui-renderer.h"
 
-#include "flint/core/asset-loader.h"
 #include "flint/graphics/gpu/gpu-tracker.h"
 #include "flint/graphics/pipelines/ui-pipeline.h"
 #include "flint/graphics/renderer.h"

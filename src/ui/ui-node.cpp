@@ -26,7 +26,7 @@ namespace Flint {
   }
 
   void UINode::setID(const std::string id) {
-    m_id = id;
+    m_id = std::move(id);
   }
 
   const Rect<float> &UINode::getLayoutRect() const {

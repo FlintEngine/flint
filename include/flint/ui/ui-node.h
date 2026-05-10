@@ -18,7 +18,7 @@ namespace Flint {
       void setSize(Vec2f size);
       void setVisible(bool visible);
       void setEnabled(bool enabled);
-      void setID(const std::string id);
+      void setID(std::string id);
 
       [[nodiscard]] const Rect<float> &getLayoutRect() const;
       [[nodiscard]] const std::string &getId() const;
@@ -40,6 +40,7 @@ namespace Flint {
       }
 
       virtual void setFocused(bool focused) {
+        m_focused = focused;
       }
 
       virtual void measure(UIConstraints constraints);
