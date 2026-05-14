@@ -1,0 +1,245 @@
+#include "flint/ui/widgets/slider.h"
+
+#include <spdlog/spdlog.h>
+
+#include <algorithm>
+#include <cmath>
+
+namespace Flint {
+  UISlider::UISlider() {
+  }
+
+  UISlider::~UISlider() noexcept {
+  }
+
+  void UISlider::setProperties(SliderProperties properties) {
+    if (properties.min > properties.max) {
+      std::swap(properties.min, properties.max);
+    }
+
+    properties.step = std::max(0.f, properties.step);
+
+    m_properties = properties;
+    setValue(m_value);
+  }
+
+  void UISlider::setRange(float min, float max) {
+    if (min > max) {
+      std::swap(min, max);
+    }
+    m_properties.min = min;
+    m_properties.max = max;
+    setValueInternal(m_value, false);
+  }
+
+  void UISlider::setStyle(SliderStyle style) {
+    m_sliderStyle = style;
+  }
+
+  void UISlider::setTrackHeight(float height) {
+    m_sliderStyle.trackHeight = height;
+  }
+
+  void UISlider::setThumbHeight(float height) {
+    m_sliderStyle.thumbHeight = height;
+  }
+
+  void UISlider::setThumbWidth(float width) {
+    m_sliderStyle.thumbWidth = width;
+  }
+
+  void UISlider::setTrackColor(const Color &color) {
+    m_sliderStyle.trackColor = color;
+  }
+
+  void UISlider::setFillColor(const Color &color) {
+    m_sliderStyle.fillColor = color;
+  }
+
+  void UISlider::setThumbColor(const Color &color) {
+    m_sliderStyle.thumbColor = color;
+  }
+
+  float UISlider::applyStep(float value) const {
+    if (m_properties.step <= 0.f) {
+      return value;
+    }
+
+    return std::round((value - m_properties.min) / m_properties.step) * m_properties.step +
+           m_properties.min;
+  }
+
+  void UISlider::setValue(float value) {
+    setValueInternal(value, true);
+  }
+
+  void UISlider::setFocused(bool focused) {
+    UINode::setFocused(focused);
+  }
+
+  void UISlider::measure(UIConstraints constraints) {
+    m_displayScale = constraints.scale;
+
+    const float defaultWidth = 240.f * m_displayScale;
+    const float defaultHeight = std::max(m_sliderStyle.thumbHeight, m_sliderStyle.trackHeight) *
+                                m_displayScale;
+
+    const float width = m_baseSize.x > 0.f ? m_baseSize.x * m_displayScale
+                                           : std::min(defaultWidth, constraints.maxSize.x);
+
+    const float height = m_baseSize.y > 0.f ? m_baseSize.y * m_displayScale : defaultHeight;
+
+    m_desiredSize = {
+        std::clamp(width, constraints.minSize.x, constraints.maxSize.x),
+        std::clamp(height, constraints.minSize.y, constraints.maxSize.y),
+    };
+  }
+
+  void UISlider::arrange(const Rect<float> &rect) {
+    UINode::arrange(rect);
+  }
+
+  void UISlider::handleEvent(const UIEvent &event) {
+    if (!isVisible() || !isEnabled()) {
+      m_dragging = false;
+      return;
+    }
+
+    switch (event.type) {
+      case UIEventType::MouseButtonDown:
+        {
+          if (m_layoutRect.contains(event.mousePosition)) {
+            m_dragging = true;
+            updateValueFromMouse(event.mousePosition);
+          }
+          break;
+        }
+
+      case UIEventType::MouseMove:
+        {
+          if (m_dragging) {
+            updateValueFromMouse(event.mousePosition);
+          }
+          break;
+        }
+
+      case UIEventType::MouseButtonUp:
+        {
+          if (m_dragging) {
+            updateValueFromMouse(event.mousePosition);
+            m_dragging = false;
+          }
+          break;
+        }
+
+      case UIEventType::NavigateLeft:
+        {
+          if (isFocused()) {
+            setValueInternal(m_value - m_properties.step, true);
+          }
+          break;
+        }
+
+      case UIEventType::NavigateRight:
+        {
+          if (isFocused()) {
+            setValueInternal(m_value + m_properties.step, true);
+          }
+          break;
+        }
+
+      default:
+        {
+          break;
+        }
+    }
+
+    UINode::handleEvent(event);
+  }
+
+  void UISlider::render(UIRenderer &renderer) const {
+    if (!isVisible()) {
+      return;
+    }
+
+    const auto &bounds = getLayoutRect();
+
+    const float centerY = bounds.position.y + bounds.size.y * 0.5f;
+    const float trackY = centerY - m_sliderStyle.trackHeight * 0.5f;
+
+    Rect<float> track{
+        {bounds.position.x,                    trackY},
+        {    bounds.size.x, m_sliderStyle.trackHeight},
+    };
+
+    const float t = getNormalizedValue();
+
+    Rect<float> fill{
+        {bounds.position.x,                    trackY},
+        {bounds.size.x * t, m_sliderStyle.trackHeight},
+    };
+
+    const float thumbX = bounds.position.x + bounds.size.x * t - m_sliderStyle.thumbWidth * 0.5f;
+
+    Rect<float> thumb{
+        {                  thumbX, centerY - m_sliderStyle.thumbHeight * 0.5f},
+        {m_sliderStyle.thumbWidth,                  m_sliderStyle.thumbHeight},
+    };
+
+    renderer.drawRect(track, m_sliderStyle.trackColor);
+    renderer.drawRect(fill, m_sliderStyle.fillColor);
+    renderer.drawRect(thumb, currentColor());
+
+    UINode::render(renderer);
+  }
+
+  bool UISlider::hitTest(Vec2f point) const {
+    return UINode::hitTest(point);
+  }
+
+  const Color &UISlider::currentColor() const {
+    return (m_hovered || m_focused || m_dragging) ? m_activeColor : m_sliderStyle.thumbColor;
+  }
+
+  void UISlider::setValueInternal(float value, bool notify) {
+    value = applyStep(value);
+    value = std::clamp(value, m_properties.min, m_properties.max);
+
+    if (std::abs(value - m_value) <= 0.0001f) {
+      return;
+    }
+
+    m_value = value;
+
+    if (notify && m_onChange) {
+      m_onChange(m_value);
+    }
+  }
+
+  void UISlider::updateValueFromMouse(Vec2f mousePosition) {
+    const auto bounds = m_layoutRect;
+
+    if (bounds.size.x <= 0.f) {
+      return;
+    }
+
+    const float localX = mousePosition.x - bounds.position.x;
+    const float t = std::clamp(localX / bounds.size.x, 0.f, 1.f);
+
+    setValueInternal(m_properties.min + (m_properties.max - m_properties.min) * t, true);
+  }
+
+  void UISlider::onChange(std::function<void(float)> callback) {
+    m_onChange = std::move(callback);
+  }
+
+  float UISlider::getNormalizedValue() const {
+    const float range = m_properties.max - m_properties.min;
+
+    if (range <= 0.f) {
+      return 0.f;
+    }
+
+    return std::clamp((m_value - m_properties.min) / range, 0.f, 1.f);
+  }
+}
