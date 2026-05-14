@@ -43,6 +43,14 @@ namespace Flint {
         m_focused = focused;
       }
 
+      virtual void setNormalColor(const Color &color) {
+        m_normalColor = color;
+      }
+
+      virtual void setActiveColor(const Color &color) {
+        m_activeColor = color;
+      }
+
       virtual void measure(UIConstraints constraints);
       virtual void arrange(const Rect<float> &rect);
       virtual void handleEvent(const UIEvent &event);
@@ -62,6 +70,14 @@ namespace Flint {
         m_fontWeight = weight;
       }
 
+      virtual bool consumesDirectionalInput() const {
+        return false;
+      }
+
+      [[nodiscard]] bool isFocused() const {
+        return m_focused;
+      }
+
     protected:
       std::string                          m_id;
       UINode                              *m_parent = nullptr;
@@ -79,9 +95,12 @@ namespace Flint {
       int         m_fontWeight = 400;
       uint16_t    m_fontSize = 16;
 
-      Color                      m_normalColor = Colors::white;
-      Color                      m_activeColor = {0, 255, 0, 255};
-      [[nodiscard]] const Color &currentColor() const;
+      Color m_normalColor = Colors::white;
+      Color m_activeColor = {0, 255, 0, 255};
+
+      virtual const Color &currentColor() const {
+        return (m_hovered || m_focused) ? m_activeColor : m_normalColor;
+      }
 
       bool m_hovered = false;
       bool m_focused = false;

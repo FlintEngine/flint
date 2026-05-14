@@ -25,12 +25,6 @@ namespace Flint {
       void                setFontSize(uint16_t size);
       [[nodiscard]] float getFontSize() const;
 
-      /** @brief Color used when the button is in its default (idle) state. */
-      void setNormalColor(const Color &color);
-
-      /** @brief Color used when the button is hovered or focused. */
-      void setActiveColor(const Color &color);
-
       /** @brief Callback invoked when the button is activated. */
       void setOnClick(std::function<void()> callback);
 
@@ -43,12 +37,6 @@ namespace Flint {
       void arrange(const Rect<float> &rect) override;
       void handleEvent(const UIEvent &event) override;
       void render(UIRenderer &renderer) const override;
-
-      void setFocused(bool focused) override;
-
-      [[nodiscard]] bool isFocused() const {
-        return m_focused;
-      }
 
       void setIcon(std::unique_ptr<UISprite> icon, IconPlacement placement = IconPlacement::Left) {
         m_icon = std::move(icon);

@@ -62,6 +62,10 @@ namespace Flint {
     }
 
     for (auto &child : m_children) {
+      if (!child || !child->isVisible() || !child->isEnabled()) {
+        continue;
+      }
+
       child->handleEvent(event);
     }
   }
@@ -79,10 +83,6 @@ namespace Flint {
 
   bool UINode::hitTest(Vec2f point) const {
     return m_layoutRect.contains(point);
-  }
-
-  const Color &UINode::currentColor() const {
-    return (m_hovered || m_focused) ? m_activeColor : m_normalColor;
   }
 
 }

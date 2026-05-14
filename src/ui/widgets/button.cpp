@@ -22,18 +22,6 @@ namespace Flint {
     m_fontSize = size;
   }
 
-  void UIButton::setNormalColor(const Color &color) {
-    m_normalColor = color;
-  }
-
-  void UIButton::setActiveColor(const Color &color) {
-    m_activeColor = color;
-  }
-
-  void UIButton::setFocused(bool focused) {
-    UINode::setFocused(focused);
-  }
-
   const std::string &UIButton::getText() const {
     return m_text;
   }
