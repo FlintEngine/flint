@@ -78,6 +78,16 @@ namespace Flint {
         return m_focused;
       }
 
+      void setHorizontalAlign(UIAlign align);
+      void setVerticalAlign(UIAlign align);
+
+      [[nodiscard]] UIAlign getHorizontalAlign() const;
+      [[nodiscard]] UIAlign getVerticalAlign() const;
+
+      void setLayoutGrow(float grow);
+
+      [[nodiscard]] float getLayoutGrow() const;
+
     protected:
       std::string                          m_id;
       UINode                              *m_parent = nullptr;
@@ -104,5 +114,9 @@ namespace Flint {
 
       bool m_hovered = false;
       bool m_focused = false;
+
+      UIAlign m_horizontalAlign = UIAlign::Stretch;
+      UIAlign m_verticalAlign = UIAlign::Start;
+      float   m_layoutGrow = 0.f;
   };
 }

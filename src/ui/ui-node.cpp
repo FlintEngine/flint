@@ -1,5 +1,7 @@
 #include "flint/ui/ui-node.h"
 
+#include <algorithm>
+
 namespace Flint {
 
   void UINode::addChild(std::unique_ptr<UINode> child) {
@@ -85,4 +87,27 @@ namespace Flint {
     return m_layoutRect.contains(point);
   }
 
+  void UINode::setHorizontalAlign(UIAlign align) {
+    m_horizontalAlign = align;
+  }
+
+  void UINode::setVerticalAlign(UIAlign align) {
+    m_verticalAlign = align;
+  }
+
+  UIAlign UINode::getHorizontalAlign() const {
+    return m_horizontalAlign;
+  }
+
+  UIAlign UINode::getVerticalAlign() const {
+    return m_verticalAlign;
+  }
+
+  void UINode::setLayoutGrow(float grow) {
+    m_layoutGrow = std::max(0.f, grow);
+  }
+
+  float UINode::getLayoutGrow() const {
+    return m_layoutGrow;
+  }
 }

@@ -6,6 +6,29 @@
 
 namespace Flint {
 
+  float alignedOffset(float available, float desired, Flint::UIAlign align) {
+    switch (align) {
+      case UIAlign::Center:
+        return (available - desired) * 0.5f;
+
+      case UIAlign::End:
+        return available - desired;
+
+      case UIAlign::Start:
+      case UIAlign::Stretch:
+      default:
+        return 0.f;
+    }
+  }
+
+  float alignedSize(float available, float desired, UIAlign align) {
+    if (align == UIAlign::Stretch) {
+      return available;
+    }
+
+    return std::min(desired, available);
+  }
+
   void UIPanel::setLayout(UILayoutDirection direction) {
     m_direction = direction;
   }
@@ -56,51 +79,141 @@ namespace Flint {
   }
 
   void UIPanel::arrange(const Rect<float> &rect) {
-    m_layoutRect = rect;
+    Rect<float> arrangedRect{
+        {            rect.position.x + m_localPosition.x,rect.position.y + m_localPosition.y                    },
+        {m_baseSize.x > 0.f ? m_baseSize.x : rect.size.x,
+         m_baseSize.y > 0.f ? m_baseSize.y : rect.size.y}
+    };
+
+    m_layoutRect = arrangedRect;
+
     if (m_children.empty()) {
       return;
     }
 
-    const float contentX = rect.position.x + m_padding.left;
-    const float contentY = rect.position.y + m_padding.top;
-    const float contentW = std::max(0.f, rect.size.x - m_padding.left - m_padding.right);
-    const float contentH = std::max(0.f, rect.size.y - m_padding.top - m_padding.bottom);
-    const bool  vertical = (m_direction == UILayoutDirection::Vertical);
+    const float contentX = arrangedRect.position.x + m_padding.left;
+    const float contentY = arrangedRect.position.y + m_padding.top;
+    const float contentW = std::max(0.f, arrangedRect.size.x - m_padding.left - m_padding.right);
+    const float contentH = std::max(0.f, arrangedRect.size.y - m_padding.top - m_padding.bottom);
+
+    if (m_direction == UILayoutDirection::None) {
+      for (const auto &child : m_children) {
+        if (!child) {
+          continue;
+        }
+
+        const Vec2f desiredSize = child->getDesiredSize();
+
+        const UIAlign horizontalAlign = child->getHorizontalAlign();
+        const UIAlign verticalAlign = child->getVerticalAlign();
+
+        const float width = horizontalAlign == UIAlign::Stretch ? contentW
+                                                                : std::min(desiredSize.x, contentW);
+
+        const float height = verticalAlign == UIAlign::Stretch ? contentH
+                                                               : std::min(desiredSize.y, contentH);
+
+        float x = contentX;
+        float y = contentY;
+
+        switch (horizontalAlign) {
+          case UIAlign::Center:
+            x += (contentW - width) * 0.5f;
+            break;
+
+          case UIAlign::End:
+            x += contentW - width;
+            break;
+
+          case UIAlign::Start:
+          case UIAlign::Stretch:
+          default:
+            break;
+        }
+
+        switch (verticalAlign) {
+          case UIAlign::Center:
+            y += (contentH - height) * 0.5f;
+            break;
+
+          case UIAlign::End:
+            y += contentH - height;
+            break;
+
+          case UIAlign::Start:
+          case UIAlign::Stretch:
+          default:
+            break;
+        }
+
+        child->arrange({
+            {std::floor(x), std::floor(y)},
+            {        width,        height}
+        });
+      }
+
+      return;
+    }
+
+    const bool vertical = m_direction == UILayoutDirection::Vertical;
 
     float fixedTotal = 0.f;
-    int   flexCount = 0;
+    float growTotal = 0.f;
+
     for (const auto &child : m_children) {
+      if (!child) {
+        continue;
+      }
+
       const Vec2f ds = child->getDesiredSize();
-      const float sz = vertical ? ds.y : ds.x;
-      if (sz > 0.f) {
-        fixedTotal += sz;
+      const float mainSize = vertical ? ds.y : ds.x;
+      const float grow = child->getLayoutGrow();
+
+      if (grow > 0.f) {
+        growTotal += grow;
       } else {
-        ++flexCount;
+        fixedTotal += mainSize;
       }
     }
 
     const float totalSpacing = m_spacing * static_cast<float>(
                                                m_children.size() > 1 ? m_children.size() - 1 : 0);
+
     const float mainSize = vertical ? contentH : contentW;
     const float remaining = mainSize - fixedTotal - totalSpacing;
-    const float flexSlot = (flexCount > 0)
-                               ? std::max(0.f, remaining / static_cast<float>(flexCount))
-                               : 0.f;
+    const float growUnit = growTotal > 0.f ? std::max(0.f, remaining / growTotal) : 0.f;
+    ;
 
     float cursor = vertical ? contentY : contentX;
 
     for (const auto &child : m_children) {
       const Vec2f desiredSize = child->getDesiredSize();
+
       const float main = vertical ? desiredSize.y : desiredSize.x;
       const float cross = vertical ? desiredSize.x : desiredSize.y;
-      const float slot = (main > 0.f) ? main : flexSlot;
 
-      const float crossSlot = vertical ? (cross > 0.f ? cross : contentW)
-                                       : (cross > 0.f ? cross : contentH);
+      const UIAlign mainAlign = vertical ? child->getVerticalAlign() : child->getHorizontalAlign();
+
+      const float grow = child->getLayoutGrow();
+
+      const float   slot = grow > 0.f ? growUnit * grow : main;
+      const UIAlign crossAlign = vertical ? child->getHorizontalAlign() : child->getVerticalAlign();
+
+      const float availableCross = vertical ? contentW : contentH;
+
+      const float desiredCross = cross > 0.f ? cross : availableCross;
+      const float finalCross = alignedSize(availableCross, desiredCross, crossAlign);
+      const float crossOffset = alignedOffset(availableCross, finalCross, crossAlign);
 
       Rect<float> childRect = vertical
-          ? Rect<float>{{contentX, cursor}, {crossSlot, slot}}
-      : Rect<float>{{cursor, contentY}, {slot, crossSlot}};
+        ? Rect<float>{
+              {contentX + crossOffset, cursor},
+              {finalCross, slot}
+          }
+        : Rect<float>{
+              {cursor, contentY + crossOffset},
+              {slot, finalCross}
+          };
 
       child->arrange(childRect);
       cursor += slot + m_spacing;
