@@ -37,15 +37,15 @@ namespace Flint {
   }
 
   void UISlider::setTrackHeight(float height) {
-    m_sliderStyle.trackHeight = height;
+    m_sliderStyle.trackHeight = std::max(0.f, height);
   }
 
   void UISlider::setThumbHeight(float height) {
-    m_sliderStyle.thumbHeight = height;
+    m_sliderStyle.thumbHeight = std::max(0.f, height);
   }
 
   void UISlider::setThumbWidth(float width) {
-    m_sliderStyle.thumbWidth = width;
+    m_sliderStyle.thumbWidth = std::max(0.f, width);
   }
 
   void UISlider::setTrackColor(const Color &color) {
@@ -105,6 +105,11 @@ namespace Flint {
       return;
     }
 
+    const float navigationStep = m_properties.step > 0.f
+                                     ? m_properties.step
+                                     : std::max((m_properties.max - m_properties.min) * 0.01f,
+                                                0.001f);
+
     switch (event.type) {
       case UIEventType::MouseButtonDown:
         {
@@ -135,7 +140,7 @@ namespace Flint {
       case UIEventType::NavigateLeft:
         {
           if (isFocused()) {
-            setValueInternal(m_value - m_properties.step, true);
+            setValueInternal(m_value - navigationStep, true);
           }
           break;
         }
@@ -143,7 +148,7 @@ namespace Flint {
       case UIEventType::NavigateRight:
         {
           if (isFocused()) {
-            setValueInternal(m_value + m_properties.step, true);
+            setValueInternal(m_value + navigationStep, true);
           }
           break;
         }
