@@ -52,20 +52,26 @@ namespace Flint {
 
   struct TextCacheKeyHash {
       std::size_t operator()(const TextCacheKey &key) const {
-        struct Packed {
-            uint32_t textHash;
-            uint32_t fontHash;
-            uint16_t fontSize;
-            uint16_t weight;
-            uint32_t color;
-        } packed = {
-            static_cast<uint32_t>(std::hash<std::string>()(key.text)),
-            static_cast<uint32_t>(std::hash<std::string>()(key.fontName)), key.fontSize, key.weight,
-            static_cast<uint32_t>(key.color.r) << 24 | static_cast<uint32_t>(key.color.g) << 16 |
-                static_cast<uint32_t>(key.color.b) << 8 | static_cast<uint32_t>(key.color.a)};
+        std::size_t seed = 0;
 
-        return std::hash<std::string_view>()(
-            {reinterpret_cast<const char *>(&packed), sizeof(packed)});
+        auto combine = [&seed](std::size_t value) {
+          value += 0x9e3779b97f4a7c15ULL + (seed << 6) + (seed >> 2);
+          seed ^= value;
+        };
+
+        combine(std::hash<std::string>{}(key.text));
+        combine(std::hash<std::string>{}(key.fontName));
+        combine(std::hash<uint16_t>{}(key.fontSize));
+        combine(std::hash<uint16_t>{}(key.weight));
+
+        const uint32_t color = static_cast<uint32_t>(key.color.r) << 24 |
+                               static_cast<uint32_t>(key.color.g) << 16 |
+                               static_cast<uint32_t>(key.color.b) << 8 |
+                               static_cast<uint32_t>(key.color.a);
+
+        combine(std::hash<uint32_t>{}(color));
+
+        return seed;
       }
   };
 

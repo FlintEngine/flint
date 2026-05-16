@@ -424,7 +424,7 @@ namespace Flint {
     for (const auto &call : m_textDrawCalls) {
       const std::string &resolvedName = call.fontName.empty() ? m_defaultFont : call.fontName;
       uint16_t           resolvedFontSize = static_cast<uint16_t>(std::round(call.fontSize));
-      TextCacheKey       key{call.text, resolvedName, resolvedFontSize, call.weight};
+      TextCacheKey       key{call.text, resolvedName, resolvedFontSize, call.weight, call.color};
 
       auto it = m_textCache.find(key);
       if (it == m_textCache.end()) {
@@ -491,7 +491,7 @@ namespace Flint {
       for (const auto &call : m_textDrawCalls) {
         const std::string &resolvedName = call.fontName.empty() ? m_defaultFont : call.fontName;
         uint16_t           resolvedFontSize = static_cast<uint16_t>(std::round(call.fontSize));
-        TextCacheKey       key{call.text, resolvedName, resolvedFontSize, call.weight};
+        TextCacheKey       key{call.text, resolvedName, resolvedFontSize, call.weight, call.color};
 
         auto it = m_textCache.find(key);
         if (it == m_textCache.end() || !it->second->m_uploaded) {
