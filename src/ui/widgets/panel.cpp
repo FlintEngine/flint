@@ -182,7 +182,6 @@ namespace Flint {
     const float mainSize = vertical ? contentH : contentW;
     const float remaining = mainSize - fixedTotal - totalSpacing;
     const float growUnit = growTotal > 0.f ? std::max(0.f, remaining / growTotal) : 0.f;
-    ;
 
     float cursor = vertical ? contentY : contentX;
 

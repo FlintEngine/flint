@@ -46,7 +46,7 @@ namespace Flint {
       bool operator==(const TextCacheKey &other) const {
         return text == other.text && fontName == other.fontName && fontSize == other.fontSize &&
                weight == other.weight && color == other.color;
-        ;
+
       }
   };
 
