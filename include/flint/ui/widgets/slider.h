@@ -21,8 +21,8 @@ namespace Flint {
           Color thumbColor = {230, 230, 230, 255};
       };
 
-      UISlider();
-      ~UISlider() noexcept override;
+      UISlider() = default;
+      ~UISlider() noexcept override = default;
 
       void setProperties(SliderProperties properties);
       void setRange(float min, float max);

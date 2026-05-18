@@ -6,11 +6,6 @@
 #include <cmath>
 
 namespace Flint {
-  UISlider::UISlider() {
-  }
-
-  UISlider::~UISlider() noexcept {
-  }
 
   void UISlider::setProperties(SliderProperties properties) {
     if (properties.min > properties.max) {
