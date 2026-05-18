@@ -6,9 +6,13 @@
 #include <SDL3/SDL_mouse.h>
 
 namespace Flint {
+  UIButton::UIButton() {
+    setHorizontalAlign(UIAlign::Start);
+  }
 
   UIButton::UIButton(std::string text)
-    : m_text(std::move(text)) {
+    : UIButton() {
+    m_text = std::move(text);
   }
 
   void UIButton::setText(const std::string &text) {

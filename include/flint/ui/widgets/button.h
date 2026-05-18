@@ -15,7 +15,7 @@ namespace Flint {
 
   class UIButton : public UINode {
     public:
-      UIButton() = default;
+      UIButton();
       explicit UIButton(std::string text);
       ~UIButton() override = default;
 
