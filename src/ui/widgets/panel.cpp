@@ -50,6 +50,9 @@ namespace Flint {
     inner.maxSize.y = std::max(0.f, constraints.maxSize.y - padV);
 
     for (auto &child : m_children) {
+      if (!child) {
+        continue;
+      }
       child->measure(inner);
     }
 
