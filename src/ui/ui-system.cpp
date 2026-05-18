@@ -42,13 +42,10 @@ namespace Flint {
     return m_activeContext;
   }
 
-  void UISystem::setDisplayScaleAll(float scale) {
+  void UISystem::setDisplayScale(float scale) {
     m_displayScale = scale;
-    if (m_contexts.empty()) {
-      return;
-    }
-    for (auto &context : m_contexts | std::views::values) {
-      context->setDisplayScale(m_displayScale);
+    if (m_activeContext) {
+      m_activeContext->setDisplayScale(m_displayScale);
     }
   }
 

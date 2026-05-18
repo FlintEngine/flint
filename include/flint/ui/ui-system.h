@@ -37,7 +37,7 @@ namespace Flint {
       }
 
       void setActiveContext(const std::string &name);
-      void setDisplayScaleAll(float scale);
+      void setDisplayScale(float scale);
       void clearActiveContext();
 
       void update(float deltaTime) const;

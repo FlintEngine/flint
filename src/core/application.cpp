@@ -142,7 +142,7 @@ namespace Flint {
 
   void Application::updateDisplayScale() {
     float scale = SDL_GetWindowDisplayScale(static_cast<SDL_Window *>(m_window->getNativeHandle()));
-    m_uiSystem.setDisplayScaleAll(scale);
+    m_uiSystem.setDisplayScale(scale);
   }
 
   void Application::run() {
