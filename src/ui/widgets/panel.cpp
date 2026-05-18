@@ -194,8 +194,6 @@ namespace Flint {
       const float main = vertical ? desiredSize.y : desiredSize.x;
       const float cross = vertical ? desiredSize.x : desiredSize.y;
 
-      const UIAlign mainAlign = vertical ? child->getVerticalAlign() : child->getHorizontalAlign();
-
       const float grow = child->getLayoutGrow();
 
       const float   slot = grow > 0.f ? growUnit * grow : main;
