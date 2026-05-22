@@ -12,26 +12,7 @@ namespace Flint {
 
   UIButton::UIButton(std::string text)
     : UIButton() {
-    m_text = std::move(text);
-  }
-
-  void UIButton::setText(const std::string &text) {
-    m_text = text;
-  }
-
-  void UIButton::setFontSize(uint16_t size) {
-    if (size == 0) {
-      return;
-    }
-    m_fontSize = size;
-  }
-
-  const std::string &UIButton::getText() const {
-    return m_text;
-  }
-
-  float UIButton::getFontSize() const {
-    return m_fontSize;
+    setText(std::move(text));
   }
 
   void UIButton::setOnClick(std::function<void()> callback) {

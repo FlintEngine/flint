@@ -19,12 +19,6 @@ namespace Flint {
       explicit UIButton(std::string text);
       ~UIButton() override = default;
 
-      void                             setText(const std::string &text);
-      [[nodiscard]] const std::string &getText() const;
-
-      void                setFontSize(uint16_t size);
-      [[nodiscard]] float getFontSize() const;
-
       /** @brief Callback invoked when the button is activated. */
       void setOnClick(std::function<void()> callback);
 
@@ -49,7 +43,6 @@ namespace Flint {
       }
 
     private:
-      std::string           m_text;
       std::function<void()> m_onClick;
 
       void activate() const;

@@ -8,33 +8,6 @@ namespace Flint {
     setText(std::move(text));
   }
 
-  void UILabel::setText(std::string text) {
-    m_text = std::move(text);
-  }
-
-  const std::string &UILabel::getText() const {
-    return m_text;
-  }
-
-  void UILabel::setFontSize(uint16_t fontSize) {
-    if (fontSize == 0) {
-      return;
-    }
-    m_fontSize = fontSize;
-  }
-
-  float UILabel::getFontSize() const {
-    return m_fontSize;
-  }
-
-  void UILabel::setColor(const Color &color) {
-    m_color = color;
-  }
-
-  const Color &UILabel::getColor() const {
-    return m_color;
-  }
-
   void UILabel::measure(UIConstraints constraints) {
     UINode::measure(constraints);
     const float scaledFontSize = m_fontSize * m_displayScale;
@@ -49,12 +22,19 @@ namespace Flint {
     m_desiredSize = {desiredWidth, desiredHeight};
   }
 
+  void UILabel::arrange(const Rect<float> &rect) {
+    m_layoutRect = {
+      {rect.position.x + m_localPosition.x, rect.position.y + m_localPosition.y},
+      rect.size
+    };
+  }
+
   void UILabel::render(UIRenderer &renderer) const {
     if (!m_visible || m_text.empty()) {
       return;
     }
     renderer.drawText(m_text, m_layoutRect.position.x, m_layoutRect.position.y,
-                      m_fontSize * m_displayScale, m_color, m_fontName, m_fontWeight);
+                      m_fontSize * m_displayScale, m_normalColor, m_fontName, m_fontWeight);
   }
 
 }

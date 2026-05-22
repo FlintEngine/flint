@@ -39,6 +39,33 @@ namespace Flint {
     return m_id;
   }
 
+  void UINode::setText(std::string text) {
+    m_text = std::move(text);
+  }
+
+  const std::string &UINode::getText() const {
+    return m_text;
+  }
+
+  void UINode::setFontSize(uint16_t fontSize) {
+    if (fontSize == 0) {
+      return;
+    }
+    m_fontSize = fontSize;
+  }
+
+  uint16_t UINode::getFontSize() const {
+    return m_fontSize;
+  }
+
+  void UINode::setColor(Color color) {
+    m_normalColor = color;
+  }
+
+  Color UINode::getColor() const {
+    return m_normalColor;
+  }
+
   void UINode::measure(UIConstraints constraints) {
     m_displayScale = constraints.scale;
     for (auto &child : m_children) {

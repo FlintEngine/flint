@@ -43,6 +43,15 @@ namespace Flint {
         m_focused = focused;
       }
 
+      void                             setText(std::string text);
+      [[nodiscard]] const std::string &getText() const;
+
+      void                   setFontSize(uint16_t fontSize);
+      [[nodiscard]] uint16_t getFontSize() const;
+
+      void                setColor(Color color);
+      [[nodiscard]] Color getColor() const;
+
       virtual void setNormalColor(Color color) {
         m_normalColor = color;
       }

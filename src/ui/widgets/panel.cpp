@@ -3,10 +3,11 @@
 #include "flint/ui/rendering/ui-renderer.h"
 
 #include <algorithm>
+#include <cmath>
 
 namespace Flint {
 
-  float alignedOffset(float available, float desired, Flint::UIAlign align) {
+  float alignedOffset(float available, float desired, UIAlign align) {
     switch (align) {
       case UIAlign::Center:
         return (available - desired) * 0.5f;
@@ -49,19 +50,26 @@ namespace Flint {
     inner.maxSize.x = std::max(0.f, constraints.maxSize.x - padH);
     inner.maxSize.y = std::max(0.f, constraints.maxSize.y - padV);
 
-    for (auto &child : m_children) {
-      if (!child) {
-        continue;
-      }
-      child->measure(inner);
-    }
-
     const bool vertical = (m_direction == UILayoutDirection::Vertical);
+    const bool horizontal = (m_direction == UILayoutDirection::Horizontal);
     float      totalMain = 0.f;
     float      maxCross = 0.f;
 
     for (std::size_t i = 0; i < m_children.size(); ++i) {
-      const Vec2f desiredSize = m_children[i]->getDesiredSize();
+      auto &child = m_children[i];
+      if (!child) {
+        continue;
+      }
+      UIConstraints childConstraints = inner;
+      if (vertical) {
+        childConstraints.maxSize.y = std::max(0.f, inner.maxSize.y - totalMain);
+      } else if (horizontal) {
+        childConstraints.maxSize.x = std::max(0.f, inner.maxSize.x - totalMain);
+      }
+
+      child->measure(childConstraints);
+      const Vec2f desiredSize = child->getDesiredSize();
+
       if (vertical) {
         totalMain += desiredSize.y;
         maxCross = std::max(maxCross, desiredSize.x);

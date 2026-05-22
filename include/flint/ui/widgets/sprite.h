@@ -6,10 +6,10 @@ namespace Flint {
     public:
       UISprite() = delete;
       explicit UISprite(GPUTexture &texture);
+      ~UISprite() override = default;
 
       void measure(UIConstraints constraints) override;
-
-      ~UISprite() override = default;
+      void arrange(const Rect<float> &rect) override;
 
       void render(UIRenderer &renderer) const override;
 

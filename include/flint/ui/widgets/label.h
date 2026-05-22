@@ -14,21 +14,9 @@ namespace Flint {
       explicit UILabel(std::string text);
       ~UILabel() override = default;
 
-      void                             setText(std::string text);
-      [[nodiscard]] const std::string &getText() const;
-
-      void                setFontSize(uint16_t fontSize);
-      [[nodiscard]] float getFontSize() const;
-
-      void                       setColor(const Color &color);
-      [[nodiscard]] const Color &getColor() const;
-
       void measure(UIConstraints constraints) override;
+      void arrange(const Rect<float> &rect) override;
       void render(UIRenderer &renderer) const override;
-
-    private:
-      std::string m_text;
-      Color       m_color = Colors::white;
   };
 
 }
