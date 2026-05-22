@@ -46,7 +46,6 @@ namespace Flint {
       bool operator==(const TextCacheKey &other) const {
         return text == other.text && fontName == other.fontName && fontSize == other.fontSize &&
                weight == other.weight && color == other.color;
-
       }
   };
 
@@ -87,11 +86,11 @@ namespace Flint {
       void flushDrawCalls();
       void setScreenSize(Vec2f size);
 
-      void drawRect(const Rect<float> &rect, const Color &color);
-      void drawText(const std::string &text, float x, float y, float fontSize, const Color &color,
-                    const std::string &fontName = "", uint16_t weight = 400);
-      void drawTexture(const GPUTexture &texture, const Rect<float> &rect,
-                       const Color &tint = {255, 255, 255, 255});
+      void drawRect(Rect<float> rect, Color color);
+      void drawText(std::string text, float x, float y, float fontSize, Color color,
+                    std::string fontName = "", uint16_t weight = 400);
+      void drawTexture(const GPUTexture &texture, Rect<float> rect,
+                       Color tint = {255, 255, 255, 255});
 
       Vec2f getScreenSize() const {
         return m_screenSize;
@@ -100,7 +99,7 @@ namespace Flint {
       Vec2f measureText(const std::string &text, float fontSize, const std::string &fontName = "",
                         uint16_t weight = 400);
 
-      bool loadFont(std::vector<char> data, const std::string &fontName, uint16_t weight = 400);
+      bool loadFont(std::vector<char> &&data, const std::string &fontName, uint16_t weight = 400);
 
       void setDefaultFont(const std::string &name) {
         m_defaultFont = name;

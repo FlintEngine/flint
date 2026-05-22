@@ -43,11 +43,11 @@ namespace Flint {
         m_focused = focused;
       }
 
-      virtual void setNormalColor(const Color &color) {
+      virtual void setNormalColor(Color color) {
         m_normalColor = color;
       }
 
-      virtual void setActiveColor(const Color &color) {
+      virtual void setActiveColor(Color color) {
         m_activeColor = color;
       }
 
@@ -62,8 +62,8 @@ namespace Flint {
 
       virtual bool hitTest(Vec2f point) const;
 
-      void setFont(const std::string &name) {
-        m_fontName = name;
+      void setFont(std::string name) {
+        m_fontName = std::move(name);
       }
 
       void setFontWeight(uint16_t weight) {
@@ -102,8 +102,10 @@ namespace Flint {
       float       m_displayScale = 1.0f;
 
       std::string m_fontName;
-      int         m_fontWeight = 400;
+      uint16_t    m_fontWeight = 400;
       uint16_t    m_fontSize = 16;
+
+      std::string m_text;
 
       Color m_normalColor = Colors::white;
       Color m_activeColor = {0, 255, 0, 255};

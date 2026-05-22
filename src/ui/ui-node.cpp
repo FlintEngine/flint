@@ -27,7 +27,7 @@ namespace Flint {
     m_enabled = enabled;
   }
 
-  void UINode::setID(const std::string id) {
+  void UINode::setID(std::string id) {
     m_id = std::move(id);
   }
 

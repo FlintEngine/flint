@@ -21,10 +21,10 @@ namespace Flint {
       UISystem &operator=(UISystem &&) = delete;
 
       /** @brief Create and register a context. Returns a non-owning pointer. */
-      UIContext *createContext(const std::string &name);
+      UIContext *createContext(std::string name);
 
       /** @brief Destroy the named context and release its resources. */
-      void destroyContext(const std::string &name);
+      void destroyContext(std::string name);
 
       /** @brief Return an existing context by name, or nullptr if not found. */
       [[nodiscard]] UIContext *getContext(const std::string &name) const;

@@ -13,7 +13,7 @@ namespace Flint {
 
       void render(UIRenderer &renderer) const override;
 
-      void setTint(const Color &color) {
+      void setTint(Color color) {
         m_tint = color;
       }
 

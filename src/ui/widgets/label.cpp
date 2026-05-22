@@ -4,8 +4,8 @@
 
 namespace Flint {
 
-  UILabel::UILabel(std::string text)
-    : m_text(std::move(text)) {
+  UILabel::UILabel(std::string text) {
+    setText(std::move(text));
   }
 
   void UILabel::setText(std::string text) {

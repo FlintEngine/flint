@@ -27,7 +27,7 @@ namespace Flint {
     setValueInternal(m_value, false);
   }
 
-  void UISlider::setStyle(SliderStyle style) {
+  void UISlider::setStyle(const SliderStyle &style) {
     m_sliderStyle = style;
   }
 

@@ -27,7 +27,7 @@ namespace Flint {
       void setProperties(SliderProperties properties);
       void setRange(float min, float max);
 
-      void setStyle(SliderStyle style);
+      void setStyle(const SliderStyle &style);
       void setTrackHeight(float height);
       void setThumbWidth(float width);
       void setThumbHeight(float height);

@@ -348,7 +348,7 @@ namespace Flint {
     m_rectVertices.push_back({left, bottom, 0.f, 1.f});
   }
 
-  void UIRenderer::drawRect(const Rect<float> &rect, const Color &color) {
+  void UIRenderer::drawRect(Rect<float> rect, Color color) {
     if (m_rectVertices.size() + 6 > MAX_RECT_VERTICES) {
       spdlog::warn("UIRenderer::drawRect: batch full, call flush more often");
       return;
@@ -358,21 +358,20 @@ namespace Flint {
     m_rectDrawCalls.push_back({offset, color});
   }
 
-  void UIRenderer::drawText(const std::string &text, float x, float y, float fontSize,
-                            const Color &color, const std::string &fontName, uint16_t weight) {
+  void UIRenderer::drawText(std::string text, float x, float y, float fontSize, Color color,
+                            std::string fontName, uint16_t weight) {
     m_textDrawCalls.push_back({
-        text,
-        x,
-        y,
-        fontName,
-        fontSize,
-        weight,
-        color,
+      std::move(text),
+      x,
+      y,
+      std::move(fontName),
+      fontSize,
+      weight,
+      color,
     });
   }
 
-  void UIRenderer::drawTexture(const GPUTexture &texture, const Rect<float> &rect,
-                               const Color &tint) {
+  void UIRenderer::drawTexture(const GPUTexture &texture, Rect<float> rect, Color tint) {
     if (m_rectVertices.size() + 6 > MAX_RECT_VERTICES) {
       spdlog::warn("UIRenderer::drawTexture: batch full");
       return;
@@ -523,20 +522,23 @@ namespace Flint {
     m_textDrawCalls.clear();
   }
 
-  bool UIRenderer::loadFont(std::vector<char> data, const std::string &fontName, uint16_t weight) {
+  bool UIRenderer::loadFont(std::vector<char> &&data, const std::string &fontName,
+                            uint16_t weight) {
     if (data.empty()) {
       return false;
     }
 
     for (auto it = m_fontCache.begin(); it != m_fontCache.end();) {
-      if (it->first.name == fontName) {
+      if (it->first.name == fontName && it->first.weight == weight) {
         TTF_CloseFont(it->second);
         it = m_fontCache.erase(it);
       } else {
         ++it;
       }
     }
-    std::erase_if(m_textCache, [&](const auto &entry) { return entry.first.fontName == fontName; });
+    std::erase_if(m_textCache, [&](const auto &entry) {
+      return entry.first.fontName == fontName && entry.first.weight == weight;
+    });
 
     m_fontDataByWeight[{fontName, weight}] = std::move(data);
     return true;

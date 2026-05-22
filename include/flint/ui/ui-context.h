@@ -52,7 +52,7 @@ namespace Flint {
     private:
       [[nodiscard]] UINode *findByIdRecursive(UINode *node, const std::string &id) const;
       UINode               *getNavigationStartNode(const std::vector<UINode *> &focusable) const;
-      static void           findHitNode(UINode *node, Vec2f point, UINode *&result);
+      UINode               *findHitNode(UINode *node, Vec2f point);
 
       std::string             m_name;
       std::unique_ptr<UINode> m_root;

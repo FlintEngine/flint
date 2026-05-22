@@ -10,18 +10,19 @@
 
 namespace Flint {
 
-  UIContext *UISystem::createContext(const std::string &name) {
-    auto [it, inserted] = m_contexts.emplace(name, std::make_unique<UIContext>(name));
+  UIContext *UISystem::createContext(std::string name) {
+    auto contextPtr = std::make_unique<UIContext>(name);
+    auto [it, inserted] = m_contexts.emplace(name, std::move(contextPtr));
     if (!inserted) {
       spdlog::warn("UISystem::createContext: context '{}' already exists, returning existing",
-                   name);
+                   it->first);
     }
     UIContext *context = it->second.get();
     context->setDisplayScale(m_displayScale);
     return context;
   }
 
-  void UISystem::destroyContext(const std::string &name) {
+  void UISystem::destroyContext(std::string name) {
     auto it = m_contexts.find(name);
     if (it == m_contexts.end()) {
       spdlog::warn("UISystem::destroyContext: context '{}' not found", name);

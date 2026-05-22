@@ -67,28 +67,32 @@ namespace Flint {
   void UIContext::update(float /*deltaTime*/) {
   }
 
-  static void collectFocusable(const UINode *node, std::vector<UINode *> &out) {
+  static void collectFocusable(UINode *node, std::vector<UINode *> &out) {
     if (!node || !node->isVisible() || !node->isEnabled()) {
       return;
     }
     if (node->isFocusable()) {
-      out.push_back(const_cast<UINode *>(node));
+      out.push_back(node);
     }
     for (const auto &child : node->getChildren()) {
       collectFocusable(child.get(), out);
     }
   }
 
-  void UIContext::findHitNode(UINode *node, Vec2f point, UINode *&result) {
+  UINode *UIContext::findHitNode(UINode *node, Vec2f point) {
     if (!node || !node->isVisible() || !node->isEnabled()) {
-      return;
+      return nullptr;
     }
-    if (node->hitTest(point)) {
-      result = const_cast<UINode *>(node);
+    if (!node->hitTest(point)) {
+      return nullptr;
     }
-    for (const auto &child : node->getChildren()) {
-      findHitNode(child.get(), point, result);
+    const auto &children = node->getChildren();
+    for (auto it = children.rbegin(); it != children.rend(); ++it) {
+      if (UINode *hit = findHitNode(it->get(), point)) {
+        return hit;
+      }
     }
+    return node;
   }
 
   void UIContext::handleEvent(const UIEvent &event) {
@@ -118,9 +122,7 @@ namespace Flint {
           if (previousMode != UIInputMode::Mouse) {
             clearFocus();
           }
-          UINode *hit = nullptr;
-          findHitNode(m_root.get(), event.mousePosition, hit);
-          m_hoveredNode = hit;
+          m_hoveredNode = findHitNode(m_root.get(), event.mousePosition);
           m_root->handleEvent(event);
           break;
         }
