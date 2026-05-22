@@ -84,8 +84,8 @@ namespace Flint {
         m_ibo = SDL_CreateGPUBuffer(m_device, &iboInfo);
 
         SDL_GPUTransferBufferCreateInfo stgInfo = {
-            .usage = SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD,
-            .size = static_cast<Uint32>(m_vboBytes + m_iboBytes)};
+          .usage = SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD,
+          .size = static_cast<Uint32>(m_vboBytes + m_iboBytes)};
         m_staging = SDL_CreateGPUTransferBuffer(m_device, &stgInfo);
 
         if (!m_vbo || !m_ibo || !m_staging) {
@@ -229,8 +229,8 @@ namespace Flint {
     constexpr Uint32 vboSize = MAX_RECT_VERTICES * sizeof(RectVertex);
 
     SDL_GPUBufferCreateInfo vboInfo = {
-        .usage = SDL_GPU_BUFFERUSAGE_VERTEX,
-        .size = vboSize,
+      .usage = SDL_GPU_BUFFERUSAGE_VERTEX,
+      .size = vboSize,
     };
     m_rectVBO = SDL_CreateGPUBuffer(dev, &vboInfo);
     if (!m_rectVBO) {
@@ -240,8 +240,8 @@ namespace Flint {
     GPU_TRACK_BUFFER(m_rectVBO, "UIRenderer rect VBO");
 
     SDL_GPUTransferBufferCreateInfo stgInfo = {
-        .usage = SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD,
-        .size = vboSize,
+      .usage = SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD,
+      .size = vboSize,
     };
     m_rectTransfer = SDL_CreateGPUTransferBuffer(dev, &stgInfo);
     if (!m_rectTransfer) {
@@ -263,12 +263,12 @@ namespace Flint {
     }
 
     SDL_GPUSamplerCreateInfo si = {
-        .min_filter = SDL_GPU_FILTER_LINEAR,
-        .mag_filter = SDL_GPU_FILTER_LINEAR,
-        .mipmap_mode = SDL_GPU_SAMPLERMIPMAPMODE_LINEAR,
-        .address_mode_u = SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE,
-        .address_mode_v = SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE,
-        .address_mode_w = SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE,
+      .min_filter = SDL_GPU_FILTER_LINEAR,
+      .mag_filter = SDL_GPU_FILTER_LINEAR,
+      .mipmap_mode = SDL_GPU_SAMPLERMIPMAPMODE_LINEAR,
+      .address_mode_u = SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE,
+      .address_mode_v = SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE,
+      .address_mode_w = SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE,
     };
     m_sampler = SDL_CreateGPUSampler(dev, &si);
     if (!m_sampler) {
@@ -277,13 +277,13 @@ namespace Flint {
     }
 
     SDL_GPUTextureCreateInfo ti = {
-        .type = SDL_GPU_TEXTURETYPE_2D,
-        .format = SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM,
-        .usage = SDL_GPU_TEXTUREUSAGE_SAMPLER,
-        .width = 1,
-        .height = 1,
-        .layer_count_or_depth = 1,
-        .num_levels = 1,
+      .type = SDL_GPU_TEXTURETYPE_2D,
+      .format = SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM,
+      .usage = SDL_GPU_TEXTUREUSAGE_SAMPLER,
+      .width = 1,
+      .height = 1,
+      .layer_count_or_depth = 1,
+      .num_levels = 1,
     };
     m_whiteTexture = SDL_CreateGPUTexture(dev, &ti);
     if (!m_whiteTexture) {
@@ -292,8 +292,8 @@ namespace Flint {
     }
 
     SDL_GPUTransferBufferCreateInfo tbInfo = {
-        .usage = SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD,
-        .size = 4,
+      .usage = SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD,
+      .size = 4,
     };
     SDL_GPUTransferBuffer *tb = SDL_CreateGPUTransferBuffer(dev, &tbInfo);
 
@@ -502,7 +502,7 @@ namespace Flint {
         UIPipeline::setVertexUniforms(commandBuffer, vertexUniform);
 
         auto fragmentUniform = UIPipeline::buildFragmentUniforms(
-            call.color.r / 255.f, call.color.g / 255.f, call.color.b / 255.f, call.color.a / 255.f);
+          call.color.r / 255.f, call.color.g / 255.f, call.color.b / 255.f, call.color.a / 255.f);
         UIPipeline::setFragmentUniforms(commandBuffer, fragmentUniform);
 
         it->second->draw(renderPass, rawPipeline, m_sampler);
@@ -571,7 +571,7 @@ namespace Flint {
     }
 
     TTF_Font *font = TTF_OpenFontIO(
-        SDL_IOFromConstMem(fontData->data(), static_cast<int>(fontData->size())), true, fontSize);
+      SDL_IOFromConstMem(fontData->data(), static_cast<int>(fontData->size())), true, fontSize);
 
     if (!font) {
       spdlog::error("UIRenderer: TTF_OpenFontIO: {}", SDL_GetError());

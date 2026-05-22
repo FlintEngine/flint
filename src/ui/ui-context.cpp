@@ -264,12 +264,12 @@ namespace Flint {
       return;
     }
     const Rect<float> screen{
-        {0.f, 0.f},
-        {renderer.getScreenSize()}
+      {0.f, 0.f},
+      {renderer.getScreenSize()}
     };
-    UIConstraints constraints{
-        {0.f, 0.f},
-        renderer.getScreenSize(), m_displayScale, &renderer
+    const UIConstraints constraints{
+      {0.f, 0.f},
+      renderer.getScreenSize(), m_displayScale, &renderer
     };
     m_root->measure(constraints);
     m_root->arrange(screen);

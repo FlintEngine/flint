@@ -3,11 +3,19 @@
 namespace Flint {
   UISprite::UISprite(GPUTexture &texture)
     : m_texture(&texture) {
+    m_baseSize = {static_cast<float>(texture.getWidth()), static_cast<float>(texture.getHeight())};
   }
 
   void UISprite::measure(UIConstraints constraints) {
     UINode::measure(constraints);
     m_desiredSize = m_baseSize * m_displayScale;
+  }
+
+  void UISprite::arrange(const Rect<float> &rect) {
+    m_layoutRect = {
+      {rect.position.x + m_localPosition.x, rect.position.y + m_localPosition.y},
+      rect.size
+    };
   }
 
   void UISprite::render(UIRenderer &renderer) const {
@@ -16,10 +24,6 @@ namespace Flint {
     }
     renderer.drawTexture(*m_texture, m_layoutRect, m_tint);
 
-    for (const auto &child : m_children) {
-      if (child) {
-        child->render(renderer);
-      }
-    }
+    UINode::render(renderer);
   }
 }

@@ -34,7 +34,7 @@ namespace Flint {
     float iconW = m_icon ? m_icon->getDesiredSize().x : 0.f;
     float iconH = m_icon ? m_icon->getDesiredSize().y : 0.f;
     if (m_icon && !m_text.empty()) {
-      iconW += m_iconGap;
+      iconW += m_iconGap * m_displayScale;
     }
     float textH = m_fontSize * m_displayScale;
     float textW = 0.f;
@@ -60,14 +60,14 @@ namespace Flint {
 
     Vec2f iconSize = m_icon->getDesiredSize();
     float x = (m_iconPlacement == IconPlacement::Left)
-                  ? m_layoutRect.position.x
-                  : m_layoutRect.position.x + m_layoutRect.size.x - iconSize.x;
+                ? m_layoutRect.position.x
+                : m_layoutRect.position.x + m_layoutRect.size.x - iconSize.x;
 
     float y = m_layoutRect.position.y + (m_layoutRect.size.y - iconSize.y) * 0.5f;
 
     m_icon->arrange({
-        {x, y},
-        iconSize
+      {x, y},
+      iconSize
     });
   }
 

@@ -91,13 +91,12 @@ namespace Flint {
 
   void UIPanel::arrange(const Rect<float> &rect) {
     Rect<float> arrangedRect{
-        {            rect.position.x + m_localPosition.x,rect.position.y + m_localPosition.y                    },
-        {m_baseSize.x > 0.f ? m_baseSize.x : rect.size.x,
-         m_baseSize.y > 0.f ? m_baseSize.y : rect.size.y}
+      {            rect.position.x + m_localPosition.x,rect.position.y + m_localPosition.y                  },
+      {m_baseSize.x > 0.f ? m_baseSize.x : rect.size.x,
+       m_baseSize.y > 0.f ? m_baseSize.y : rect.size.y}
     };
 
     m_layoutRect = arrangedRect;
-
     if (m_children.empty()) {
       return;
     }
@@ -120,49 +119,29 @@ namespace Flint {
 
         const float width = horizontalAlign == UIAlign::Stretch ? contentW
                                                                 : std::min(desiredSize.x, contentW);
-
         const float height = verticalAlign == UIAlign::Stretch ? contentH
                                                                : std::min(desiredSize.y, contentH);
 
         float x = contentX;
         float y = contentY;
 
-        switch (horizontalAlign) {
-          case UIAlign::Center:
-            x += (contentW - width) * 0.5f;
-            break;
-
-          case UIAlign::End:
-            x += contentW - width;
-            break;
-
-          case UIAlign::Start:
-          case UIAlign::Stretch:
-          default:
-            break;
+        if (horizontalAlign == UIAlign::Center) {
+          x += (contentW - width) * 0.5f;
+        } else if (horizontalAlign == UIAlign::End) {
+          x += contentW - width;
         }
 
-        switch (verticalAlign) {
-          case UIAlign::Center:
-            y += (contentH - height) * 0.5f;
-            break;
-
-          case UIAlign::End:
-            y += contentH - height;
-            break;
-
-          case UIAlign::Start:
-          case UIAlign::Stretch:
-          default:
-            break;
+        if (verticalAlign == UIAlign::Center) {
+          y += (contentH - height) * 0.5f;
+        } else if (verticalAlign == UIAlign::End) {
+          y += contentH - height;
         }
 
         child->arrange({
-            {std::floor(x), std::floor(y)},
-            {        width,        height}
+          {    std::floor(x),      std::floor(y)},
+          {std::floor(width), std::floor(height)}
         });
       }
-
       return;
     }
 
@@ -188,7 +167,7 @@ namespace Flint {
     }
 
     const float totalSpacing = m_spacing * static_cast<float>(
-                                               m_children.size() > 1 ? m_children.size() - 1 : 0);
+                                             m_children.size() > 1 ? m_children.size() - 1 : 0);
 
     const float mainSize = vertical ? contentH : contentW;
     const float remaining = mainSize - fixedTotal - totalSpacing;
@@ -197,11 +176,13 @@ namespace Flint {
     float cursor = vertical ? contentY : contentX;
 
     for (const auto &child : m_children) {
-      const Vec2f desiredSize = child->getDesiredSize();
+      if (!child) {
+        continue;
+      }
 
+      const Vec2f desiredSize = child->getDesiredSize();
       const float main = vertical ? desiredSize.y : desiredSize.x;
       const float cross = vertical ? desiredSize.x : desiredSize.y;
-
       const float grow = child->getLayoutGrow();
 
       const float   slot = grow > 0.f ? growUnit * grow : main;
@@ -215,12 +196,12 @@ namespace Flint {
 
       Rect<float> childRect = vertical
         ? Rect<float>{
-              {contentX + crossOffset, cursor},
-              {finalCross, slot}
+              { std::floor(contentX + crossOffset), std::floor(cursor) },
+              { std::floor(finalCross),             std::floor(slot) }
           }
         : Rect<float>{
-              {cursor, contentY + crossOffset},
-              {slot, finalCross}
+              { std::floor(cursor),                 std::floor(contentY + crossOffset) },
+              { std::floor(slot),                   std::floor(finalCross) }
           };
 
       child->arrange(childRect);
@@ -238,5 +219,4 @@ namespace Flint {
       }
     }
   }
-
 }

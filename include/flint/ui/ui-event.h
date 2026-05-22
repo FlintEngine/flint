@@ -34,9 +34,9 @@ namespace Flint {
       UIEventType   type = UIEventType::None;
       UIInputSource source = UIInputSource::Unknown;
 
-      Flint::Vec2f mousePosition{};
-      int          mouseButton = 0;
-      SDL_Keycode  keycode = SDLK_UNKNOWN;
+      Vec2f       mousePosition{};
+      int         mouseButton = 0;
+      SDL_Keycode keycode = SDLK_UNKNOWN;
   };
 
   [[nodiscard]] UIEvent toUiEvent(const AppEvent &event);
