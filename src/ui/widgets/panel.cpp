@@ -6,28 +6,29 @@
 #include <cmath>
 
 namespace Flint {
+  namespace {
+    float alignedOffset(float available, float desired, UIAlign align) {
+      switch (align) {
+        case UIAlign::Center:
+          return (available - desired) * 0.5f;
 
-  float alignedOffset(float available, float desired, UIAlign align) {
-    switch (align) {
-      case UIAlign::Center:
-        return (available - desired) * 0.5f;
+        case UIAlign::End:
+          return available - desired;
 
-      case UIAlign::End:
-        return available - desired;
-
-      case UIAlign::Start:
-      case UIAlign::Stretch:
-      default:
-        return 0.f;
-    }
-  }
-
-  float alignedSize(float available, float desired, UIAlign align) {
-    if (align == UIAlign::Stretch) {
-      return available;
+        case UIAlign::Start:
+        case UIAlign::Stretch:
+        default:
+          return 0.f;
+      }
     }
 
-    return std::min(desired, available);
+    float alignedSize(float available, float desired, UIAlign align) {
+      if (align == UIAlign::Stretch) {
+        return available;
+      }
+
+      return std::min(desired, available);
+    }
   }
 
   void UIPanel::setLayout(UILayoutDirection direction) {
