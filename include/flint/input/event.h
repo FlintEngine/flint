@@ -113,6 +113,8 @@ namespace Flint {
           /** @brief Data for MouseButtonDown / MouseButtonUp events. */
           struct {
               uint8_t button; /**< SDL mouse button index. */
+              Vec2f   position; /**<Screen-space pixel coordinates of the cursor at the exact frame
+                                   fraction of the click. */
           } mouseButton;
       };
   };

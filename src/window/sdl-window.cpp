@@ -70,10 +70,12 @@ namespace Flint {
         case SDL_EVENT_MOUSE_BUTTON_DOWN:
           appEvent.type = EventType::MouseButtonDown;
           appEvent.mouseButton.button = event.button.button;
+          appEvent.mouseButton.position = {event.button.x, event.button.y};
           break;
         case SDL_EVENT_MOUSE_BUTTON_UP:
           appEvent.type = EventType::MouseButtonUp;
           appEvent.mouseButton.button = event.button.button;
+          appEvent.mouseButton.position = {event.button.x, event.button.y};
           break;
         case SDL_EVENT_MOUSE_MOTION:
           appEvent.type = EventType::MouseMove;
