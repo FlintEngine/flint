@@ -25,6 +25,10 @@ namespace Flint {
     m_root = std::move(root);
     m_hoveredNode = nullptr;
     m_focusedNode = nullptr;
+
+    if (m_root) {
+      m_root->setContext(this);
+    }
   }
 
   UINode *UIContext::getRoot() const {

@@ -9,10 +9,13 @@
 #include <vector>
 
 namespace Flint {
+  class UIContext;
+
   class UINode {
     public:
       virtual ~UINode() = default;
 
+      void setContext(UIContext *context);
       void addChild(std::unique_ptr<UINode> child);
       void setPosition(Vec2f position);
       void setSize(Vec2f size);
@@ -129,5 +132,9 @@ namespace Flint {
       UIAlign m_horizontalAlign = UIAlign::Stretch;
       UIAlign m_verticalAlign = UIAlign::Start;
       float   m_layoutGrow = 0.f;
+
+    private:
+      UIContext *m_context = nullptr;
+      bool       idExists(const std::string &id) const;
   };
 }

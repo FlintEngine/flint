@@ -1,12 +1,38 @@
 #include "flint/ui/ui-node.h"
 
+#include "flint/ui/ui-context.h"
+
+#include <spdlog/spdlog.h>
+
 #include <algorithm>
 
 namespace Flint {
 
+  void UINode::setContext(UIContext *context) {
+    m_context = context;
+
+    if (m_context && !m_id.empty()) {
+      if (idExists(m_id)) {
+        spdlog::error("UI Tree Collision: Duplicate ID '{}' found during context ({}) mount. "
+                      "Clearing duplicate ID.",
+                      m_id, m_context->getName());
+        m_id = "";
+      }
+    }
+
+    for (auto &child : m_children) {
+      if (child) {
+        child->setContext(context);
+      }
+    }
+  }
+
   void UINode::addChild(std::unique_ptr<UINode> child) {
     if (child) {
       child->m_parent = this;
+      if (m_context) {
+        child->setContext(m_context);
+      }
       m_children.push_back(std::move(child));
     }
   }
@@ -28,6 +54,11 @@ namespace Flint {
   }
 
   void UINode::setID(std::string id) {
+    if (idExists(id)) {
+      spdlog::warn("UI Assignment Rejected: ID '{}' already exists in this context ({}).", id,
+                   m_context->getName());
+      return;
+    }
     m_id = std::move(id);
   }
 
@@ -136,5 +167,15 @@ namespace Flint {
 
   float UINode::getLayoutGrow() const {
     return m_layoutGrow;
+  }
+
+  bool UINode::idExists(const std::string &id) const {
+    if (!m_context) {
+      return false;
+    }
+
+    UINode *found = m_context->findById(id);
+
+    return found != nullptr && found != this;
   }
 }
