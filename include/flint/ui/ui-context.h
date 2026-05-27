@@ -37,10 +37,13 @@ namespace Flint {
       [[nodiscard]] const std::string &getName() const;
 
       /**
-       * @brief Binds a new foundational node tree configuration to act as the root element canvas.
-       * @note Takes absolute memory ownership of the incoming tree layer. Any pre-existing root
-       * nodes and active focus/hover assignments are instantly dropped and safely freed from VRAM.
-       * @param root Unique pointer wrapper containing the master layout branch node.
+       * @brief Sets the root node of the UI hierarchy.
+       * @note Takes absolute ownership of the node tree. Any existing root node,
+       * along with active hover and focus states, is immediately dropped and cleared.
+       * Assigning a new root automatically propagates this context pointer recursively down the
+       * subtree.
+       * @param root Unique pointer to the new root widget node.
+       * @see UINode::setContext
        */
       void setRoot(std::unique_ptr<UINode> root);
 
