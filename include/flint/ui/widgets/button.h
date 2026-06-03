@@ -1,6 +1,5 @@
 #pragma once
 
-#include "flint/graphics/color.h"
 #include "flint/ui/ui-node.h"
 #include "flint/ui/widgets/sprite.h"
 
@@ -8,36 +7,57 @@
 #include <string>
 
 namespace Flint {
+
+  /** * @enum IconPlacement
+   * @brief Specifies icon positioning relative to text.
+   */
   enum class IconPlacement {
-    Left,
-    Right
+    Left, /**< Position the icon to the left of the text. */
+    Right /**< Position the icon to the right of the text. */
   };
 
+  /**
+   * @class UIButton
+   * @brief A clickable interactive text button widget supporting custom sprite icons.
+   */
   class UIButton : public UINode {
     public:
       UIButton();
       explicit UIButton(std::string text);
       ~UIButton() override = default;
 
-      /** @brief Callback invoked when the button is activated. */
+      /** @brief Registers a function callback executed upon click confirmation actions. */
       void setOnClick(std::function<void()> callback);
 
-      /** @brief Buttons participate in focus navigation. */
+      /** @copydoc UINode::isFocusable
+       * @note Returns true.
+       */
       bool isFocusable() const override {
         return true;
       }
 
+      /** @brief Evaluates spatial needs combining base label text grids with inner icon spacing gap
+       * parameters. */
       void measure(UIConstraints constraints) override;
       void arrange(const Rect<float> &rect) override;
+
+      /**
+       * @brief Intercepts inputs to capture highlight triggers and selection execution operations.
+       * @note Specifically watches for UIEventType::MouseClick packages to route execution triggers
+       * down to registered callbacks.
+       */
       void handleEvent(const UIEvent &event) override;
       void render(UIRenderer &renderer) const override;
 
+      /** @brief Embeds an asset image graphic item inside the structural margins of the widget. */
       void setIcon(std::unique_ptr<UISprite> icon, IconPlacement placement = IconPlacement::Left) {
         m_icon = std::move(icon);
 
         m_iconPlacement = placement;
       }
 
+      /** @brief Adjusts the internal margin gap spacing applied between text layouts and the
+       * embedded icon bounds. */
       void setIconGap(float gap) {
         m_iconGap = gap;
       }
@@ -45,6 +65,8 @@ namespace Flint {
     private:
       std::function<void()> m_onClick;
 
+      /** @brief Internal validation engine block driving the safe invocation of click callback
+       * chains. */
       void activate() const;
 
       std::unique_ptr<UISprite> m_icon;

@@ -4,14 +4,26 @@
 #include <functional>
 
 namespace Flint {
+  /**
+   * @class UISlider
+   * @brief An interactive value-selector bar supporting mouse dragging and gamepad focus
+   * adjustments.
+   */
   class UISlider : public UINode {
     public:
+      /** @struct SliderProperties
+       * @brief Architectural constraints governing value clamping and stepping metrics.
+       */
       struct SliderProperties {
-          float min = 0.f;
-          float max = 1.f;
-          float step = 0.1f;
+          float min = 0.f;   /**< Absolute minimum clamped limit. */
+          float max = 1.f;   /**< Absolute maximum clamped limit. */
+          float step = 0.1f; /**< Value resolution delta. Step calculations scale relative to the
+                                min parameter bounds. */
       };
 
+      /** @struct SliderStyle
+       * @brief Visual properties defining the slider track, fill area, and thumb indicator.
+       */
       struct SliderStyle {
           float trackHeight = 6.f;
           float thumbWidth = 8.f;
@@ -23,10 +35,13 @@ namespace Flint {
 
       UISlider() = default;
       ~UISlider() noexcept override = default;
-
+      /** @brief Assigns minimum, maximum, and quantization stepping properties. */
       void setProperties(SliderProperties properties);
+
+      /** @brief Sets the absolute functional minimum and maximum selection boundaries. */
       void setRange(float min, float max);
 
+      /** @brief Overrides the visual style parameters for the track and slider handles. */
       void setStyle(const SliderStyle &style);
       void setTrackHeight(float height);
       void setThumbWidth(float width);
@@ -35,8 +50,15 @@ namespace Flint {
       void setFillColor(const Color &color);
       void setTrackColor(const Color &color);
 
+      /**
+       * @brief Snaps a raw value to the nearest incremental step boundary configuration.
+       * @param value The raw unbound scalar input value.
+       * @return The value rounded to the nearest active incremental step.
+       */
       float applyStep(float value) const;
-      void  setValue(float value);
+
+      /** @brief Sets the tracking selection value directly, applying steps and clamps. */
+      void setValue(float value);
 
       [[nodiscard]] const SliderProperties &getProperties() const {
         return m_properties;
@@ -46,6 +68,7 @@ namespace Flint {
         return m_sliderStyle;
       }
 
+      /** @brief Gets the current stepped, clamped value of the slider. */
       [[nodiscard]] const float &getValue() const {
         return m_value;
       }
@@ -53,22 +76,40 @@ namespace Flint {
       void setFocused(bool focused) override;
       void measure(UIConstraints constraints) override;
       void arrange(const Rect<float> &rect) override;
+
+      /**
+       * @brief Routes interaction updates, translating drag motions and directional navigations.
+       * @note Catches UIEventType::NavigateLeft and UIEventType::NavigateRight packets
+       * while focused to allow gamepad/keyboard modifications.
+       */
       void handleEvent(const UIEvent &event) override;
+
+      /** @brief Draws the slider track background, active fill bar, and handle quad. */
       void render(UIRenderer &renderer) const override;
 
+      /** @copydoc UINode::consumesDirectionalInput
+       * @note Returns true to block focus shifts while adjusting slider values.
+       */
       bool consumesDirectionalInput() const override {
         return true;
       }
 
-      [[nodiscard]] bool isFocusable() const override {
+      /** @copydoc UINode::isFocusable
+       * @note Returns true.
+       */
+      bool isFocusable() const override {
         return true;
       }
 
+      /** @brief Registers a function callback to execute whenever the slider value mutations occur.
+       */
       void onChange(std::function<void(float)> callback);
 
       bool hitTest(Vec2f point) const override;
 
     protected:
+      /** @brief Resolves handle colors by evaluating hover, active focus, and dragging parameters.
+       */
       const Color &currentColor() const override;
 
     private:

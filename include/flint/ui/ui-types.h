@@ -47,9 +47,9 @@ namespace Flint {
    */
   struct UIPadding {
       float top = 0.0f;    /**< Top internal offset in pixels. */
-      float left = 0.0f;   /**< Left internal offset in pixels. */
       float right = 0.0f;  /**< Right internal offset in pixels. */
       float bottom = 0.0f; /**< Bottom internal offset in pixels. */
+      float left = 0.0f;   /**< Left internal offset in pixels. */
   };
 
   /**

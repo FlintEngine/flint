@@ -2,9 +2,19 @@
 #include "flint/ui/ui-node.h"
 
 namespace Flint {
+
+  /**
+   * @class UISprite
+   * @brief A static texture rendering frame component wrapper.
+   * * Wraps around a backend GPUTexture allocation reference. Upon instantiation,
+   * it extracts width and height metrics from the textures to establish its base layout sizing
+   * bounds.
+   */
   class UISprite : public UINode {
     public:
       UISprite() = delete;
+      /** @brief Hooks the sprite wrapper directly to a non-owning raw handle texture resource
+       * asset. */
       explicit UISprite(GPUTexture &texture);
       ~UISprite() override = default;
 
