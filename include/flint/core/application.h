@@ -51,6 +51,8 @@ namespace Flint {
         return *m_uiRenderer;
       }
 
+      bool loadUIContent(const std::string &filePath);
+
       /** @brief returns A reference to the state manager. **/
       StateManager &getStateManager() {
         return m_stateManager;

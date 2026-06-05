@@ -12,11 +12,14 @@ namespace Flint {
    */
   class UISprite : public UINode {
     public:
-      UISprite() = delete;
+      UISprite() = default;
+
       /** @brief Hooks the sprite wrapper directly to a non-owning raw handle texture resource
        * asset. */
       explicit UISprite(GPUTexture &texture);
       ~UISprite() override = default;
+
+      void setTexture(GPUTexture &texture);
 
       void measure(UIConstraints constraints) override;
       void arrange(const Rect<float> &rect) override;

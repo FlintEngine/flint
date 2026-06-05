@@ -1,0 +1,56 @@
+#pragma once
+#include "flint/core/asset-loader.h"
+#include "flint/graphics/color.h"
+#include "tinyxml2.h"
+#include "ui-types.h"
+
+#include <string>
+#include <vector>
+
+namespace Flint {
+  struct Property {
+      std::string name;
+      std::string value;
+  };
+
+  struct Node {
+      std::string           name;
+      std::string           id;
+      std::string           type;
+      std::vector<Property> properties;
+      std::vector<Node>     children;
+      std::string           textContent;
+  };
+
+  struct Context {
+      std::string name;
+      Node        rootNode;
+  };
+
+  class UIParser {
+    public:
+      bool loadFromFile(const std::string &mapData, IAssetLoader *assetsLoader);
+
+      const std::vector<Context>  &getContexts() const;
+      const std::vector<Node>     &getNodes() const;
+      const std::vector<Property> &getProperties() const;
+
+      static UILayoutDirection parseLayoutDirection(std::string alignString);
+
+      static UIAlign parseAlign(std::string alignString);
+
+      static UIPadding parsePadding(std::string value);
+
+      static Color parseColor(std::string value);
+
+    private:
+      std::vector<Context>  m_contexts;
+      std::vector<Node>     m_nodes;
+      std::vector<Property> m_properties;
+
+      Node parseNode(tinyxml2::XMLElement *nodeElement);
+      void parseProperties(tinyxml2::XMLElement *nodeElement);
+
+      std::string resolvePath(const std::string &basePath, const std::string &relativePath);
+  };
+}

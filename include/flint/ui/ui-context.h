@@ -127,6 +127,10 @@ namespace Flint {
         return m_displayScale;
       }
 
+      std::unique_ptr<UINode> releaseRoot() {
+        return std::move(m_root);
+      }
+
     private:
       /** @brief Inner recursive worker engine driving the tree traversal routine behind findById().
        */

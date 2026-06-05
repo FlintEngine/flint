@@ -1,9 +1,8 @@
 #include "flint/ui/widgets/sprite.h"
 
 namespace Flint {
-  UISprite::UISprite(GPUTexture &texture)
-    : m_texture(&texture) {
-    m_baseSize = {static_cast<float>(texture.getWidth()), static_cast<float>(texture.getHeight())};
+  UISprite::UISprite(GPUTexture &texture) {
+    setTexture(texture);
   }
 
   void UISprite::measure(UIConstraints constraints) {
@@ -16,6 +15,11 @@ namespace Flint {
       {rect.position.x + m_localPosition.x, rect.position.y + m_localPosition.y},
       rect.size
     };
+  }
+
+  void UISprite::setTexture(GPUTexture &texture) {
+    m_texture = &texture;
+    m_baseSize = {static_cast<float>(texture.getWidth()), static_cast<float>(texture.getHeight())};
   }
 
   void UISprite::render(UIRenderer &renderer) const {

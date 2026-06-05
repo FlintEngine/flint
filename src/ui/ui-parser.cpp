@@ -1,0 +1,208 @@
+#include "flint/ui/ui-parser.h"
+
+#include "flint/graphics/color.h"
+
+#include <spdlog/spdlog.h>
+
+#include <filesystem>
+
+namespace Flint {
+  bool UIParser::loadFromFile(const std::string &filePath, IAssetLoader *assetLoader) {
+    tinyxml2::XMLDocument doc;
+    if (!assetLoader->hasAsset(filePath)) {
+      spdlog::error("File not found: {}", filePath);
+      return false;
+    }
+    const auto &data = assetLoader->getAsset(filePath);
+    if (doc.Parse(data.data(), static_cast<int>(data.size())) != tinyxml2::XML_SUCCESS) {
+      spdlog::error("Failed to parse UI data: {}", doc.ErrorStr());
+      return false;
+    }
+
+    auto rootElement = doc.RootElement();
+    if (!rootElement) {
+      spdlog::error("Failed to get root element");
+      return false;
+    }
+    if (std::string(rootElement->Name()) == "context") {
+      Context ctx;
+      if (const char *name = rootElement->Attribute("name")) {
+        ctx.name = name;
+      }
+      ctx.rootNode = parseNode(rootElement);
+      m_contexts.push_back(ctx);
+    }
+
+    auto countNodes = [](auto &self, const Node &node) -> size_t {
+      size_t count = 1;
+      for (const auto &child : node.children) {
+        count += self(self, child);
+      }
+      return count;
+    };
+
+    size_t totalInternalNodes = m_contexts.empty()
+                                  ? 0
+                                  : countNodes(countNodes, m_contexts.back().rootNode);
+
+    spdlog::info("UI data loaded from {}", filePath);
+    spdlog::info("Contexts parsed: {}", m_contexts.size());
+    spdlog::info("Total UI Nodes Found inside Context: {}", totalInternalNodes);
+
+    return true;
+  }
+
+  UILayoutDirection UIParser::parseLayoutDirection(std::string layoutString) {
+    std::transform(layoutString.begin(), layoutString.end(), layoutString.begin(),
+                   [](unsigned char c) { return std::tolower(c); });
+    if (layoutString == "vertical") {
+      return UILayoutDirection::Vertical;
+    }
+    if (layoutString == "horizontal") {
+      return UILayoutDirection::Horizontal;
+    }
+    return UILayoutDirection::None;
+  }
+
+  UIAlign UIParser::parseAlign(std::string alignString) {
+    std::transform(alignString.begin(), alignString.end(), alignString.begin(),
+                   [](unsigned char c) { return std::tolower(c); });
+    if (alignString == "left" || alignString == "start") {
+      return UIAlign::Start;
+    }
+    if (alignString == "center") {
+      return UIAlign::Center;
+    }
+    if (alignString == "right" || alignString == "end") {
+      return UIAlign::End;
+    }
+    if (alignString == "stretch") {
+      return UIAlign::Stretch;
+    }
+    return UIAlign::Start;
+  }
+
+  UIPadding UIParser::parsePadding(std::string value) {
+    std::istringstream ss(value);
+    std::vector<float> parts;
+    float              v;
+    while (ss >> v) {
+      parts.push_back(v);
+    }
+
+    switch (parts.size()) {
+      case 1:
+        {
+          return {parts[0], parts[0], parts[0], parts[0]};
+        }
+      case 2:
+        {
+          return {parts[0], parts[1], parts[0], parts[1]};
+        }
+      case 3:
+        {
+          return {parts[0], parts[1], parts[2], parts[1]};
+        }
+      case 4:
+        {
+          return {parts[0], parts[1], parts[2], parts[3]};
+        }
+      default:
+        {
+          spdlog::warn("Invalid padding value: '{}'", value);
+          return {};
+        }
+    }
+  }
+
+  Color UIParser::parseColor(std::string value) {
+    std::istringstream ss(value);
+    std::vector<float> parts;
+    float              v;
+    while (ss >> v) {
+      parts.push_back(v);
+    }
+    if (parts.size() != 4) {
+      spdlog::warn("Invalid color value: '{}'", value);
+      return {};
+    }
+    return Color(parts[0], parts[1], parts[2], parts[3]);
+  }
+
+  const std::vector<Context> &UIParser::getContexts() const {
+    return m_contexts;
+  }
+
+  const std::vector<Node> &UIParser::getNodes() const {
+    return m_nodes;
+  }
+
+  const std::vector<Property> &UIParser::getProperties() const {
+    return m_properties;
+  }
+
+  Node UIParser::parseNode(tinyxml2::XMLElement *element) {
+    Node node;
+    node.type = element->Name();
+
+    if (const char *id = element->Attribute("id")) {
+      node.id = id;
+    }
+
+    for (auto *attr = element->FirstAttribute(); attr; attr = attr->Next()) {
+      node.properties.push_back({attr->Name(), attr->Value()});
+    }
+
+    std::string accumulatedText = "";
+    for (auto *childNode = element->FirstChild(); childNode != nullptr;
+         childNode = childNode->NextSibling()) {
+      if (auto *textNode = childNode->ToText()) {
+        if (const char *value = textNode->Value()) {
+          accumulatedText += value;
+        }
+      }
+    }
+
+    node.textContent = accumulatedText;
+
+    spdlog::info("[UIParser] node text: {}", accumulatedText);
+
+    for (auto *child = element->FirstChildElement(); child; child = child->NextSiblingElement()) {
+      node.children.push_back(parseNode(child));
+
+      if (std::string(child->Name()) == "property") {
+        parseProperties(child);
+      }
+    }
+
+    return node;
+  }
+
+  void UIParser::parseProperties(tinyxml2::XMLElement *nodeElement) {
+    const char *propertyName = nodeElement->Attribute("name");
+    if (!propertyName) {
+      spdlog::error("Unnamed property found.");
+      return;
+    }
+
+    const char *propertyValue = nodeElement->Attribute("value");
+    if (!propertyValue) {
+      spdlog::error("Unnamed property value found.");
+    }
+
+    Property property;
+    property.name = propertyName;
+    property.value = propertyValue;
+
+    m_properties.push_back(property);
+
+    spdlog::info("Property: {} = {}", property.name, property.value);
+  }
+
+  std::string UIParser::resolvePath(const std::string &basePath, const std::string &relativePath) {
+    std::filesystem::path baseDir = std::filesystem::path(basePath).parent_path();
+    std::filesystem::path resolvedPath = baseDir / relativePath;
+
+    return resolvedPath.generic_string();
+  }
+}

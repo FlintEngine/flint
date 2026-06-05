@@ -2,6 +2,8 @@
 
 #include "flint/graphics/renderer.h"
 #include "flint/input/input.h"
+#include "flint/ui/ui-builder.h"
+#include "flint/ui/ui-parser.h"
 #include "flint/window/sdl-window.h"
 
 #include <SDL3/SDL.h>
@@ -208,6 +210,38 @@ namespace Flint {
     }
 
     onShutdown();
+  }
+
+  bool Application::loadUIContent(const std::string &filePath) {
+    UIParser parser;
+    if (!parser.loadFromFile(filePath, &m_assetLoader)) {
+      spdlog::error("Failed to load and parse UI file: {}", filePath);
+      return false;
+    }
+    const auto &parsedContexts = parser.getContexts();
+    if (parsedContexts.empty()) {
+      spdlog::error("UI file loaded successfully, but contained zero <context> layouts: {}",
+                    filePath);
+      return false;
+    }
+
+    const Context &targetLayoutData = parsedContexts[0];
+
+    UIBuilder                  builder;
+    std::unique_ptr<UIContext> builtContext = builder.build(targetLayoutData);
+
+    if (builtContext && builtContext->getRoot()) {
+      std::string contextName = builtContext->getName();
+      UIContext  *runtimeContext = m_uiSystem.createContext(contextName);
+      runtimeContext->setRoot(builtContext->releaseRoot());
+
+      m_uiSystem.setActiveContext(contextName);
+      return true;
+    } else {
+      spdlog::error("UIBuilder failed to compile layout context for screen: '{}'",
+                    targetLayoutData.name);
+      return false;
+    }
   }
 
   void Application::close() {
