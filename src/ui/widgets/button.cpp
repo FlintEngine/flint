@@ -117,7 +117,7 @@ namespace Flint {
       return;
     }
     if (m_icon) {
-      m_icon->setTint(currentColor());
+      m_icon->setColor(currentColor());
       m_icon->render(renderer);
     }
     float textX = m_layoutRect.position.x;

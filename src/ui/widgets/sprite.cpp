@@ -22,7 +22,7 @@ namespace Flint {
     if (!m_texture || !m_visible) {
       return;
     }
-    renderer.drawTexture(*m_texture, m_layoutRect, m_tint);
+    renderer.drawTexture(*m_texture, m_layoutRect, m_normalColor);
 
     UINode::render(renderer);
   }
