@@ -125,6 +125,25 @@ namespace Flint {
             updateDisplayScale();
             break;
           }
+        case EventType::WindowResized:
+          {
+            auto            windowSize = m_window->getSize();
+            SDL_GPUViewport viewport = {.x = 0,
+                                        .y = 0,
+                                        .w = static_cast<float>(windowSize.x),
+                                        .h = static_cast<float>(windowSize.y),
+                                        .min_depth = 0.f,
+                                        .max_depth = 1.f};
+            m_gpuRenderer->setViewport(viewport);
+
+            if (auto *ctx = getUISystem().getActiveContext()) {
+              if (auto *root = ctx->getRoot()) {
+                root->setSize({static_cast<float>(std::clamp(windowSize.x, 300, 1000)),
+                               root->getDesiredSize().y});
+              }
+            }
+            break;
+          }
         case EventType::Quit:
           {
             spdlog::info("Global: Quit requested");
