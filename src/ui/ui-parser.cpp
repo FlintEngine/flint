@@ -176,6 +176,10 @@ namespace Flint {
     return {};
   }
 
+  GPUTexture *UIParser::parseTexture(std::string value) {
+    return nullptr;
+  }
+
   const std::vector<Context> &UIParser::getContexts() const {
     return m_contexts;
   }
@@ -200,26 +204,33 @@ namespace Flint {
       node.properties.push_back({attr->Name(), attr->Value()});
     }
 
-    std::string accumulatedText = "";
-    for (auto *childNode = element->FirstChild(); childNode != nullptr;
-         childNode = childNode->NextSibling()) {
-      if (auto *textNode = childNode->ToText()) {
-        if (const char *value = textNode->Value()) {
-          accumulatedText += value;
+    std::string accumulatedText;
+    auto        trim = [](std::string s) {
+      const char *ws = " \t\n\r";
+      s.erase(0, s.find_first_not_of(ws));
+      s.erase(s.find_last_not_of(ws) + 1);
+      return s;
+    };
+    bool foundChildElement = false;
+    for (auto *childNode = element->FirstChild(); childNode; childNode = childNode->NextSibling()) {
+      if (auto *text = childNode->ToText()) {
+        std::string val = text->Value();
+        if (!val.empty() && val.find_first_not_of(" \t\n\r") != std::string::npos) {
+          accumulatedText += val;
+
+          if (!foundChildElement) {
+            node.textBeforeChildren = true;
+          }
         }
+      } else if (childNode->ToElement()) {
+        foundChildElement = true;
       }
     }
 
-    node.textContent = accumulatedText;
-
-    spdlog::info("[UIParser] node text: {}", accumulatedText);
+    node.textContent = trim(accumulatedText);
 
     for (auto *child = element->FirstChildElement(); child; child = child->NextSiblingElement()) {
       node.children.push_back(parseNode(child));
-
-      if (std::string(child->Name()) == "property") {
-        parseProperties(child);
-      }
     }
 
     return node;

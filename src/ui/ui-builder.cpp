@@ -7,7 +7,9 @@
 #include <flint/ui/ui-builder.h>
 
 namespace Flint {
-  UIBuilder::UIBuilder() {
+  UIBuilder::UIBuilder(IAssetLoader &assetLoader, SDL_GPUDevice *device)
+    : m_assetLoader(assetLoader),
+      m_device(device) {
     registerComponent("panel", []() { return std::make_unique<UIPanel>(); });
     registerComponent("button", []() { return std::make_unique<UIButton>(); });
     registerComponent("label", []() { return std::make_unique<UILabel>(); });
@@ -15,15 +17,14 @@ namespace Flint {
     registerComponent("sprite", []() { return std::make_unique<UISprite>(); });
   }
 
-  std::unique_ptr<UIContext> UIBuilder::build(const Context &parsedData) {
-    spdlog::info("Building native UI Context architecture layer: {}", parsedData.name);
-    auto context = std::make_unique<UIContext>(parsedData.name);
-
-    if (auto rootNode = buildNode(parsedData.rootNode)) {
-      context->setRoot(std::move(rootNode));
+  void UIBuilder::build(UIContext &context, const Context &parsedData) {
+    spdlog::debug("Building UI context: {}", parsedData.name);
+    if (auto root = buildNode(parsedData.rootNode)) {
+      context.setRoot(std::move(root));
     }
-    m_rootContext = context.get();
-    return context;
+    for (auto &[key, tex] : m_textureCache) {
+      context.addTexture(tex);
+    }
   }
 
   std::unique_ptr<UINode> UIBuilder::buildNode(const Node &dataNode) {
@@ -57,13 +58,59 @@ namespace Flint {
 
     applyAttributes(node.get(), dataNode);
 
-    for (const auto &childData : dataNode.children) {
-      if (dataNode.type == "button" && childData.type == "sprite") {
-        continue;
+    if (dataNode.type == "button") {
+      auto *btn = dynamic_cast<UIButton *>(node.get());
+
+      IconPlacement placement = IconPlacement::Left;
+      bool          explicitPlacement = false;
+
+      for (const auto &prop : dataNode.properties) {
+        if (prop.name == "icon-placement") {
+          placement = prop.value == "right" ? IconPlacement::Right : IconPlacement::Left;
+          explicitPlacement = true;
+          break;
+        }
       }
 
-      if (auto childnode = buildNode(childData)) {
-        node->addChild(std::move(childnode));
+      if (!explicitPlacement) {
+        placement = dataNode.textBeforeChildren ? IconPlacement::Right : IconPlacement::Left;
+      }
+
+      for (const auto &child : dataNode.children) {
+        if (child.type == "sprite") {
+          std::string src;
+          for (const auto &prop : child.properties) {
+            if (prop.name == "src") {
+              src = prop.value;
+              break;
+            }
+          }
+          if (!src.empty()) {
+            auto tex = loadTexture(src, m_device);
+            if (tex) {
+              auto sprite = std::make_unique<UISprite>(*tex);
+
+              Vec2f size = {16.f, 16.f};
+              for (const auto &prop : child.properties) {
+                if (prop.name == "size") {
+                  std::istringstream ss(prop.value);
+                  ss >> size.x >> size.y;
+                }
+              }
+              sprite->setSize(size);
+              btn->setIcon(std::move(sprite), placement);
+            }
+          }
+        }
+      }
+    } else {
+      for (const auto &child : dataNode.children) {
+        if (child.type != "sprite") {
+          auto childNode = buildNode(child);
+          if (childNode) {
+            node->addChild(std::move(childNode));
+          }
+        }
       }
     }
 
@@ -74,7 +121,6 @@ namespace Flint {
     if (!node) {
       return;
     }
-
     for (const auto &prop : dataNode.properties) {
       if (prop.name == "font-size") {
         node->setFontSize(static_cast<uint16_t>(std::stoi(prop.value)));
@@ -92,9 +138,17 @@ namespace Flint {
         node->setColor(UIParser::parseColor(prop.value));
       } else if (prop.name == "hover-color") {
         node->setActiveColor(UIParser::parseColor(prop.value));
+      } else if (prop.name == "visibile") {
+        node->setVisible(std::stoi(prop.value));
       }
     }
-
+    if (auto button = dynamic_cast<UIButton *>(node)) {
+      for (const auto &prop : dataNode.properties) {
+        if (prop.name == "icon-gap") {
+          button->setIconGap(std::stof(prop.value));
+        }
+      }
+    }
     if (auto slider = dynamic_cast<UISlider *>(node)) {
       float min = 0.f, max = 1.f, step = 0.01f, value = 0.f;
       bool  hasValue = false, hasRange = false;
@@ -131,9 +185,7 @@ namespace Flint {
       if (hasValue) {
         slider->setValue(value);
       }
-    }
-
-    else if (auto panel = dynamic_cast<UIPanel *>(node)) {
+    } else if (auto panel = dynamic_cast<UIPanel *>(node)) {
       for (const auto &prop : dataNode.properties) {
         if (prop.name == "layout") {
           panel->setLayout(UIParser::parseLayoutDirection(prop.value));
@@ -144,5 +196,28 @@ namespace Flint {
         }
       }
     }
+  }
+
+  std::shared_ptr<GPUTexture> UIBuilder::loadTexture(const std::string &src,
+                                                     SDL_GPUDevice     *device) {
+    auto it = m_textureCache.find(src);
+    if (it != m_textureCache.end()) {
+      return it->second;
+    }
+
+    auto data = m_assetLoader.getAsset(src);
+    if (data.empty()) {
+      spdlog::warn("[UIBuilder]: texture not found: {}", src);
+      return nullptr;
+    }
+
+    auto tex = std::make_shared<GPUTexture>();
+    if (!tex->loadFromMemory(device, data.data(), data.size())) {
+      spdlog::error("[UIBuilder]: failed to load texture: {}", src);
+      return nullptr;
+    }
+
+    m_textureCache[src] = tex;
+    return tex;
   }
 }

@@ -1,6 +1,7 @@
 #pragma once
 #include "flint/core/asset-loader.h"
 #include "flint/graphics/color.h"
+#include "flint/graphics/gpu/gpu-texture.h"
 #include "tinyxml2.h"
 #include "ui-types.h"
 
@@ -8,6 +9,7 @@
 #include <vector>
 
 namespace Flint {
+
   struct Property {
       std::string name;
       std::string value;
@@ -20,6 +22,7 @@ namespace Flint {
       std::vector<Property> properties;
       std::vector<Node>     children;
       std::string           textContent;
+      bool                  textBeforeChildren = false;
   };
 
   struct Context {
@@ -30,7 +33,6 @@ namespace Flint {
   class UIParser {
     public:
       bool loadFromFile(const std::string &mapData, IAssetLoader *assetsLoader);
-
       const std::vector<Context>  &getContexts() const;
       const std::vector<Node>     &getNodes() const;
       const std::vector<Property> &getProperties() const;
@@ -42,6 +44,8 @@ namespace Flint {
       static UIPadding parsePadding(std::string value);
 
       static Color parseColor(const std::string &value);
+
+      static GPUTexture *parseTexture(std::string value);
 
     private:
       std::vector<Context>  m_contexts;

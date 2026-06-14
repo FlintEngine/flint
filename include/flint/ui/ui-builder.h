@@ -12,13 +12,18 @@
 namespace Flint {
   class UIBuilder {
     public:
-      UIBuilder();
-      std::unique_ptr<UIContext> build(const Context &parsedData);
+      UIBuilder(IAssetLoader &assetLoader, SDL_GPUDevice *device);
+      void build(UIContext &context, const Context &parsedData);
 
     private:
-      UIContext *m_rootContext = nullptr;
+      IAssetLoader &m_assetLoader;
+      UIContext    *m_rootContext = nullptr;
       using FactoryFunc = std::function<std::unique_ptr<UINode>()>;
       std::unordered_map<std::string, FactoryFunc> m_registry;
+
+      std::unordered_map<std::string, std::shared_ptr<GPUTexture>> m_textureCache;
+
+      std::shared_ptr<GPUTexture> loadTexture(const std::string &src, SDL_GPUDevice *device);
 
       void registerComponent(const std::string &type, FactoryFunc func) {
         m_registry[type] = func;
@@ -27,5 +32,7 @@ namespace Flint {
       std::unique_ptr<UINode> buildNode(const Node &dataNode);
 
       void applyAttributes(UINode *node, const Node &dataNode);
+
+      SDL_GPUDevice *m_device = nullptr;
   };
 }

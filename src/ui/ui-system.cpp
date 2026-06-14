@@ -2,6 +2,8 @@
 
 #include "flint/input/event.h"
 #include "flint/ui/rendering/ui-renderer.h"
+#include "flint/ui/ui-builder.h"
+#include "flint/ui/ui-parser.h"
 
 #include <spdlog/spdlog.h>
 
