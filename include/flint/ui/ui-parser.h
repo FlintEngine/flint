@@ -41,7 +41,7 @@ namespace Flint {
 
       static UIPadding parsePadding(std::string value);
 
-      static Color parseColor(std::string value);
+      static Color parseColor(const std::string &value);
 
     private:
       std::vector<Context>  m_contexts;
@@ -52,5 +52,17 @@ namespace Flint {
       void parseProperties(tinyxml2::XMLElement *nodeElement);
 
       std::string resolvePath(const std::string &basePath, const std::string &relativePath);
+
+      static constexpr std::pair<const char *, Color> preDefinedColors[] = {
+        {      "white",       Colors::white},
+        {      "black",       Colors::black},
+        {        "red",         Colors::red},
+        {      "green",       Colors::green},
+        {       "blue",        Colors::blue},
+        {     "yellow",      Colors::yellow},
+        {       "cyan",        Colors::cyan},
+        {    "magenta",     Colors::magenta},
+        {"transparent", Colors::transparent}
+      };
   };
 }

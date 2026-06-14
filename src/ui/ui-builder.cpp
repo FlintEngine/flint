@@ -88,6 +88,10 @@ namespace Flint {
         node->setLayoutGrow(std::stof(prop.value));
       } else if (prop.name == "disabled") {
         node->setEnabled(!std::stoi(prop.value));
+      } else if (prop.name == "color") {
+        node->setColor(UIParser::parseColor(prop.value));
+      } else if (prop.name == "hover-color") {
+        node->setActiveColor(UIParser::parseColor(prop.value));
       }
     }
 

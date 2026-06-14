@@ -115,18 +115,65 @@ namespace Flint {
     }
   }
 
-  Color UIParser::parseColor(std::string value) {
-    std::istringstream ss(value);
-    std::vector<float> parts;
-    float              v;
-    while (ss >> v) {
-      parts.push_back(v);
-    }
-    if (parts.size() != 4) {
-      spdlog::warn("Invalid color value: '{}'", value);
+  Color UIParser::parseColor(const std::string &value) {
+    if (!value.empty() && value[0] == '#') {
+      std::string hex = value.substr(1);
+      uint32_t    v = 0;
+
+      try {
+        v = std::stoul(hex, nullptr, 16);
+      } catch (...) {
+        spdlog::warn("Invalid hex color: '{}'", value);
+        return {};
+      }
+
+      if (hex.size() == 3) {
+        uint8_t r = ((v >> 8) & 0xF) * 17;
+        uint8_t g = ((v >> 4) & 0xF) * 17;
+        uint8_t b = ((v >> 0) & 0xF) * 17;
+        return {r, g, b, 255};
+      }
+      if (hex.size() == 6) {
+        return {static_cast<uint8_t>((v >> 16) & 0xFF), static_cast<uint8_t>((v >> 8) & 0xFF),
+                static_cast<uint8_t>((v >> 0) & 0xFF), 255};
+      }
+      if (hex.size() == 8) {
+        return {static_cast<uint8_t>((v >> 24) & 0xFF), static_cast<uint8_t>((v >> 16) & 0xFF),
+                static_cast<uint8_t>((v >> 8) & 0xFF), static_cast<uint8_t>((v >> 0) & 0xFF)};
+      }
+      spdlog::warn("Invalid hex color length: '{}'", value);
       return {};
     }
-    return Color(parts[0], parts[1], parts[2], parts[3]);
+
+    if (value.rfind("rgba(", 0) == 0) {
+      std::string inner = value.substr(5);
+      if (!inner.empty() && inner.back() == ')') {
+        inner.pop_back();
+      }
+
+      std::replace(inner.begin(), inner.end(), ',', ' ');
+      std::istringstream ss(inner);
+
+      float r, g, b, a;
+      if (!(ss >> r >> g >> b >> a)) {
+        spdlog::warn("Invalid rgba color: '{}'", value);
+        return {};
+      }
+
+      return {static_cast<uint8_t>(std::clamp(r, 0.f, 255.f)),
+              static_cast<uint8_t>(std::clamp(g, 0.f, 255.f)),
+              static_cast<uint8_t>(std::clamp(b, 0.f, 255.f)),
+              static_cast<uint8_t>(std::clamp(a, 0.f, 1.f) * 255.f)};
+    }
+
+    for (const auto &[name, color] : preDefinedColors) {
+      if (name == value) {
+        return color;
+      }
+    }
+
+    spdlog::warn("Unrecognized color format: '{}'", value);
+    return {};
   }
 
   const std::vector<Context> &UIParser::getContexts() const {
