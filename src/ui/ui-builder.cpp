@@ -138,7 +138,7 @@ namespace Flint {
         node->setColor(UIParser::parseColor(prop.value));
       } else if (prop.name == "hover-color") {
         node->setActiveColor(UIParser::parseColor(prop.value));
-      } else if (prop.name == "visibile") {
+      } else if (prop.name == "visible") {
         node->setVisible(std::stoi(prop.value));
       }
     }
