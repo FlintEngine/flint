@@ -122,7 +122,9 @@ namespace Flint {
       return;
     }
     for (const auto &prop : dataNode.properties) {
-      if (prop.name == "font-size") {
+      if (prop.name == "font-family") {
+        node->setFont(prop.value);
+      } else if (prop.name == "font-size") {
         node->setFontSize(static_cast<uint16_t>(std::stoi(prop.value)));
       } else if (prop.name == "font-weight") {
         node->setFontWeight(static_cast<uint16_t>(std::stoi(prop.value)));
