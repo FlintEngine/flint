@@ -46,8 +46,18 @@ namespace Flint {
       /** @brief Updates the relative local rendering position coordinates of this element block. */
       void setPosition(Vec2f position);
 
+      /** @brief Get the node's relative local position.*/
+      Vec2f getPosition() const {
+        return m_localPosition;
+      }
+
       /** @brief Assigns a manual static override layout budget footprint dimensions limit. */
       void setSize(Vec2f size);
+
+      /** @brief Get the node's base size. */
+      Vec2f getSize() const {
+        return m_baseSize;
+      }
 
       /** @brief Sets widget visibility.
        * @note Passing false completely hides the node (and its children), causing it

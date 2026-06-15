@@ -142,6 +142,14 @@ namespace Flint {
         node->setActiveColor(UIParser::parseColor(prop.value));
       } else if (prop.name == "visible") {
         node->setVisible(std::stoi(prop.value));
+      } else if (prop.name == "height") {
+        node->setSize({node->getSize().x, std::stof(prop.value)});
+      } else if (prop.name == "width") {
+        node->setSize({std::stof(prop.value), node->getSize().y});
+      } else if (prop.name == "x") {
+        node->setPosition({std::stof(prop.value), node->getPosition().y});
+      } else if (prop.name == "y") {
+        node->setPosition({node->getPosition().x, std::stof(prop.value)});
       }
     }
     if (auto button = dynamic_cast<UIButton *>(node)) {
