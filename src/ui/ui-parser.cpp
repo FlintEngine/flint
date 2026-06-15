@@ -210,20 +210,8 @@ namespace Flint {
             static_cast<uint8_t>(std::clamp(a, 0.f, 1.f) * 255.f)};
   }
 
-  GPUTexture *UIParser::parseTexture(std::string value) {
-    return nullptr;
-  }
-
   const std::vector<Context> &UIParser::getContexts() const {
     return m_contexts;
-  }
-
-  const std::vector<Node> &UIParser::getNodes() const {
-    return m_nodes;
-  }
-
-  const std::vector<Property> &UIParser::getProperties() const {
-    return m_properties;
   }
 
   Node UIParser::parseNode(tinyxml2::XMLElement *element) {
@@ -268,27 +256,6 @@ namespace Flint {
     }
 
     return node;
-  }
-
-  void UIParser::parseProperties(tinyxml2::XMLElement *nodeElement) {
-    const char *propertyName = nodeElement->Attribute("name");
-    if (!propertyName) {
-      spdlog::error("Unnamed property found.");
-      return;
-    }
-
-    const char *propertyValue = nodeElement->Attribute("value");
-    if (!propertyValue) {
-      spdlog::error("Unnamed property value found.");
-    }
-
-    Property property;
-    property.name = propertyName;
-    property.value = propertyValue;
-
-    m_properties.push_back(property);
-
-    spdlog::info("Property: {} = {}", property.name, property.value);
   }
 
   std::string UIParser::resolvePath(const std::string &basePath, const std::string &relativePath) {

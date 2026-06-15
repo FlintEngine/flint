@@ -33,9 +33,7 @@ namespace Flint {
   class UIParser {
     public:
       bool loadFromFile(const std::string &mapData, IAssetLoader *assetsLoader);
-      const std::vector<Context>  &getContexts() const;
-      const std::vector<Node>     &getNodes() const;
-      const std::vector<Property> &getProperties() const;
+      const std::vector<Context> &getContexts() const;
 
       static UILayoutDirection parseLayoutDirection(std::string alignString);
 
@@ -45,15 +43,10 @@ namespace Flint {
 
       static Color parseColor(const std::string &value);
 
-      static GPUTexture *parseTexture(std::string value);
-
     private:
-      std::vector<Context>  m_contexts;
-      std::vector<Node>     m_nodes;
-      std::vector<Property> m_properties;
+      std::vector<Context> m_contexts;
 
       Node parseNode(tinyxml2::XMLElement *nodeElement);
-      void parseProperties(tinyxml2::XMLElement *nodeElement);
 
       static Color parseRGBColor(const std::string &value);
       static Color parseRGBAColor(const std::string &value);
