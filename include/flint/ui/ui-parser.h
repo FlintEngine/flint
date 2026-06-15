@@ -55,6 +55,9 @@ namespace Flint {
       Node parseNode(tinyxml2::XMLElement *nodeElement);
       void parseProperties(tinyxml2::XMLElement *nodeElement);
 
+      static Color parseRGBColor(const std::string &value);
+      static Color parseRGBAColor(const std::string &value);
+
       std::string resolvePath(const std::string &basePath, const std::string &relativePath);
 
       static constexpr std::pair<const char *, Color> preDefinedColors[] = {
