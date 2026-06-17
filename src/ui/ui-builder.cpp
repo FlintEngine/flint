@@ -14,7 +14,27 @@ namespace Flint {
     registerComponent("button", []() { return std::make_unique<UIButton>(); });
     registerComponent("label", []() { return std::make_unique<UILabel>(); });
     registerComponent("slider", []() { return std::make_unique<UISlider>(); });
-    registerComponent("sprite", []() { return std::make_unique<UISprite>(); });
+
+    registerComponent("sprite", [this](const Node &n) -> std::unique_ptr<UINode> {
+      std::string src;
+      for (const auto &p : n.properties) {
+        if (p.name == "src") {
+          src = p.value;
+          break;
+        }
+      }
+      if (src.empty()) {
+        spdlog::warn("[UIBuilder] <sprite> missing 'src'");
+        return nullptr;
+      }
+
+      auto texture = loadTexture(src, m_device);
+      if (!texture) {
+        return nullptr;
+      }
+      spdlog::info("[UIBuilder] Created sprite with texture: {}", src);
+      return std::make_unique<UISprite>(*texture);
+    });
   }
 
   void UIBuilder::build(UIContext &context, const Context &parsedData) {
