@@ -7,6 +7,7 @@
 #include <flint/ui/ui-builder.h>
 
 namespace Flint {
+
   UIBuilder::UIBuilder(IAssetLoader &assetLoader, SDL_GPUDevice *device)
     : m_assetLoader(assetLoader),
       m_device(device) {
@@ -67,7 +68,10 @@ namespace Flint {
       return nullptr;
     }
 
-    node = it->second();
+    node = it->second(&dataNode);
+    if (!node) {
+      return nullptr;
+    }
 
     if (!dataNode.id.empty()) {
       node->setID(dataNode.id);
@@ -110,14 +114,22 @@ namespace Flint {
             if (tex) {
               auto sprite = std::make_unique<UISprite>(*tex);
 
-              Vec2f size = {16.f, 16.f};
+              Vec2f size = {sprite->getSize().x, sprite->getSize().y};
+              Vec2f pos = {0.f, 0.f};
               for (const auto &prop : child.properties) {
-                if (prop.name == "size") {
-                  std::istringstream ss(prop.value);
-                  ss >> size.x >> size.y;
+                if (prop.name == "height") {
+                  size.y = std::stof(prop.value);
+                } else if (prop.name == "width") {
+                  size.x = std::stof(prop.value);
+                } else if (prop.name == "x") {
+                  pos.x = std::stof(prop.value);
+                } else if (prop.name == "y") {
+                  pos.y = std::stof(prop.value);
                 }
               }
+
               sprite->setSize(size);
+              sprite->setPosition(pos);
               btn->setIcon(std::move(sprite), placement);
             }
           }
@@ -125,11 +137,9 @@ namespace Flint {
       }
     } else {
       for (const auto &child : dataNode.children) {
-        if (child.type != "sprite") {
-          auto childNode = buildNode(child);
-          if (childNode) {
-            node->addChild(std::move(childNode));
-          }
+        auto childNode = buildNode(child);
+        if (childNode) {
+          node->addChild(std::move(childNode));
         }
       }
     }
