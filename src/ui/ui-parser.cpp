@@ -1,6 +1,7 @@
 #include "flint/ui/ui-parser.h"
 
 #include "flint/graphics/color.h"
+#include "flint/utils/utils.h"
 
 #include <spdlog/spdlog.h>
 
@@ -156,7 +157,7 @@ namespace Flint {
     }
 
     for (const auto &[name, color] : preDefinedColors) {
-      if (name == value) {
+      if (equalsIgnoreCase(name, value)) {
         return color;
       }
     }
