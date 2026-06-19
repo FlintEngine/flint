@@ -253,13 +253,13 @@ namespace Flint {
       return nullptr;
     }
 
-    auto tex = std::make_shared<GPUTexture>();
-    if (!tex->loadFromMemory(device, data.data(), data.size())) {
+    auto texture = std::make_shared<GPUTexture>();
+    if (!texture->loadFromMemory(device, data.data(), data.size())) {
       spdlog::error("[UIBuilder]: failed to load texture: {}", src);
       return nullptr;
     }
 
-    m_textureCache[src] = tex;
-    return tex;
+    m_textureCache[src] = texture;
+    return texture;
   }
 }
