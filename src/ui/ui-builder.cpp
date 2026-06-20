@@ -214,6 +214,10 @@ namespace Flint {
           slider->setThumbColor(UIParser::parseColor(prop.value));
         } else if (equalsIgnoreCase(prop.name, "fill-color")) {
           slider->setFillColor(UIParser::parseColor(prop.value));
+        } else if (equalsIgnoreCase(prop.name, "height") || equalsIgnoreCase(prop.name, "width")) {
+          continue;
+        } else if (equalsIgnoreCase(prop.name, "track-height")) {
+          slider->setTrackHeight(std::stof(prop.value));
         } else if (equalsIgnoreCase(prop.name, "thumb-height")) {
           slider->setThumbHeight(std::stof(prop.value));
         } else if (equalsIgnoreCase(prop.name, "thumb-width")) {
