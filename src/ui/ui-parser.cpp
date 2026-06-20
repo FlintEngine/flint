@@ -211,6 +211,21 @@ namespace Flint {
             static_cast<uint8_t>(std::clamp(a, 0.f, 1.f) * 255.f)};
   }
 
+  bool UIParser::parseBool(const std::string &value) {
+    if (equalsIgnoreCase(value, "true")) {
+      return true;
+    }
+    if (equalsIgnoreCase(value, "false")) {
+      return false;
+    }
+    try {
+      return std::stoi(value) != 0;
+    } catch (...) {
+      spdlog::warn("Invalid bool value: '{}'", value);
+      return false;
+    }
+  }
+
   const std::vector<Context> &UIParser::getContexts() const {
     return m_contexts;
   }

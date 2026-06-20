@@ -43,6 +43,8 @@ namespace Flint {
 
       static Color parseColor(const std::string &value);
 
+      static bool parseBool(const std::string &value);
+
     private:
       std::vector<Context> m_contexts;
 

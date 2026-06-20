@@ -167,13 +167,13 @@ namespace Flint {
       } else if (equalsIgnoreCase(prop.name, "layout-grow")) {
         node->setLayoutGrow(std::stof(prop.value));
       } else if (equalsIgnoreCase(prop.name, "disabled")) {
-        node->setEnabled(!std::stoi(prop.value));
+        node->setEnabled(!UIParser::parseBool(prop.value));
       } else if (equalsIgnoreCase(prop.name, "color")) {
         node->setColor(UIParser::parseColor(prop.value));
       } else if (equalsIgnoreCase(prop.name, "hover-color")) {
         node->setActiveColor(UIParser::parseColor(prop.value));
       } else if (equalsIgnoreCase(prop.name, "visible")) {
-        node->setVisible(std::stoi(prop.value));
+        node->setVisible(UIParser::parseBool(prop.value));
       } else if (equalsIgnoreCase(prop.name, "height")) {
         node->setSize({node->getSize().x, std::stof(prop.value)});
       } else if (equalsIgnoreCase(prop.name, "width")) {
