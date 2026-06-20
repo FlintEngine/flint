@@ -3,33 +3,56 @@
 #include "flint/ui/widgets/panel.h"
 #include "flint/ui/widgets/slider.h"
 #include "flint/ui/widgets/sprite.h"
+#include "flint/utils/utils.h"
 
 #include <flint/ui/ui-builder.h>
 
 namespace Flint {
-  UIBuilder::UIBuilder() {
+
+  UIBuilder::UIBuilder(IAssetLoader &assetLoader, SDL_GPUDevice *device)
+    : m_assetLoader(assetLoader),
+      m_device(device) {
     registerComponent("panel", []() { return std::make_unique<UIPanel>(); });
     registerComponent("button", []() { return std::make_unique<UIButton>(); });
     registerComponent("label", []() { return std::make_unique<UILabel>(); });
     registerComponent("slider", []() { return std::make_unique<UISlider>(); });
-    registerComponent("sprite", []() { return std::make_unique<UISprite>(); });
+
+    registerComponent("sprite", [this](const Node &node) -> std::unique_ptr<UINode> {
+      std::string src;
+      for (const auto &prop : node.properties) {
+        if (equalsIgnoreCase(prop.name, "src")) {
+          src = prop.value;
+          break;
+        }
+      }
+      if (src.empty()) {
+        spdlog::warn("[UIBuilder] <sprite> missing 'src'");
+        return nullptr;
+      }
+
+      auto texture = loadTexture(src, m_device);
+      if (!texture) {
+        return nullptr;
+      }
+      spdlog::info("[UIBuilder] Created sprite with texture: {}", src);
+      return std::make_unique<UISprite>(*texture);
+    });
   }
 
-  std::unique_ptr<UIContext> UIBuilder::build(const Context &parsedData) {
-    spdlog::info("Building native UI Context architecture layer: {}", parsedData.name);
-    auto context = std::make_unique<UIContext>(parsedData.name);
-
-    if (auto rootNode = buildNode(parsedData.rootNode)) {
-      context->setRoot(std::move(rootNode));
+  void UIBuilder::build(UIContext &context, const Context &parsedData) {
+    spdlog::debug("Building UI context: {}", parsedData.name);
+    if (auto root = buildNode(parsedData.rootNode)) {
+      context.setRoot(std::move(root));
     }
-    m_rootContext = context.get();
-    return context;
+    for (auto &[key, tex] : m_textureCache) {
+      context.addTexture(tex);
+    }
   }
 
   std::unique_ptr<UINode> UIBuilder::buildNode(const Node &dataNode) {
     std::unique_ptr<UINode> node = nullptr;
 
-    if (dataNode.type == "context") {
+    if (equalsIgnoreCase(dataNode.type, "context")) {
       auto structuralRoot = std::make_unique<UIPanel>();
       structuralRoot->setLayout(UILayoutDirection::Vertical);
       for (const auto &childData : dataNode.children) {
@@ -46,7 +69,10 @@ namespace Flint {
       return nullptr;
     }
 
-    node = it->second();
+    node = it->second(&dataNode);
+    if (!node) {
+      return nullptr;
+    }
 
     if (!dataNode.id.empty()) {
       node->setID(dataNode.id);
@@ -57,13 +83,66 @@ namespace Flint {
 
     applyAttributes(node.get(), dataNode);
 
-    for (const auto &childData : dataNode.children) {
-      if (dataNode.type == "button" && childData.type == "sprite") {
-        continue;
+    if (equalsIgnoreCase(dataNode.type, "button")) {
+      auto *btn = dynamic_cast<UIButton *>(node.get());
+
+      IconPlacement placement = IconPlacement::Left;
+      bool          explicitPlacement = false;
+
+      for (const auto &prop : dataNode.properties) {
+        if (equalsIgnoreCase(prop.name, "icon-placement")) {
+          placement = equalsIgnoreCase(prop.value, "right") ? IconPlacement::Right
+                                                            : IconPlacement::Left;
+          explicitPlacement = true;
+          break;
+        }
       }
 
-      if (auto childnode = buildNode(childData)) {
-        node->addChild(std::move(childnode));
+      if (!explicitPlacement) {
+        placement = dataNode.textBeforeChildren ? IconPlacement::Right : IconPlacement::Left;
+      }
+
+      for (const auto &child : dataNode.children) {
+        if (equalsIgnoreCase(child.type, "sprite")) {
+          std::string src;
+          for (const auto &prop : child.properties) {
+            if (equalsIgnoreCase(prop.name, "src")) {
+              src = prop.value;
+              break;
+            }
+          }
+          if (!src.empty()) {
+            auto tex = loadTexture(src, m_device);
+            if (tex) {
+              auto sprite = std::make_unique<UISprite>(*tex);
+
+              Vec2f size = {sprite->getSize().x, sprite->getSize().y};
+              Vec2f pos = {0.f, 0.f};
+              for (const auto &prop : child.properties) {
+                if (equalsIgnoreCase(prop.name, "height")) {
+                  size.y = std::stof(prop.value);
+                } else if (equalsIgnoreCase(prop.name, "width")) {
+                  size.x = std::stof(prop.value);
+                } else if (equalsIgnoreCase(prop.name, "x")) {
+                  pos.x = std::stof(prop.value);
+                } else if (equalsIgnoreCase(prop.name, "y")) {
+                  pos.y = std::stof(prop.value);
+                }
+              }
+
+              sprite->setSize(size);
+              sprite->setPosition(pos);
+              btn->setIcon(std::move(sprite), placement);
+            }
+          }
+        }
+      }
+    } else {
+      for (const auto &child : dataNode.children) {
+        auto childNode = buildNode(child);
+        if (childNode) {
+          node->addChild(std::move(childNode));
+        }
       }
     }
 
@@ -74,49 +153,74 @@ namespace Flint {
     if (!node) {
       return;
     }
-
     for (const auto &prop : dataNode.properties) {
-      if (prop.name == "font-size") {
+      if (equalsIgnoreCase(prop.name, "font-family")) {
+        node->setFont(prop.value);
+      } else if (equalsIgnoreCase(prop.name, "font-size")) {
         node->setFontSize(static_cast<uint16_t>(std::stoi(prop.value)));
-      } else if (prop.name == "font-weight") {
+      } else if (equalsIgnoreCase(prop.name, "font-weight")) {
         node->setFontWeight(static_cast<uint16_t>(std::stoi(prop.value)));
-      } else if (prop.name == "horizontal-align") {
+      } else if (equalsIgnoreCase(prop.name, "horizontal-align")) {
         node->setHorizontalAlign(UIParser::parseAlign(prop.value));
-      } else if (prop.name == "vertical-align") {
+      } else if (equalsIgnoreCase(prop.name, "vertical-align")) {
         node->setVerticalAlign(UIParser::parseAlign(prop.value));
-      } else if (prop.name == "layout-grow") {
+      } else if (equalsIgnoreCase(prop.name, "layout-grow")) {
         node->setLayoutGrow(std::stof(prop.value));
-      } else if (prop.name == "disabled") {
-        node->setEnabled(!std::stoi(prop.value));
+      } else if (equalsIgnoreCase(prop.name, "disabled")) {
+        node->setEnabled(!UIParser::parseBool(prop.value));
+      } else if (equalsIgnoreCase(prop.name, "color")) {
+        node->setColor(UIParser::parseColor(prop.value));
+      } else if (equalsIgnoreCase(prop.name, "hover-color")) {
+        node->setActiveColor(UIParser::parseColor(prop.value));
+      } else if (equalsIgnoreCase(prop.name, "visible")) {
+        node->setVisible(UIParser::parseBool(prop.value));
+      } else if (equalsIgnoreCase(prop.name, "height")) {
+        node->setSize({node->getSize().x, std::stof(prop.value)});
+      } else if (equalsIgnoreCase(prop.name, "width")) {
+        node->setSize({std::stof(prop.value), node->getSize().y});
+      } else if (equalsIgnoreCase(prop.name, "x")) {
+        node->setPosition({std::stof(prop.value), node->getPosition().y});
+      } else if (equalsIgnoreCase(prop.name, "y")) {
+        node->setPosition({node->getPosition().x, std::stof(prop.value)});
       }
     }
-
+    if (auto button = dynamic_cast<UIButton *>(node)) {
+      for (const auto &prop : dataNode.properties) {
+        if (equalsIgnoreCase(prop.name, "gap")) {
+          button->setIconGap(std::stof(prop.value));
+        }
+      }
+    }
     if (auto slider = dynamic_cast<UISlider *>(node)) {
       float min = 0.f, max = 1.f, step = 0.01f, value = 0.f;
       bool  hasValue = false, hasRange = false;
 
       for (const auto &prop : dataNode.properties) {
-        if (prop.name == "min") {
+        if (equalsIgnoreCase(prop.name, "min")) {
           min = std::stof(prop.value);
           hasRange = true;
-        } else if (prop.name == "max") {
+        } else if (equalsIgnoreCase(prop.name, "max")) {
           max = std::stof(prop.value);
           hasRange = true;
-        } else if (prop.name == "step") {
+        } else if (equalsIgnoreCase(prop.name, "step")) {
           step = std::stof(prop.value);
           hasRange = true;
-        } else if (prop.name == "value") {
+        } else if (equalsIgnoreCase(prop.name, "value")) {
           value = std::stof(prop.value);
           hasValue = true;
-        } else if (prop.name == "trackbar-color") {
+        } else if (equalsIgnoreCase(prop.name, "trackbar-color")) {
           slider->setTrackColor(UIParser::parseColor(prop.value));
-        } else if (prop.name == "thumb-color") {
+        } else if (equalsIgnoreCase(prop.name, "thumb-color")) {
           slider->setThumbColor(UIParser::parseColor(prop.value));
-        } else if (prop.name == "fill-color") {
+        } else if (equalsIgnoreCase(prop.name, "fill-color")) {
           slider->setFillColor(UIParser::parseColor(prop.value));
-        } else if (prop.name == "thumb-height") {
+        } else if (equalsIgnoreCase(prop.name, "height") || equalsIgnoreCase(prop.name, "width")) {
+          continue;
+        } else if (equalsIgnoreCase(prop.name, "track-height")) {
+          slider->setTrackHeight(std::stof(prop.value));
+        } else if (equalsIgnoreCase(prop.name, "thumb-height")) {
           slider->setThumbHeight(std::stof(prop.value));
-        } else if (prop.name == "thumb-width") {
+        } else if (equalsIgnoreCase(prop.name, "thumb-width")) {
           slider->setThumbWidth(std::stof(prop.value));
         }
       }
@@ -127,18 +231,39 @@ namespace Flint {
       if (hasValue) {
         slider->setValue(value);
       }
-    }
-
-    else if (auto panel = dynamic_cast<UIPanel *>(node)) {
+    } else if (auto panel = dynamic_cast<UIPanel *>(node)) {
       for (const auto &prop : dataNode.properties) {
-        if (prop.name == "layout") {
+        if (equalsIgnoreCase(prop.name, "layout")) {
           panel->setLayout(UIParser::parseLayoutDirection(prop.value));
-        } else if (prop.name == "spacing") {
+        } else if (equalsIgnoreCase(prop.name, "gap")) {
           panel->setSpacing(std::stof(prop.value));
-        } else if (prop.name == "padding") {
+        } else if (equalsIgnoreCase(prop.name, "padding")) {
           panel->setPadding(UIParser::parsePadding(prop.value));
         }
       }
     }
+  }
+
+  std::shared_ptr<GPUTexture> UIBuilder::loadTexture(const std::string &src,
+                                                     SDL_GPUDevice     *device) {
+    auto it = m_textureCache.find(src);
+    if (it != m_textureCache.end()) {
+      return it->second;
+    }
+
+    auto data = m_assetLoader.getAsset(src);
+    if (data.empty()) {
+      spdlog::warn("[UIBuilder]: texture not found: {}", src);
+      return nullptr;
+    }
+
+    auto texture = std::make_shared<GPUTexture>();
+    if (!texture->loadFromMemory(device, data.data(), data.size())) {
+      spdlog::error("[UIBuilder]: failed to load texture: {}", src);
+      return nullptr;
+    }
+
+    m_textureCache[src] = texture;
+    return texture;
   }
 }

@@ -61,10 +61,11 @@ namespace Flint {
       /**
        * @brief Upload an image from memory to the GPU.
        *
-       * Decodes the image data with SDL_image, allocates a 2-D
-       * R8G8B8A8_UNORM texture on the device, uploads pixels via a
-       * transfer buffer, and creates a nearest-neighbor clamp-to-edge
-       * sampler.
+       * Decodes the image with SDL_image and converts it to RGBA32 if it isn't
+       * already, so any source format (RGB, palettized, greyscale, etc.) uploads
+       * correctly. Allocates a 2-D R8G8B8A8_UNORM texture, copies the pixels row
+       * by row into a transfer buffer (handling source row padding), uploads, and
+       * creates a nearest-neighbor clamp-to-edge sampler.
        *
        * @param device SDL GPU device to use for resource creation.
        * @param data   Pointer to raw image file bytes (e.g. PNG, BMP, etc.).
@@ -80,14 +81,27 @@ namespace Flint {
           return false;
         }
 
-        SDL_Surface *surface = IMG_Load_IO(rw, true);
-        if (!surface) {
+        SDL_Surface *loaded = IMG_Load_IO(rw, true);
+        if (!loaded) {
           spdlog::error("Failed to load image: {}", SDL_GetError());
           return false;
         }
 
+        SDL_Surface *surface = loaded;
+        if (loaded->format != SDL_PIXELFORMAT_RGBA32) {
+          surface = SDL_ConvertSurface(loaded, SDL_PIXELFORMAT_RGBA32);
+          SDL_DestroySurface(loaded);
+          if (!surface) {
+            spdlog::error("Failed to convert surface to RGBA32: {}", SDL_GetError());
+            return false;
+          }
+        }
+
         m_width = surface->w;
         m_height = surface->h;
+
+        const Uint32 bytesPerRow = static_cast<Uint32>(m_width) * 4;
+        const Uint32 dataSize = bytesPerRow * static_cast<Uint32>(m_height);
 
         SDL_GPUTextureCreateInfo textureInfo = {};
         textureInfo.type = SDL_GPU_TEXTURETYPE_2D;
@@ -110,6 +124,7 @@ namespace Flint {
         if (!uploadCmd) {
           spdlog::error("Failed to acquire command buffer for upload");
           SDL_DestroySurface(surface);
+          SDL_ReleaseGPUTexture(m_device, m_texture);
           return false;
         }
 
@@ -117,7 +132,7 @@ namespace Flint {
 
         SDL_GPUTransferBufferCreateInfo transferBufferInfo = {};
         transferBufferInfo.usage = SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD;
-        transferBufferInfo.size = surface->pitch * surface->h;
+        transferBufferInfo.size = dataSize;
 
         SDL_GPUTransferBuffer *transferBuffer = SDL_CreateGPUTransferBuffer(m_device,
                                                                             &transferBufferInfo);
@@ -130,10 +145,21 @@ namespace Flint {
         }
 
         void *mapped = SDL_MapGPUTransferBuffer(m_device, transferBuffer, false);
-        if (mapped) {
-          memcpy(mapped, surface->pixels, surface->pitch * surface->h);
-          SDL_UnmapGPUTransferBuffer(m_device, transferBuffer);
+        if (!mapped) {
+          spdlog::error("Failed to map transfer buffer: {}", SDL_GetError());
+          SDL_EndGPUCopyPass(copyPass);
+          SDL_SubmitGPUCommandBuffer(uploadCmd);
+          SDL_ReleaseGPUTransferBuffer(m_device, transferBuffer);
+          SDL_ReleaseGPUTexture(m_device, m_texture);
+          SDL_DestroySurface(surface);
+          return false;
         }
+        auto *dstBytes = static_cast<Uint8 *>(mapped);
+        auto *srcBytes = static_cast<const Uint8 *>(surface->pixels);
+        for (int y = 0; y < m_height; ++y) {
+          memcpy(dstBytes + y * bytesPerRow, srcBytes + y * surface->pitch, bytesPerRow);
+        }
+        SDL_UnmapGPUTransferBuffer(m_device, transferBuffer);
 
         SDL_GPUTextureTransferInfo uploadInfo = {};
         uploadInfo.transfer_buffer = transferBuffer;
@@ -166,6 +192,7 @@ namespace Flint {
         m_sampler = SDL_CreateGPUSampler(m_device, &samplerInfo);
         if (!m_sampler) {
           spdlog::error("Failed to create GPU sampler: {}", SDL_GetError());
+          SDL_ReleaseGPUTexture(m_device, m_texture);
           return false;
         }
 

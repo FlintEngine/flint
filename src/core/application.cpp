@@ -212,36 +212,25 @@ namespace Flint {
     onShutdown();
   }
 
-  bool Application::loadUIContent(const std::string &filePath) {
+  std::string Application::loadUIContent(const std::string &filePath) {
     UIParser parser;
     if (!parser.loadFromFile(filePath, &m_assetLoader)) {
       spdlog::error("Failed to load and parse UI file: {}", filePath);
-      return false;
+      return "";
     }
     const auto &parsedContexts = parser.getContexts();
     if (parsedContexts.empty()) {
-      spdlog::error("UI file loaded successfully, but contained zero <context> layouts: {}",
-                    filePath);
-      return false;
+      spdlog::error("UI file loaded, but contained zero <context> layouts: {}", filePath);
+      return "";
     }
 
-    const Context &targetLayoutData = parsedContexts[0];
+    const Context &layoutData = parsedContexts[0];
 
-    UIBuilder                  builder;
-    std::unique_ptr<UIContext> builtContext = builder.build(targetLayoutData);
+    UIContext *ctx = m_uiSystem.createContext(layoutData.name);
+    UIBuilder  builder(m_assetLoader, m_gpuRenderer->getGPUDevice());
+    builder.build(*ctx, layoutData);
 
-    if (builtContext && builtContext->getRoot()) {
-      std::string contextName = builtContext->getName();
-      UIContext  *runtimeContext = m_uiSystem.createContext(contextName);
-      runtimeContext->setRoot(builtContext->releaseRoot());
-
-      m_uiSystem.setActiveContext(contextName);
-      return true;
-    } else {
-      spdlog::error("UIBuilder failed to compile layout context for screen: '{}'",
-                    targetLayoutData.name);
-      return false;
-    }
+    return layoutData.name;
   }
 
   void Application::close() {

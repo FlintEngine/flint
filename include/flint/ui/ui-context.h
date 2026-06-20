@@ -127,6 +127,10 @@ namespace Flint {
         return m_displayScale;
       }
 
+      void addTexture(std::shared_ptr<GPUTexture> tex) {
+        m_textures.push_back(std::move(tex));
+      }
+
       std::unique_ptr<UINode> releaseRoot() {
         return std::move(m_root);
       }
@@ -148,12 +152,14 @@ namespace Flint {
        */
       UINode *findHitNode(UINode *node, Vec2f point);
 
-      std::string             m_name;
-      std::unique_ptr<UINode> m_root;
-      UINode                 *m_hoveredNode = nullptr;
-      UINode                 *m_focusedNode = nullptr;
-      float                   m_displayScale = 1.f;
-      UIInputMode             m_inputMode = UIInputMode::Mouse;
+      std::string                              m_name;
+      std::unique_ptr<UINode>                  m_root;
+      std::vector<std::shared_ptr<GPUTexture>> m_textures;
+
+      UINode     *m_hoveredNode = nullptr;
+      UINode     *m_focusedNode = nullptr;
+      float       m_displayScale = 1.f;
+      UIInputMode m_inputMode = UIInputMode::Mouse;
   };
 
 }

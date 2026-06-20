@@ -1,6 +1,7 @@
 #include "flint/ui/ui-parser.h"
 
 #include "flint/graphics/color.h"
+#include "flint/utils/utils.h"
 
 #include <spdlog/spdlog.h>
 
@@ -115,30 +116,118 @@ namespace Flint {
     }
   }
 
-  Color UIParser::parseColor(std::string value) {
-    std::istringstream ss(value);
-    std::vector<float> parts;
-    float              v;
-    while (ss >> v) {
-      parts.push_back(v);
-    }
-    if (parts.size() != 4) {
-      spdlog::warn("Invalid color value: '{}'", value);
+  Color UIParser::parseColor(const std::string &value) {
+    if (!value.empty() && value[0] == '#') {
+      std::string hex = value.substr(1);
+      uint32_t    colorVal;
+
+      try {
+        colorVal = std::stoul(hex, nullptr, 16);
+      } catch (...) {
+        spdlog::warn("Invalid hex color: '{}'", value);
+        return {};
+      }
+
+      if (hex.size() == 3) {
+        uint8_t r = ((colorVal >> 8) & 0xF) * 17;
+        uint8_t g = ((colorVal >> 4) & 0xF) * 17;
+        uint8_t b = ((colorVal >> 0) & 0xF) * 17;
+        return {r, g, b, 255};
+      }
+      if (hex.size() == 6) {
+        return {static_cast<uint8_t>((colorVal >> 16) & 0xFF),
+                static_cast<uint8_t>((colorVal >> 8) & 0xFF),
+                static_cast<uint8_t>((colorVal >> 0) & 0xFF), 255};
+      }
+      if (hex.size() == 8) {
+        return {static_cast<uint8_t>((colorVal >> 24) & 0xFF),
+                static_cast<uint8_t>((colorVal >> 16) & 0xFF),
+                static_cast<uint8_t>((colorVal >> 8) & 0xFF),
+                static_cast<uint8_t>((colorVal >> 0) & 0xFF)};
+      }
+      spdlog::warn("Invalid hex color length: '{}'", value);
       return {};
     }
-    return Color(parts[0], parts[1], parts[2], parts[3]);
+
+    if (value.rfind("rgb(", 0) == 0) {
+      return parseRGBColor(value);
+    }
+    if (value.rfind("rgba(", 0) == 0) {
+      return parseRGBAColor(value);
+    }
+
+    for (const auto &[name, color] : preDefinedColors) {
+      if (equalsIgnoreCase(name, value)) {
+        return color;
+      }
+    }
+
+    spdlog::warn("Unrecognized color format: '{}'", value);
+    return {};
+  }
+
+  Color UIParser::parseRGBColor(const std::string &value) {
+    std::string inner = value.substr(4);
+    if (inner.empty() || inner.back() != ')') {
+      spdlog::warn("Malformed rgb color (missing ')'): '{}'", value);
+      return {};
+    }
+    inner.pop_back();
+
+    std::replace(inner.begin(), inner.end(), ',', ' ');
+    std::istringstream ss(inner);
+
+    float r, g, b;
+    if (!(ss >> r >> g >> b)) {
+      spdlog::warn("Invalid rgb color: '{}'", value);
+      return {};
+    }
+
+    return {static_cast<uint8_t>(std::clamp(r, 0.f, 255.f)),
+            static_cast<uint8_t>(std::clamp(g, 0.f, 255.f)),
+            static_cast<uint8_t>(std::clamp(b, 0.f, 255.f)), 255};
+  }
+
+  Color UIParser::parseRGBAColor(const std::string &value) {
+    std::string inner = value.substr(5);
+    if (inner.empty() || inner.back() != ')') {
+      spdlog::warn("Malformed rgb color (missing ')'): '{}'", value);
+      return {};
+    }
+    inner.pop_back();
+
+    std::replace(inner.begin(), inner.end(), ',', ' ');
+    std::istringstream ss(inner);
+
+    float r, g, b, a;
+    if (!(ss >> r >> g >> b >> a)) {
+      spdlog::warn("Invalid rgba color: '{}'", value);
+      return {};
+    }
+
+    return {static_cast<uint8_t>(std::clamp(r, 0.f, 255.f)),
+            static_cast<uint8_t>(std::clamp(g, 0.f, 255.f)),
+            static_cast<uint8_t>(std::clamp(b, 0.f, 255.f)),
+            static_cast<uint8_t>(std::clamp(a, 0.f, 1.f) * 255.f)};
+  }
+
+  bool UIParser::parseBool(const std::string &value) {
+    if (equalsIgnoreCase(value, "true")) {
+      return true;
+    }
+    if (equalsIgnoreCase(value, "false")) {
+      return false;
+    }
+    try {
+      return std::stoi(value) != 0;
+    } catch (...) {
+      spdlog::warn("Invalid bool value: '{}'", value);
+      return false;
+    }
   }
 
   const std::vector<Context> &UIParser::getContexts() const {
     return m_contexts;
-  }
-
-  const std::vector<Node> &UIParser::getNodes() const {
-    return m_nodes;
-  }
-
-  const std::vector<Property> &UIParser::getProperties() const {
-    return m_properties;
   }
 
   Node UIParser::parseNode(tinyxml2::XMLElement *element) {
@@ -153,50 +242,36 @@ namespace Flint {
       node.properties.push_back({attr->Name(), attr->Value()});
     }
 
-    std::string accumulatedText = "";
-    for (auto *childNode = element->FirstChild(); childNode != nullptr;
-         childNode = childNode->NextSibling()) {
-      if (auto *textNode = childNode->ToText()) {
-        if (const char *value = textNode->Value()) {
-          accumulatedText += value;
+    std::string accumulatedText;
+    auto        trim = [](std::string s) {
+      const char *ws = " \t\n\r";
+      s.erase(0, s.find_first_not_of(ws));
+      s.erase(s.find_last_not_of(ws) + 1);
+      return s;
+    };
+    bool foundChildElement = false;
+    for (auto *childNode = element->FirstChild(); childNode; childNode = childNode->NextSibling()) {
+      if (auto *text = childNode->ToText()) {
+        std::string val = text->Value();
+        if (!val.empty() && val.find_first_not_of(" \t\n\r") != std::string::npos) {
+          accumulatedText += val;
+
+          if (!foundChildElement) {
+            node.textBeforeChildren = true;
+          }
         }
+      } else if (childNode->ToElement()) {
+        foundChildElement = true;
       }
     }
 
-    node.textContent = accumulatedText;
-
-    spdlog::info("[UIParser] node text: {}", accumulatedText);
+    node.textContent = trim(accumulatedText);
 
     for (auto *child = element->FirstChildElement(); child; child = child->NextSiblingElement()) {
       node.children.push_back(parseNode(child));
-
-      if (std::string(child->Name()) == "property") {
-        parseProperties(child);
-      }
     }
 
     return node;
-  }
-
-  void UIParser::parseProperties(tinyxml2::XMLElement *nodeElement) {
-    const char *propertyName = nodeElement->Attribute("name");
-    if (!propertyName) {
-      spdlog::error("Unnamed property found.");
-      return;
-    }
-
-    const char *propertyValue = nodeElement->Attribute("value");
-    if (!propertyValue) {
-      spdlog::error("Unnamed property value found.");
-    }
-
-    Property property;
-    property.name = propertyName;
-    property.value = propertyValue;
-
-    m_properties.push_back(property);
-
-    spdlog::info("Property: {} = {}", property.name, property.value);
   }
 
   std::string UIParser::resolvePath(const std::string &basePath, const std::string &relativePath) {
