@@ -122,7 +122,7 @@ namespace Flint {
     }
     float textX = m_layoutRect.position.x;
     if (m_icon && m_iconPlacement == IconPlacement::Left) {
-      textX += m_icon->getDesiredSize().x + m_iconGap;
+      textX += m_icon->getDesiredSize().x + m_iconGap * m_displayScale;
     }
     if (!m_text.empty()) {
       Vec2f textSize = renderer.measureText(m_text, m_fontSize * m_displayScale, m_fontName,

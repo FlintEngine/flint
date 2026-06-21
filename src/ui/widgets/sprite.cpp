@@ -15,6 +15,7 @@ namespace Flint {
       m_baseSize.x > 0.f ? m_baseSize.x : rect.size.x,
       m_baseSize.y > 0.f ? m_baseSize.y : rect.size.y,
     };
+    size *= m_displayScale;
     m_layoutRect = {
       {rect.position.x + m_localPosition.x, rect.position.y + m_localPosition.y},
       size,

@@ -164,26 +164,30 @@ namespace Flint {
 
     const auto &bounds = getLayoutRect();
 
+    const float scaledTrackHeight = m_sliderStyle.trackHeight * m_displayScale;
+    const float scaledThumbWidth = m_sliderStyle.thumbWidth * m_displayScale;
+    const float scaledThumbHeight = m_sliderStyle.thumbHeight * m_displayScale;
+
     const float centerY = bounds.position.y + bounds.size.y * 0.5f;
-    const float trackY = centerY - m_sliderStyle.trackHeight * 0.5f;
+    const float trackY = centerY - scaledTrackHeight * 0.5f;
 
     Rect<float> track{
-      {bounds.position.x,                    trackY},
-      {    bounds.size.x, m_sliderStyle.trackHeight},
+      {bounds.position.x,            trackY},
+      {    bounds.size.x, scaledTrackHeight},
     };
 
     const float t = getNormalizedValue();
 
     Rect<float> fill{
-      {bounds.position.x,                    trackY},
-      {bounds.size.x * t, m_sliderStyle.trackHeight},
+      {bounds.position.x,            trackY},
+      {bounds.size.x * t, scaledTrackHeight},
     };
 
-    const float thumbX = bounds.position.x + bounds.size.x * t - m_sliderStyle.thumbWidth * 0.5f;
+    const float thumbX = bounds.position.x + bounds.size.x * t - scaledThumbWidth * 0.5f;
 
     Rect<float> thumb{
-      {                  thumbX, centerY - m_sliderStyle.thumbHeight * 0.5f},
-      {m_sliderStyle.thumbWidth,                  m_sliderStyle.thumbHeight},
+      {          thumbX, centerY - scaledThumbHeight * 0.5f},
+      {scaledThumbWidth,                  scaledThumbHeight},
     };
 
     renderer.drawRect(track, m_sliderStyle.trackColor);
