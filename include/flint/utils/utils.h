@@ -19,4 +19,20 @@ namespace Flint {
       source.begin(), source.end(), target.begin(),
       [](unsigned char lhs, unsigned char rhs) { return std::tolower(lhs) == std::tolower(rhs); });
   }
+
+  /**
+   * @brief Removes leading and trailing whitespace from a string
+   * @param value String reference being trimmed
+   **/
+  inline void trim(std::string &value) {
+    const auto start = value.find_first_not_of(" \t\r\n\f\v");
+    if (start == std::string::npos) {
+      value.clear();
+      return;
+    }
+    const auto end = value.find_last_not_of(" \t\r\n\f\v");
+
+    value.erase(end + 1);
+    value.erase(0, start);
+  }
 }

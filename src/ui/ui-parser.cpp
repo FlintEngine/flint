@@ -117,14 +117,16 @@ namespace Flint {
   }
 
   Color UIParser::parseColor(const std::string &value) {
-    if (!value.empty() && value[0] == '#') {
-      std::string hex = value.substr(1);
+    std::string trimmed = value;
+    trim(trimmed);
+    if (!trimmed.empty() && trimmed[0] == '#') {
+      std::string hex = trimmed.substr(1);
       uint32_t    colorVal;
 
       try {
         colorVal = std::stoul(hex, nullptr, 16);
       } catch (...) {
-        spdlog::warn("Invalid hex color: '{}'", value);
+        spdlog::warn("Invalid hex color: '{}'", trimmed);
         return {};
       }
 
@@ -145,24 +147,24 @@ namespace Flint {
                 static_cast<uint8_t>((colorVal >> 8) & 0xFF),
                 static_cast<uint8_t>((colorVal >> 0) & 0xFF)};
       }
-      spdlog::warn("Invalid hex color length: '{}'", value);
+      spdlog::warn("Invalid hex color length: '{}'", trimmed);
       return {};
     }
 
-    if (value.rfind("rgb(", 0) == 0) {
-      return parseRGBColor(value);
+    if (trimmed.rfind("rgb(", 0) == 0) {
+      return parseRGBColor(trimmed);
     }
-    if (value.rfind("rgba(", 0) == 0) {
-      return parseRGBAColor(value);
+    if (trimmed.rfind("rgba(", 0) == 0) {
+      return parseRGBAColor(trimmed);
     }
 
     for (const auto &[name, color] : preDefinedColors) {
-      if (equalsIgnoreCase(name, value)) {
+      if (equalsIgnoreCase(name, trimmed)) {
         return color;
       }
     }
 
-    spdlog::warn("Unrecognized color format: '{}'", value);
+    spdlog::warn("Unrecognized color format: '{}'", trimmed);
     return {};
   }
 
