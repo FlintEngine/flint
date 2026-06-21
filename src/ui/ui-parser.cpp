@@ -118,7 +118,7 @@ namespace Flint {
 
   Color UIParser::parseColor(const std::string &value) {
     std::string trimmed = value;
-    trim(trimmed);
+    Utilities::trim(trimmed);
     if (!trimmed.empty() && trimmed[0] == '#') {
       std::string hex = trimmed.substr(1);
       uint32_t    colorVal;
@@ -159,7 +159,7 @@ namespace Flint {
     }
 
     for (const auto &[name, color] : preDefinedColors) {
-      if (equalsIgnoreCase(name, trimmed)) {
+      if (Utilities::equalsIgnoreCase(name, trimmed)) {
         return color;
       }
     }
@@ -214,10 +214,10 @@ namespace Flint {
   }
 
   bool UIParser::parseBool(const std::string &value) {
-    if (equalsIgnoreCase(value, "true")) {
+    if (Utilities::equalsIgnoreCase(value, "true")) {
       return true;
     }
-    if (equalsIgnoreCase(value, "false")) {
+    if (Utilities::equalsIgnoreCase(value, "false")) {
       return false;
     }
     try {

@@ -20,7 +20,7 @@ namespace Flint {
     registerComponent("sprite", [this](const Node &node) -> std::unique_ptr<UINode> {
       std::string src;
       for (const auto &prop : node.properties) {
-        if (equalsIgnoreCase(prop.name, "src")) {
+        if (Utilities::equalsIgnoreCase(prop.name, "src")) {
           src = prop.value;
           break;
         }
@@ -52,7 +52,7 @@ namespace Flint {
   std::unique_ptr<UINode> UIBuilder::buildNode(const Node &dataNode) {
     std::unique_ptr<UINode> node = nullptr;
 
-    if (equalsIgnoreCase(dataNode.type, "context")) {
+    if (Utilities::equalsIgnoreCase(dataNode.type, "context")) {
       auto structuralRoot = std::make_unique<UIPanel>();
       structuralRoot->setLayout(UILayoutDirection::Vertical);
       for (const auto &childData : dataNode.children) {
@@ -83,16 +83,16 @@ namespace Flint {
 
     applyAttributes(node.get(), dataNode);
 
-    if (equalsIgnoreCase(dataNode.type, "button")) {
+    if (Utilities::equalsIgnoreCase(dataNode.type, "button")) {
       auto *btn = dynamic_cast<UIButton *>(node.get());
 
       IconPlacement placement = IconPlacement::Left;
       bool          explicitPlacement = false;
 
       for (const auto &prop : dataNode.properties) {
-        if (equalsIgnoreCase(prop.name, "icon-placement")) {
-          placement = equalsIgnoreCase(prop.value, "right") ? IconPlacement::Right
-                                                            : IconPlacement::Left;
+        if (Utilities::equalsIgnoreCase(prop.name, "icon-placement")) {
+          placement = Utilities::equalsIgnoreCase(prop.value, "right") ? IconPlacement::Right
+                                                                       : IconPlacement::Left;
           explicitPlacement = true;
           break;
         }
@@ -103,10 +103,10 @@ namespace Flint {
       }
 
       for (const auto &child : dataNode.children) {
-        if (equalsIgnoreCase(child.type, "sprite")) {
+        if (Utilities::equalsIgnoreCase(child.type, "sprite")) {
           std::string src;
           for (const auto &prop : child.properties) {
-            if (equalsIgnoreCase(prop.name, "src")) {
+            if (Utilities::equalsIgnoreCase(prop.name, "src")) {
               src = prop.value;
               break;
             }
@@ -119,13 +119,13 @@ namespace Flint {
               Vec2f size = {sprite->getSize().x, sprite->getSize().y};
               Vec2f pos = {0.f, 0.f};
               for (const auto &prop : child.properties) {
-                if (equalsIgnoreCase(prop.name, "height")) {
+                if (Utilities::equalsIgnoreCase(prop.name, "height")) {
                   size.y = std::stof(prop.value);
-                } else if (equalsIgnoreCase(prop.name, "width")) {
+                } else if (Utilities::equalsIgnoreCase(prop.name, "width")) {
                   size.x = std::stof(prop.value);
-                } else if (equalsIgnoreCase(prop.name, "x")) {
+                } else if (Utilities::equalsIgnoreCase(prop.name, "x")) {
                   pos.x = std::stof(prop.value);
-                } else if (equalsIgnoreCase(prop.name, "y")) {
+                } else if (Utilities::equalsIgnoreCase(prop.name, "y")) {
                   pos.y = std::stof(prop.value);
                 }
               }
@@ -154,39 +154,39 @@ namespace Flint {
       return;
     }
     for (const auto &prop : dataNode.properties) {
-      if (equalsIgnoreCase(prop.name, "font-family")) {
+      if (Utilities::equalsIgnoreCase(prop.name, "font-family")) {
         node->setFont(prop.value);
-      } else if (equalsIgnoreCase(prop.name, "font-size")) {
+      } else if (Utilities::equalsIgnoreCase(prop.name, "font-size")) {
         node->setFontSize(static_cast<uint16_t>(std::stoi(prop.value)));
-      } else if (equalsIgnoreCase(prop.name, "font-weight")) {
+      } else if (Utilities::equalsIgnoreCase(prop.name, "font-weight")) {
         node->setFontWeight(static_cast<uint16_t>(std::stoi(prop.value)));
-      } else if (equalsIgnoreCase(prop.name, "horizontal-align")) {
+      } else if (Utilities::equalsIgnoreCase(prop.name, "horizontal-align")) {
         node->setHorizontalAlign(UIParser::parseAlign(prop.value));
-      } else if (equalsIgnoreCase(prop.name, "vertical-align")) {
+      } else if (Utilities::equalsIgnoreCase(prop.name, "vertical-align")) {
         node->setVerticalAlign(UIParser::parseAlign(prop.value));
-      } else if (equalsIgnoreCase(prop.name, "layout-grow")) {
+      } else if (Utilities::equalsIgnoreCase(prop.name, "layout-grow")) {
         node->setLayoutGrow(std::stof(prop.value));
-      } else if (equalsIgnoreCase(prop.name, "disabled")) {
+      } else if (Utilities::equalsIgnoreCase(prop.name, "disabled")) {
         node->setEnabled(!UIParser::parseBool(prop.value));
-      } else if (equalsIgnoreCase(prop.name, "color")) {
+      } else if (Utilities::equalsIgnoreCase(prop.name, "color")) {
         node->setColor(UIParser::parseColor(prop.value));
-      } else if (equalsIgnoreCase(prop.name, "hover-color")) {
+      } else if (Utilities::equalsIgnoreCase(prop.name, "hover-color")) {
         node->setActiveColor(UIParser::parseColor(prop.value));
-      } else if (equalsIgnoreCase(prop.name, "visible")) {
+      } else if (Utilities::equalsIgnoreCase(prop.name, "visible")) {
         node->setVisible(UIParser::parseBool(prop.value));
-      } else if (equalsIgnoreCase(prop.name, "height")) {
+      } else if (Utilities::equalsIgnoreCase(prop.name, "height")) {
         node->setSize({node->getSize().x, std::stof(prop.value)});
-      } else if (equalsIgnoreCase(prop.name, "width")) {
+      } else if (Utilities::equalsIgnoreCase(prop.name, "width")) {
         node->setSize({std::stof(prop.value), node->getSize().y});
-      } else if (equalsIgnoreCase(prop.name, "x")) {
+      } else if (Utilities::equalsIgnoreCase(prop.name, "x")) {
         node->setPosition({std::stof(prop.value), node->getPosition().y});
-      } else if (equalsIgnoreCase(prop.name, "y")) {
+      } else if (Utilities::equalsIgnoreCase(prop.name, "y")) {
         node->setPosition({node->getPosition().x, std::stof(prop.value)});
       }
     }
     if (auto button = dynamic_cast<UIButton *>(node)) {
       for (const auto &prop : dataNode.properties) {
-        if (equalsIgnoreCase(prop.name, "gap")) {
+        if (Utilities::equalsIgnoreCase(prop.name, "gap")) {
           button->setIconGap(std::stof(prop.value));
         }
       }
@@ -196,31 +196,32 @@ namespace Flint {
       bool  hasValue = false, hasRange = false;
 
       for (const auto &prop : dataNode.properties) {
-        if (equalsIgnoreCase(prop.name, "min")) {
+        if (Utilities::equalsIgnoreCase(prop.name, "min")) {
           min = std::stof(prop.value);
           hasRange = true;
-        } else if (equalsIgnoreCase(prop.name, "max")) {
+        } else if (Utilities::equalsIgnoreCase(prop.name, "max")) {
           max = std::stof(prop.value);
           hasRange = true;
-        } else if (equalsIgnoreCase(prop.name, "step")) {
+        } else if (Utilities::equalsIgnoreCase(prop.name, "step")) {
           step = std::stof(prop.value);
           hasRange = true;
-        } else if (equalsIgnoreCase(prop.name, "value")) {
+        } else if (Utilities::equalsIgnoreCase(prop.name, "value")) {
           value = std::stof(prop.value);
           hasValue = true;
-        } else if (equalsIgnoreCase(prop.name, "trackbar-color")) {
+        } else if (Utilities::equalsIgnoreCase(prop.name, "trackbar-color")) {
           slider->setTrackColor(UIParser::parseColor(prop.value));
-        } else if (equalsIgnoreCase(prop.name, "thumb-color")) {
+        } else if (Utilities::equalsIgnoreCase(prop.name, "thumb-color")) {
           slider->setThumbColor(UIParser::parseColor(prop.value));
-        } else if (equalsIgnoreCase(prop.name, "fill-color")) {
+        } else if (Utilities::equalsIgnoreCase(prop.name, "fill-color")) {
           slider->setFillColor(UIParser::parseColor(prop.value));
-        } else if (equalsIgnoreCase(prop.name, "height") || equalsIgnoreCase(prop.name, "width")) {
+        } else if (Utilities::equalsIgnoreCase(prop.name, "height") ||
+                   Utilities::equalsIgnoreCase(prop.name, "width")) {
           continue;
-        } else if (equalsIgnoreCase(prop.name, "track-height")) {
+        } else if (Utilities::equalsIgnoreCase(prop.name, "track-height")) {
           slider->setTrackHeight(std::stof(prop.value));
-        } else if (equalsIgnoreCase(prop.name, "thumb-height")) {
+        } else if (Utilities::equalsIgnoreCase(prop.name, "thumb-height")) {
           slider->setThumbHeight(std::stof(prop.value));
-        } else if (equalsIgnoreCase(prop.name, "thumb-width")) {
+        } else if (Utilities::equalsIgnoreCase(prop.name, "thumb-width")) {
           slider->setThumbWidth(std::stof(prop.value));
         }
       }
@@ -233,11 +234,11 @@ namespace Flint {
       }
     } else if (auto panel = dynamic_cast<UIPanel *>(node)) {
       for (const auto &prop : dataNode.properties) {
-        if (equalsIgnoreCase(prop.name, "layout")) {
+        if (Utilities::equalsIgnoreCase(prop.name, "layout")) {
           panel->setLayout(UIParser::parseLayoutDirection(prop.value));
-        } else if (equalsIgnoreCase(prop.name, "gap")) {
+        } else if (Utilities::equalsIgnoreCase(prop.name, "gap")) {
           panel->setSpacing(std::stof(prop.value));
-        } else if (equalsIgnoreCase(prop.name, "padding")) {
+        } else if (Utilities::equalsIgnoreCase(prop.name, "padding")) {
           panel->setPadding(UIParser::parsePadding(prop.value));
         }
       }
