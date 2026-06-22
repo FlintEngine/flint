@@ -7,6 +7,8 @@
 
 #include <flint/ui/ui-builder.h>
 
+#include <ranges>
+
 namespace Flint {
 
   UIBuilder::UIBuilder(IAssetLoader &assetLoader, SDL_GPUDevice *device)
@@ -44,8 +46,8 @@ namespace Flint {
     if (auto root = buildNode(parsedData.rootNode)) {
       context.setRoot(std::move(root));
     }
-    for (auto &[key, tex] : m_textureCache) {
-      context.addTexture(tex);
+    for (auto &texture : m_textureCache | std::views::values) {
+      context.addTexture(texture);
     }
   }
 
@@ -56,8 +58,8 @@ namespace Flint {
       auto structuralRoot = std::make_unique<UIPanel>();
       structuralRoot->setLayout(UILayoutDirection::Vertical);
       for (const auto &childData : dataNode.children) {
-        if (auto childnode = buildNode(childData)) {
-          structuralRoot->addChild(std::move(childnode));
+        if (auto childNode = buildNode(childData)) {
+          structuralRoot->addChild(std::move(childNode));
         }
       }
       return structuralRoot;
