@@ -406,8 +406,7 @@ namespace Flint {
 
     if (!m_rectDrawCalls.empty() && m_rectTransfer && m_rectVBO) {
       const Uint32 byteCount = static_cast<Uint32>(m_rectVertices.size() * sizeof(RectVertex));
-      void        *mapped = SDL_MapGPUTransferBuffer(dev, m_rectTransfer, true);
-      if (mapped) {
+      if (void *mapped = SDL_MapGPUTransferBuffer(dev, m_rectTransfer, true)) {
         memcpy(mapped, m_rectVertices.data(), byteCount);
         SDL_UnmapGPUTransferBuffer(dev, m_rectTransfer);
         SDL_GPUTransferBufferLocation src = {m_rectTransfer, 0};
