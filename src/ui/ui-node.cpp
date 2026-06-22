@@ -100,7 +100,9 @@ namespace Flint {
   void UINode::measure(UIConstraints constraints) {
     m_displayScale = constraints.scale;
     for (auto &child : m_children) {
-      child->measure(constraints);
+      if (child) {
+        child->measure(constraints);
+      }
     }
   }
 
