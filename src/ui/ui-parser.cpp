@@ -46,9 +46,9 @@ namespace Flint {
                                   ? 0
                                   : countNodes(countNodes, m_contexts.back().rootNode);
 
-    spdlog::info("UI data loaded from {}", filePath);
-    spdlog::info("Contexts parsed: {}", m_contexts.size());
-    spdlog::info("Total UI Nodes Found inside Context: {}", totalInternalNodes);
+    spdlog::debug("UI data loaded from {}", filePath);
+    spdlog::debug("Contexts parsed: {}", m_contexts.size());
+    spdlog::debug("Total UI Nodes Found inside Context: {}", totalInternalNodes);
 
     return true;
   }
