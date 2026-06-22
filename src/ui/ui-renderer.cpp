@@ -510,8 +510,8 @@ namespace Flint {
     }
 
     std::erase_if(m_textCache, [](const auto &pair) { return !pair.second->m_usedThisFrame; });
-    for (auto &[k, v] : m_textCache) {
-      v->m_usedThisFrame = false;
+    for (auto &cachedText : m_textCache | std::views::values) {
+      cachedText->m_usedThisFrame = false;
     }
     discardDrawCalls();
   }
@@ -554,12 +554,12 @@ namespace Flint {
 
     const std::vector<char> *fontData = nullptr;
     int                      bestDiff = INT_MAX;
-    for (auto &[key, data] : m_fontDataByWeight) {
-      if (key.name != name) {
+    for (auto &[fontKey, data] : m_fontDataByWeight) {
+      if (fontKey.name != name) {
         continue;
       }
 
-      if (const int diff = std::abs(key.weight - weight); diff < bestDiff) {
+      if (const int diff = std::abs(fontKey.weight - weight); diff < bestDiff) {
         bestDiff = diff;
         fontData = &data;
       }
