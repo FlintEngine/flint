@@ -239,7 +239,7 @@ namespace Flint {
         if (Utilities::equalsIgnoreCase(prop.name, "layout")) {
           panel->setLayout(UIParser::parseLayoutDirection(prop.value));
         } else if (Utilities::equalsIgnoreCase(prop.name, "gap")) {
-          panel->setSpacing(std::stof(prop.value));
+          panel->setGap(std::stof(prop.value));
         } else if (Utilities::equalsIgnoreCase(prop.name, "padding")) {
           panel->setPadding(UIParser::parsePadding(prop.value));
         }

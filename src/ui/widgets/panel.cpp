@@ -39,8 +39,8 @@ namespace Flint {
     m_padding = padding;
   }
 
-  void UIPanel::setSpacing(float spacing) {
-    m_spacing = spacing;
+  void UIPanel::setGap(float gap) {
+    m_gap = gap;
   }
 
   void UIPanel::measure(UIConstraints constraints) {
@@ -79,7 +79,7 @@ namespace Flint {
         maxCross = std::max(maxCross, desiredSize.y);
       }
       if (i + 1 < m_children.size()) {
-        totalMain += m_spacing;
+        totalMain += m_gap;
       }
     }
 
@@ -167,8 +167,8 @@ namespace Flint {
       }
     }
 
-    const float totalSpacing = m_spacing * static_cast<float>(
-                                             m_children.size() > 1 ? m_children.size() - 1 : 0);
+    const float totalSpacing = m_gap * static_cast<float>(
+                                         m_children.size() > 1 ? m_children.size() - 1 : 0);
 
     const float mainSize = vertical ? contentH : contentW;
     const float remaining = mainSize - fixedTotal - totalSpacing;
@@ -206,7 +206,7 @@ namespace Flint {
           };
 
       child->arrange(childRect);
-      cursor += slot + m_spacing;
+      cursor += slot + m_gap;
     }
   }
 

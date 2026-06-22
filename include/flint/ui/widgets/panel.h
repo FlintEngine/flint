@@ -34,10 +34,10 @@ namespace Flint {
       }
 
       /** @brief Gap inserted between consecutive children (pixels). Default: 8. */
-      void setSpacing(float spacing);
+      void setGap(float gap);
 
-      [[nodiscard]] float getSpacing() const {
-        return m_spacing;
+      [[nodiscard]] float getGap() const {
+        return m_gap;
       }
 
       /**
@@ -56,7 +56,7 @@ namespace Flint {
     private:
       UILayoutDirection m_direction = UILayoutDirection::Vertical;
       UIPadding         m_padding = {};
-      float             m_spacing = 8.0f;
+      float             m_gap = 8.0f;
   };
 
 }
