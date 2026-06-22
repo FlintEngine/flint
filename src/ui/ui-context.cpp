@@ -267,16 +267,26 @@ namespace Flint {
     if (!m_root) {
       return;
     }
-    const Rect<float> screen{
-      {0.f, 0.f},
-      {renderer.getScreenSize()}
-    };
-    const UIConstraints constraints{
-      {0.f, 0.f},
-      renderer.getScreenSize(), m_displayScale, &renderer
-    };
-    m_root->measure(constraints);
-    m_root->arrange(screen);
+
+    const Vec2f screenSize = renderer.getScreenSize();
+    if (screenSize != m_lastLayoutSize) {
+      m_layoutDirty = true;
+      m_lastLayoutSize = screenSize;
+    }
+
+    if (m_layoutDirty) {
+      const Rect<float> screen{
+        {0.f, 0.f},
+        {screenSize}
+      };
+      const UIConstraints constraints{
+        {0.f, 0.f},
+        screenSize, m_displayScale, &renderer
+      };
+      m_root->measure(constraints);
+      m_root->arrange(screen);
+      m_layoutDirty = false;
+    }
 
     m_root->render(renderer);
   }

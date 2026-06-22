@@ -152,8 +152,12 @@ namespace Flint {
        */
       UINode *findHitNode(UINode *node, Vec2f point);
 
-      std::string                              m_name;
-      std::unique_ptr<UINode>                  m_root;
+      std::string             m_name;
+      std::unique_ptr<UINode> m_root;
+
+      mutable bool  m_layoutDirty = true;
+      mutable Vec2f m_lastLayoutSize;
+
       std::vector<std::shared_ptr<GPUTexture>> m_textures;
 
       UINode     *m_hoveredNode = nullptr;
