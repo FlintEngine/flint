@@ -151,7 +151,7 @@ namespace Flint {
         return m_gpuDevice;
       }
 
-      /** @brief Return the asset loader (used by UIRenderer for font loading). */
+      /** @brief Return the asset loader (used by UICanvas for font loading). */
       IAssetLoader &getAssetLoader() const {
         return m_assetLoader;
       }

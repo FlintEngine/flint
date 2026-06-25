@@ -1,7 +1,7 @@
 #include "flint/ui/ui-system.h"
 
 #include "flint/input/event.h"
-#include "flint/ui/rendering/ui-renderer.h"
+#include "flint/ui/ui-canvas.h"
 #include "flint/ui/ui-builder.h"
 #include "flint/ui/ui-parser.h"
 

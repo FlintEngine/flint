@@ -1,6 +1,6 @@
 #pragma once
 #include "flint/math/types.h"
-#include "flint/ui/rendering/ui-renderer.h"
+#include "flint/ui/ui-canvas.h"
 #include "flint/ui/ui-event.h"
 #include "flint/ui/ui-types.h"
 

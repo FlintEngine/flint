@@ -1,6 +1,6 @@
 #include "flint/ui/ui-context.h"
 
-#include "flint/ui/rendering/ui-renderer.h"
+#include "flint/ui/ui-canvas.h"
 #include "flint/ui/ui-event.h"
 #include "flint/ui/ui-node.h"
 #include "flint/ui/widgets/button.h"

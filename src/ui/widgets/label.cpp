@@ -1,6 +1,6 @@
 #include "flint/ui/widgets/label.h"
 
-#include "flint/ui/rendering/ui-renderer.h"
+#include "flint/ui/ui-canvas.h"
 
 namespace Flint {
 

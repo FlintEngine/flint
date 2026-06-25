@@ -1,4 +1,4 @@
-#include "flint/ui/rendering/ui-renderer.h"
+#include "flint/ui/ui-canvas.h"
 
 #include "flint/graphics/gpu/gpu-tracker.h"
 #include "flint/graphics/pipelines/ui-pipeline.h"
@@ -258,7 +258,7 @@ namespace Flint {
     }
     m_textEngine = TTF_CreateGPUTextEngine(dev);
     if (!m_textEngine) {
-      spdlog::error("UIRender: TTF_CreateGPUTextEngine: {}", SDL_GetError());
+      spdlog::error("UICanvas: TTF_CreateGPUTextEngine: {}", SDL_GetError());
     }
 
     SDL_GPUSamplerCreateInfo si = {

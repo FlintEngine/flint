@@ -1,6 +1,6 @@
 #include "flint/ui/widgets/button.h"
 
-#include "flint/ui/rendering/ui-renderer.h"
+#include "flint/ui/ui-canvas.h"
 #include "flint/ui/ui-event.h"
 
 #include <SDL3/SDL_mouse.h>

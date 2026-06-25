@@ -3,7 +3,7 @@
 #include "flint/audio/audio.h"
 #include "flint/core/asset-loader.h"
 #include "flint/core/state.h"
-#include "flint/ui/rendering/ui-renderer.h"
+#include "flint/ui/ui-canvas.h"
 #include "flint/ui/ui-system.h"
 #include "flint/window/IWindow.h"
 

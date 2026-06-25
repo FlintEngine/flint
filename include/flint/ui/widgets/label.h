@@ -1,7 +1,7 @@
 #pragma once
 
 #include "flint/graphics/color.h"
-#include "flint/ui/rendering/ui-renderer.h"
+#include "flint/ui/ui-canvas.h"
 #include "flint/ui/ui-node.h"
 
 #include <string>
