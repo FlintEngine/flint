@@ -384,8 +384,14 @@ namespace Flint {
       return;
     }
     SDL_GPUCommandBuffer *cmd = SDL_AcquireGPUCommandBuffer(dev);
-    SDL_GPUCopyPass      *cpy = SDL_BeginGPUCopyPass(cmd);
-
+    if (!cmd) {
+      return;
+    }
+    SDL_GPUCopyPass *cpy = SDL_BeginGPUCopyPass(cmd);
+    if (!cpy) {
+      SDL_CancelGPUCommandBuffer(cmd);
+      return;
+    }
     if (!m_rectDrawCalls.empty() && m_rectTransfer && m_rectVBO) {
       const Uint32 byteCount = static_cast<Uint32>(m_rectVertices.size() * sizeof(RectVertex));
       if (void *mapped = SDL_MapGPUTransferBuffer(dev, m_rectTransfer, true)) {
