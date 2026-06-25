@@ -63,6 +63,8 @@ namespace Flint {
                                                   getShaderFormat(m_backend));
     m_uiRenderer = std::make_unique<UIRenderer>(*m_gpuRenderer);
 
+    updateDisplayScale();
+
     if (m_config.engine.enableAudio) {
       m_audioEngine.init();
     }
