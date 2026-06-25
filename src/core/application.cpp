@@ -139,13 +139,6 @@ namespace Flint {
                                         .min_depth = 0.f,
                                         .max_depth = 1.f};
             m_gpuRenderer->setViewport(viewport);
-
-            if (auto *ctx = getUISystem().getActiveContext()) {
-              if (auto *root = ctx->getRoot()) {
-                root->setSize({static_cast<float>(std::clamp(windowSize.x, 300, 1000)),
-                               root->getDesiredSize().y});
-              }
-            }
             break;
           }
         case EventType::Quit:
