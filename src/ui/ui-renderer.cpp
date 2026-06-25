@@ -216,9 +216,6 @@ namespace Flint {
     if (m_sampler) {
       SDL_ReleaseGPUSampler(dev, m_sampler);
     }
-    if (m_whiteTexture) {
-      SDL_ReleaseGPUTexture(dev, m_whiteTexture);
-    }
   }
 
   void UIRenderer::initRectBuffers() {
@@ -278,59 +275,7 @@ namespace Flint {
       return;
     }
 
-    SDL_GPUTextureCreateInfo ti = {
-      .type = SDL_GPU_TEXTURETYPE_2D,
-      .format = SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM,
-      .usage = SDL_GPU_TEXTUREUSAGE_SAMPLER,
-      .width = 1,
-      .height = 1,
-      .layer_count_or_depth = 1,
-      .num_levels = 1,
-    };
-    m_whiteTexture = SDL_CreateGPUTexture(dev, &ti);
-    if (!m_whiteTexture) {
-      spdlog::error("UIRenderer: white texture: {}", SDL_GetError());
-      return;
-    }
-
-    SDL_GPUTransferBufferCreateInfo tbInfo = {
-      .usage = SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD,
-      .size = 4,
-    };
-    SDL_GPUTransferBuffer *tb = SDL_CreateGPUTransferBuffer(dev, &tbInfo);
-
-    if (!tb) {
-      spdlog::error("UIRenderer: white texture staging buffer: {}", SDL_GetError());
-      SDL_ReleaseGPUTexture(dev, m_whiteTexture);
-      m_whiteTexture = nullptr;
-      return;
-    }
-    void *mapped = SDL_MapGPUTransferBuffer(dev, tb, false);
-    if (!mapped) {
-      spdlog::error("UIRenderer: white texture map: {}", SDL_GetError());
-      SDL_ReleaseGPUTransferBuffer(dev, tb);
-      SDL_ReleaseGPUTexture(dev, m_whiteTexture);
-      m_whiteTexture = nullptr;
-      return;
-    }
-    const unsigned char white[4] = {255, 255, 255, 255};
-    memcpy(mapped, white, 4);
-    SDL_UnmapGPUTransferBuffer(dev, tb);
-    SDL_GPUCommandBuffer *cmd = SDL_AcquireGPUCommandBuffer(dev);
-    if (!cmd) {
-      spdlog::error("UIRenderer: white texture command buffer: {}", SDL_GetError());
-      SDL_ReleaseGPUTransferBuffer(dev, tb);
-      SDL_ReleaseGPUTexture(dev, m_whiteTexture);
-      m_whiteTexture = nullptr;
-      return;
-    }
-    SDL_GPUCopyPass           *cp = SDL_BeginGPUCopyPass(cmd);
-    SDL_GPUTextureTransferInfo src = {.transfer_buffer = tb};
-    SDL_GPUTextureRegion       dst = {.texture = m_whiteTexture, .w = 1, .h = 1, .d = 1};
-    SDL_UploadToGPUTexture(cp, &src, &dst, false);
-    SDL_EndGPUCopyPass(cp);
-    SDL_SubmitGPUCommandBuffer(cmd);
-    SDL_ReleaseGPUTransferBuffer(dev, tb);
+    m_whiteTexture = m_renderer.getWhiteTexture();
   }
 
   void UIRenderer::setScreenSize(Vec2f screenSize) {

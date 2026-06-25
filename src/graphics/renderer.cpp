@@ -215,6 +215,7 @@ namespace Flint {
       spdlog::error("Failed to create default white texture");
       return;
     }
+    GPU_TRACK_TEXTURE(m_defaultWhiteTexture, "Default White Texture");
 
     SDL_GPUTransferBufferCreateInfo transferBufferInfo = {};
     transferBufferInfo.usage = SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD;
@@ -229,8 +230,7 @@ namespace Flint {
 
     void *data = SDL_MapGPUTransferBuffer(m_gpuDevice, transferBuffer, false);
     if (data) {
-      unsigned char white[4] = {255, 255, 255, 255};
-      memcpy(data, white, 4);
+      memcpy(data, &Colors::white, 4);
       SDL_UnmapGPUTransferBuffer(m_gpuDevice, transferBuffer);
     }
 
@@ -313,7 +313,7 @@ namespace Flint {
 
   void GPURenderer::cleanupPipelines() {
     if (m_defaultWhiteTexture) {
-      SDL_ReleaseGPUTexture(m_gpuDevice, m_defaultWhiteTexture);
+      GPU_RELEASE_TEXTURE(m_gpuDevice, m_defaultWhiteTexture);
       m_defaultWhiteTexture = nullptr;
     }
     if (m_defaultSampler) {

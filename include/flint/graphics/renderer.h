@@ -191,6 +191,10 @@ namespace Flint {
         return m_primitivePipeline;
       }
 
+      [[nodiscard]] SDL_GPUTexture *getWhiteTexture() {
+        return m_defaultWhiteTexture;
+      }
+
     private:
       IWindow              *m_iWindow = nullptr;
       SDL_Window           *m_sdlWindow = nullptr;
