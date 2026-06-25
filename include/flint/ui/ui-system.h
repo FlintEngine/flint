@@ -8,7 +8,7 @@
 
 namespace Flint {
 
-  class UIRenderer;
+  class UICanvas;
 
   /**
    * @class UISystem
@@ -108,7 +108,7 @@ namespace Flint {
        * @param renderer The graphics submission batch instance that transforms node rectangles into
        * physical hardware drawing pipelines.
        */
-      void render(UIRenderer &renderer) const;
+      void render(UICanvas &renderer) const;
 
     private:
       std::unordered_map<std::string, std::unique_ptr<UIContext>>

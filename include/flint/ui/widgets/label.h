@@ -23,11 +23,11 @@ namespace Flint {
       ~UILabel() override = default;
       /**
        * @brief Computes text bounds using the system text engine.
-       * @note Queries UIRenderer::measureText with the current string, font size, and weight.
+       * @note Queries UICanvas::measureText with the current string, font size, and weight.
        */
       void measure(UIConstraints constraints) override;
       void arrange(const Rect<float> &rect) override;
-      void render(UIRenderer &renderer) const override;
+      void render(UICanvas &renderer) const override;
   };
 
 }

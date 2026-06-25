@@ -92,23 +92,23 @@ namespace Flint {
   };
 
   /**
-   * @class UIRenderer
+   * @class UICanvas
    * @brief Dynamic 2D batching engine processing shape vector geometry and hardware-accelerated
    * text strings.
-   * *UIRenderer acts as the graphics compositor for the UI layer. It intercepts layout draw
+   * *UICanvas acts as the graphics compositor for the UI layer. It intercepts layout draw
    * commands, pools transient vertex lists into unified buffers to optimize pipeline state swaps,
    * and coordinates a sliding frame cache system that automatically tracks and flushes unreferenced
    * font textures from VRAM.
    */
-  class UIRenderer {
+  class UICanvas {
     public:
       /** @brief Binds the UI renderer subsystem to the master application graphics context layout
        * tree. */
-      explicit UIRenderer(GPURenderer &renderer);
-      ~UIRenderer();
+      explicit UICanvas(GPURenderer &renderer);
+      ~UICanvas();
 
-      UIRenderer(const UIRenderer &) = delete;
-      UIRenderer &operator=(const UIRenderer &) = delete;
+      UICanvas(const UICanvas &) = delete;
+      UICanvas &operator=(const UICanvas &) = delete;
 
       /**
        * @brief Pass 1 of the render loop: Synchronizes local vertex lists down to the physical GPU

@@ -9,7 +9,7 @@
 
 namespace Flint {
 
-  class UIRenderer;
+  class UICanvas;
 
   /**
    * @class UIContext
@@ -74,7 +74,7 @@ namespace Flint {
        * @param event The translated input payload configuration packet.
        * @see UIInputMode, UIEventType
        */
-      void render(UIRenderer &renderer) const;
+      void render(UICanvas &renderer) const;
 
       /**
        * @brief Performs a linear tree-search traversal to locate a specific element matching the

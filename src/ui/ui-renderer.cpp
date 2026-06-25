@@ -95,8 +95,8 @@ namespace Flint {
           return false;
         }
 
-        GPU_TRACK_BUFFER(m_vbo, "UIRenderer text VBO");
-        GPU_TRACK_BUFFER(m_ibo, "UIRenderer text IBO");
+        GPU_TRACK_BUFFER(m_vbo, "UICanvas text VBO");
+        GPU_TRACK_BUFFER(m_ibo, "UICanvas text IBO");
 
         void *mapped = SDL_MapGPUTransferBuffer(m_device, m_staging, false);
         if (!mapped) {
@@ -178,7 +178,7 @@ namespace Flint {
       }
   };
 
-  UIRenderer::UIRenderer(GPURenderer &renderer)
+  UICanvas::UICanvas(GPURenderer &renderer)
     : m_renderer(renderer) {
     m_rectVertices.reserve(MAX_RECT_VERTICES);
     m_rectDrawCalls.reserve(MAX_RECT_VERTICES / 6);
@@ -186,7 +186,7 @@ namespace Flint {
     initSharedGpuObjects();
   }
 
-  UIRenderer::~UIRenderer() {
+  UICanvas::~UICanvas() {
     m_textCache.clear();
 
     if (m_textEngine) {
@@ -218,10 +218,10 @@ namespace Flint {
     }
   }
 
-  void UIRenderer::initRectBuffers() {
+  void UICanvas::initRectBuffers() {
     SDL_GPUDevice *dev = m_renderer.getGPUDevice();
     if (!dev) {
-      spdlog::error("UIRenderer: null device");
+      spdlog::error("UICanvas: null device");
       return;
     }
 
@@ -233,10 +233,10 @@ namespace Flint {
     };
     m_rectVBO = SDL_CreateGPUBuffer(dev, &vboInfo);
     if (!m_rectVBO) {
-      spdlog::error("UIRenderer: rect VBO: {}", SDL_GetError());
+      spdlog::error("UICanvas: rect VBO: {}", SDL_GetError());
       return;
     }
-    GPU_TRACK_BUFFER(m_rectVBO, "UIRenderer rect VBO");
+    GPU_TRACK_BUFFER(m_rectVBO, "UICanvas rect VBO");
 
     SDL_GPUTransferBufferCreateInfo stgInfo = {
       .usage = SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD,
@@ -244,14 +244,14 @@ namespace Flint {
     };
     m_rectTransfer = SDL_CreateGPUTransferBuffer(dev, &stgInfo);
     if (!m_rectTransfer) {
-      spdlog::error("UIRenderer: rect transfer: {}", SDL_GetError());
+      spdlog::error("UICanvas: rect transfer: {}", SDL_GetError());
       GPU_RELEASE_BUFFER(dev, m_rectVBO);
       m_rectVBO = nullptr;
       return;
     }
   }
 
-  void UIRenderer::initSharedGpuObjects() {
+  void UICanvas::initSharedGpuObjects() {
     SDL_GPUDevice *dev = m_renderer.getGPUDevice();
     if (!dev) {
       return;
@@ -271,18 +271,18 @@ namespace Flint {
     };
     m_sampler = SDL_CreateGPUSampler(dev, &si);
     if (!m_sampler) {
-      spdlog::error("UIRenderer: sampler: {}", SDL_GetError());
+      spdlog::error("UICanvas: sampler: {}", SDL_GetError());
       return;
     }
 
     m_whiteTexture = m_renderer.getWhiteTexture();
   }
 
-  void UIRenderer::setScreenSize(Vec2f screenSize) {
+  void UICanvas::setScreenSize(Vec2f screenSize) {
     m_screenSize = screenSize;
   }
 
-  void UIRenderer::appendRectVertices(const Rect<float> &r) {
+  void UICanvas::appendRectVertices(const Rect<float> &r) {
     const float left = r.position.x;
     const float top = r.position.y;
     const float right = left + r.size.x;
@@ -295,9 +295,9 @@ namespace Flint {
     m_rectVertices.push_back({left, bottom, 0.f, 1.f});
   }
 
-  void UIRenderer::drawRect(Rect<float> rect, Color color) {
+  void UICanvas::drawRect(Rect<float> rect, Color color) {
     if (m_rectVertices.size() + 6 > MAX_RECT_VERTICES) {
-      spdlog::warn("UIRenderer::drawRect: batch full, call flush more often");
+      spdlog::warn("UICanvas::drawRect: batch full, call flush more often");
       return;
     }
     const std::size_t offset = m_rectVertices.size();
@@ -305,8 +305,8 @@ namespace Flint {
     m_rectDrawCalls.push_back({offset, color});
   }
 
-  void UIRenderer::drawText(std::string text, float x, float y, float fontSize, Color color,
-                            std::string fontName, uint16_t weight) {
+  void UICanvas::drawText(std::string text, float x, float y, float fontSize, Color color,
+                          std::string fontName, uint16_t weight) {
     m_textDrawCalls.push_back({
       std::move(text),
       x,
@@ -318,9 +318,9 @@ namespace Flint {
     });
   }
 
-  void UIRenderer::drawTexture(const GPUTexture &texture, Rect<float> rect, Color tint) {
+  void UICanvas::drawTexture(const GPUTexture &texture, Rect<float> rect, Color tint) {
     if (m_rectVertices.size() + 6 > MAX_RECT_VERTICES) {
-      spdlog::warn("UIRenderer::drawTexture: batch full");
+      spdlog::warn("UICanvas::drawTexture: batch full");
       return;
     }
     const std::size_t offset = m_rectVertices.size();
@@ -328,8 +328,8 @@ namespace Flint {
     m_rectDrawCalls.push_back({offset, tint, texture.getTexture()});
   }
 
-  Vec2f UIRenderer::measureText(const std::string &text, float fontSize,
-                                const std::string &fontName, uint16_t weight) {
+  Vec2f UICanvas::measureText(const std::string &text, float fontSize, const std::string &fontName,
+                              uint16_t weight) {
     const std::string &resolvedName = fontName.empty() ? m_defaultFont : fontName;
     const uint16_t     resolvedFont = static_cast<uint16_t>(std::round(fontSize));
     TTF_Font          *font = getFont(resolvedName, resolvedFont, weight);
@@ -342,8 +342,8 @@ namespace Flint {
     return {static_cast<float>(w), static_cast<float>(h)};
   }
 
-  float UIRenderer::getGlyphCenterOffset(const std::string &text, float fontSize,
-                                         const std::string &fontName, uint16_t weight) {
+  float UICanvas::getGlyphCenterOffset(const std::string &text, float fontSize,
+                                       const std::string &fontName, uint16_t weight) {
     if (text.empty() || !m_textEngine) {
       return 0.f;
     }
@@ -377,10 +377,10 @@ namespace Flint {
     return (minY + maxY) * 0.5f - (fontSize - 1.f);
   }
 
-  void UIRenderer::uploadGeometry() {
+  void UICanvas::uploadGeometry() {
     SDL_GPUDevice *dev = m_renderer.getGPUDevice();
     if (!dev) {
-      spdlog::error("UIRenderer::uploadGeometry: null device");
+      spdlog::error("UICanvas::uploadGeometry: null device");
       return;
     }
     SDL_GPUCommandBuffer *cmd = SDL_AcquireGPUCommandBuffer(dev);
@@ -395,7 +395,7 @@ namespace Flint {
         SDL_GPUBufferRegion           dst = {m_rectVBO, 0, byteCount};
         SDL_UploadToGPUBuffer(cpy, &src, &dst, true);
       } else {
-        spdlog::error("UIRenderer::uploadGeometry: rect map: {}", SDL_GetError());
+        spdlog::error("UICanvas::uploadGeometry: rect map: {}", SDL_GetError());
         m_rectVertices.clear();
         m_rectDrawCalls.clear();
       }
@@ -428,17 +428,17 @@ namespace Flint {
     SDL_SubmitGPUCommandBuffer(cmd);
   }
 
-  void UIRenderer::flushDrawCalls() {
+  void UICanvas::flushDrawCalls() {
     SDL_GPURenderPass    *renderPass = m_renderer.getRenderPass();
     SDL_GPUCommandBuffer *commandBuffer = m_renderer.getCommandBuffer();
     if (!renderPass || !commandBuffer) {
-      spdlog::error("UIRenderer::flushDrawCalls: no active render pass");
+      spdlog::error("UICanvas::flushDrawCalls: no active render pass");
       discardDrawCalls();
       return;
     }
 
     if (!m_sampler || !m_whiteTexture) {
-      spdlog::error("UIRenderer::flushDrawCalls: GPU objects not initialized");
+      spdlog::error("UICanvas::flushDrawCalls: GPU objects not initialized");
       discardDrawCalls();
       return;
     }
@@ -497,14 +497,13 @@ namespace Flint {
     discardDrawCalls();
   }
 
-  void UIRenderer::discardDrawCalls() {
+  void UICanvas::discardDrawCalls() {
     m_rectVertices.clear();
     m_rectDrawCalls.clear();
     m_textDrawCalls.clear();
   }
 
-  bool UIRenderer::loadFont(std::vector<char> &&data, const std::string &fontName,
-                            uint16_t weight) {
+  bool UICanvas::loadFont(std::vector<char> &&data, const std::string &fontName, uint16_t weight) {
     if (data.empty()) {
       return false;
     }
@@ -525,7 +524,7 @@ namespace Flint {
     return true;
   }
 
-  TTF_Font *UIRenderer::getFont(const std::string &name, uint16_t fontSize, uint16_t weight) {
+  TTF_Font *UICanvas::getFont(const std::string &name, uint16_t fontSize, uint16_t weight) {
     const FontKey key{name, weight, fontSize};
 
     auto it = m_fontCache.find(key);
@@ -547,7 +546,7 @@ namespace Flint {
     }
 
     if (!fontData || fontData->empty()) {
-      spdlog::error("UIRenderer: no font '{}' weight {}", name, weight);
+      spdlog::error("UICanvas: no font '{}' weight {}", name, weight);
       return nullptr;
     }
 
@@ -555,11 +554,12 @@ namespace Flint {
       SDL_IOFromConstMem(fontData->data(), static_cast<int>(fontData->size())), true, fontSize);
 
     if (!font) {
-      spdlog::error("UIRenderer: TTF_OpenFontIO: {}", SDL_GetError());
+      spdlog::error("UICanvas: TTF_OpenFontIO: {}", SDL_GetError());
       return nullptr;
     }
 
     m_fontCache[key] = font;
     return font;
   }
+
 }

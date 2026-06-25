@@ -23,7 +23,7 @@ namespace Flint {
 
       void measure(UIConstraints constraints) override;
       void arrange(const Rect<float> &rect) override;
-      void render(UIRenderer &renderer) const override;
+      void render(UICanvas &renderer) const override;
 
     private:
       GPUTexture *m_texture = nullptr;

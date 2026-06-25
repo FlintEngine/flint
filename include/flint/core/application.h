@@ -47,8 +47,8 @@ namespace Flint {
       }
 
       /** @brief Returns the UI renderer. **/
-      UIRenderer &getUIRenderer() {
-        return *m_uiRenderer;
+      UICanvas &getUICanvas() {
+        return *m_uiCanvas;
       }
 
       std::string loadUIContent(const std::string &filePath);
@@ -112,7 +112,7 @@ namespace Flint {
       Audio                        m_audioEngine;
       std::unique_ptr<GPURenderer> m_gpuRenderer;
       UISystem                     m_uiSystem;
-      std::unique_ptr<UIRenderer>  m_uiRenderer;
+      std::unique_ptr<UICanvas>    m_uiCanvas;
       StateManager                 m_stateManager;
       bool                         m_minimized = false;
   };

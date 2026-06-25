@@ -3,7 +3,7 @@
 #include "flint/math/types.h"
 
 namespace Flint {
-  class UIRenderer;
+  class UICanvas;
   /**
    * @enum UIInputMode
    * @brief Defines the current active routing state for user interface interactions.
@@ -76,7 +76,7 @@ namespace Flint {
       Vec2f maxSize{};   /**< Maximum layout dimensions a node is allowed to occupy. */
       float scale = 1.f; /**< Global UI display scale factor used for DPI/resolution scaling. */
 
-      UIRenderer *renderer =
+      UICanvas *canvas =
         nullptr; /**< Optional context pointer required for font/string pixel measurement. */
   };
 

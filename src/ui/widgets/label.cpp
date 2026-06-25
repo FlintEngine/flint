@@ -13,8 +13,8 @@ namespace Flint {
     const float scaledFontSize = m_fontSize * m_displayScale;
     float       desiredWidth = 0.f;
     float       desiredHeight = scaledFontSize;
-    if (constraints.renderer && !m_text.empty()) {
-      const auto measured = constraints.renderer->measureText(m_text, scaledFontSize, m_fontName,
+    if (constraints.canvas && !m_text.empty()) {
+      const auto measured = constraints.canvas->measureText(m_text, scaledFontSize, m_fontName,
                                                               m_fontWeight);
       desiredWidth = measured.x;
       desiredHeight = measured.y;
@@ -29,7 +29,7 @@ namespace Flint {
     };
   }
 
-  void UILabel::render(UIRenderer &renderer) const {
+  void UILabel::render(UICanvas &renderer) const {
     if (!m_visible || m_text.empty()) {
       return;
     }

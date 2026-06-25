@@ -155,7 +155,7 @@ namespace Flint {
 
       /** @brief Pushes current styling rules and geometries straight down to the active pipeline
        * vertex drawing queue arrays. */
-      virtual void render(UIRenderer &renderer) const;
+      virtual void render(UICanvas &renderer) const;
 
       /** @brief Dictates if keyboard selection trackers or gamepad vectors can snap control focuses
        * onto this item. */

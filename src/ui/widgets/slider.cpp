@@ -157,7 +157,7 @@ namespace Flint {
     UINode::handleEvent(event);
   }
 
-  void UISlider::render(UIRenderer &renderer) const {
+  void UISlider::render(UICanvas &renderer) const {
     if (!isVisible()) {
       return;
     }

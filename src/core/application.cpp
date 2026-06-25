@@ -61,7 +61,7 @@ namespace Flint {
     m_window = std::make_unique<SdlWindow>(m_config.app, m_backend);
     m_gpuRenderer = std::make_unique<GPURenderer>(m_window.get(), m_assetLoader,
                                                   getShaderFormat(m_backend));
-    m_uiRenderer = std::make_unique<UIRenderer>(*m_gpuRenderer);
+    m_uiCanvas = std::make_unique<UICanvas>(*m_gpuRenderer);
 
     updateDisplayScale();
 
@@ -200,11 +200,11 @@ namespace Flint {
       if (!m_minimized && m_gpuRenderer && m_gpuRenderer->beginFrame()) {
         state->render(*m_gpuRenderer, *m_window);
         const auto sz = m_window->getSize();
-        m_uiRenderer->setScreenSize({static_cast<float>(sz.x), static_cast<float>(sz.y)});
+        m_uiCanvas->setScreenSize({static_cast<float>(sz.x), static_cast<float>(sz.y)});
         m_gpuRenderer->draw();
-        m_uiSystem.render(*m_uiRenderer);
-        m_uiRenderer->uploadGeometry();
-        m_uiRenderer->flushDrawCalls();
+        m_uiSystem.render(*m_uiCanvas);
+        m_uiCanvas->uploadGeometry();
+        m_uiCanvas->flushDrawCalls();
         m_gpuRenderer->endFrame();
       } else {
         SDL_Delay(1);
@@ -245,7 +245,7 @@ namespace Flint {
     if (m_window && m_window->isOpen()) {
       m_window->close();
     }
-    m_uiRenderer.reset();
+    m_uiCanvas.reset();
     m_gpuRenderer.reset();
     m_window.reset();
 

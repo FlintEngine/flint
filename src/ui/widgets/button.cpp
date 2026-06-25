@@ -40,8 +40,8 @@ namespace Flint {
     float textW = 0.f;
     float height = iconH > textH ? iconH : textH;
 
-    if (constraints.renderer && !m_text.empty()) {
-      Vec2f measured = constraints.renderer->measureText(m_text, m_fontSize * m_displayScale,
+    if (constraints.canvas && !m_text.empty()) {
+      Vec2f measured = constraints.canvas->measureText(m_text, m_fontSize * m_displayScale,
                                                          m_fontName, m_fontWeight);
       textW = measured.x;
       textH = measured.y;
@@ -112,7 +112,7 @@ namespace Flint {
     }
   }
 
-  void UIButton::render(UIRenderer &renderer) const {
+  void UIButton::render(UICanvas &renderer) const {
     if (!m_visible) {
       return;
     }

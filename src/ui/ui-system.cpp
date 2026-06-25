@@ -112,7 +112,7 @@ namespace Flint {
     m_activeContext->handleEvent(uiEvent);
   }
 
-  void UISystem::render(UIRenderer &renderer) const {
+  void UISystem::render(UICanvas &renderer) const {
     if (m_activeContext) {
       m_activeContext->render(renderer);
     }

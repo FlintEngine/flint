@@ -27,7 +27,7 @@ namespace Flint {
     m_baseSize = {static_cast<float>(texture.getWidth()), static_cast<float>(texture.getHeight())};
   }
 
-  void UISprite::render(UIRenderer &renderer) const {
+  void UISprite::render(UICanvas &renderer) const {
     if (!m_texture || !m_visible) {
       return;
     }

@@ -263,7 +263,7 @@ namespace Flint {
     }
   }
 
-  void UIContext::render(UIRenderer &renderer) const {
+  void UIContext::render(UICanvas &renderer) const {
     if (!m_root) {
       return;
     }
