@@ -162,6 +162,8 @@ namespace Flint {
         node->setFontSize(static_cast<uint16_t>(std::stoi(prop.value)));
       } else if (Utilities::equalsIgnoreCase(prop.name, "font-weight")) {
         node->setFontWeight(static_cast<uint16_t>(std::stoi(prop.value)));
+      } else if (Utilities::equalsIgnoreCase(prop.name, "optical-bias")) {
+        node->setTextOpticalBias(std::stof(prop.value));
       } else if (Utilities::equalsIgnoreCase(prop.name, "horizontal-align")) {
         node->setHorizontalAlign(UIParser::parseAlign(prop.value));
       } else if (Utilities::equalsIgnoreCase(prop.name, "vertical-align")) {

@@ -125,11 +125,16 @@ namespace Flint {
       textX += m_icon->getDesiredSize().x + m_iconGap * m_displayScale;
     }
     if (!m_text.empty()) {
-      Vec2f textSize = renderer.measureText(m_text, m_fontSize * m_displayScale, m_fontName,
-                                            m_fontWeight);
-      float textY = m_layoutRect.position.y + (m_layoutRect.size.y - textSize.y) * 0.5f;
-      renderer.drawText(m_text, textX, textY, m_fontSize * m_displayScale, currentColor(),
-                        m_fontName, m_fontWeight);
+      const float scaledFontSize = m_fontSize * m_displayScale;
+      const float glyphOffset = renderer.getGlyphCenterOffset(m_text, scaledFontSize, m_fontName,
+                                                              m_fontWeight);
+      const float boxCenter = m_layoutRect.position.y + m_layoutRect.size.y * 0.5f;
+
+      const float opticalShift = m_textOpticalBias * scaledFontSize;
+      float       textY = boxCenter - glyphOffset - opticalShift;
+
+      renderer.drawText(m_text, textX, textY, scaledFontSize, currentColor(), m_fontName,
+                        m_fontWeight);
     }
   }
 

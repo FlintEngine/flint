@@ -6,7 +6,9 @@
 
 #include <spdlog/spdlog.h>
 
+#include <algorithm>
 #include <cstring>
+#include <limits>
 #include <ranges>
 
 #include <SDL3_ttf/SDL_textengine.h>
@@ -393,6 +395,41 @@ namespace Flint {
     int w = 0, h = 0;
     TTF_GetStringSize(font, text.c_str(), 0, &w, &h);
     return {static_cast<float>(w), static_cast<float>(h)};
+  }
+
+  float UIRenderer::getGlyphCenterOffset(const std::string &text, float fontSize,
+                                         const std::string &fontName, uint16_t weight) {
+    if (text.empty() || !m_textEngine) {
+      return 0.f;
+    }
+    const std::string &resolvedName = fontName.empty() ? m_defaultFont : fontName;
+    const uint16_t     resolvedFont = static_cast<uint16_t>(std::round(fontSize));
+    TTF_Font          *font = getFont(resolvedName, resolvedFont, weight);
+    if (!font) {
+      return 0.f;
+    }
+    TTF_Text *probe = TTF_CreateText(m_textEngine, font, text.c_str(), 0);
+    if (!probe) {
+      return 0.f;
+    }
+    int textHeight = 0;
+    TTF_GetTextSize(probe, nullptr, &textHeight);
+
+    float minY = std::numeric_limits<float>::max();
+    float maxY = std::numeric_limits<float>::lowest();
+    for (const auto *s = TTF_GetGPUTextDrawData(probe); s; s = s->next) {
+      for (int i = 0; i < s->num_vertices; ++i) {
+        const float y = static_cast<float>(textHeight) - s->xy[i].y;
+        minY = std::min(minY, y);
+        maxY = std::max(maxY, y);
+      }
+    }
+    TTF_DestroyText(probe);
+
+    if (maxY < minY) {
+      return 0.f;
+    }
+    return (minY + maxY) * 0.5f - (fontSize - 1.f);
   }
 
   void UIRenderer::uploadGeometry() {

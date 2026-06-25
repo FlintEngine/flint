@@ -174,6 +174,9 @@ namespace Flint {
       Vec2f measureText(const std::string &text, float fontSize, const std::string &fontName = "",
                         uint16_t weight = 400);
 
+      float getGlyphCenterOffset(const std::string &text, float fontSize,
+                                 const std::string &fontName = "", uint16_t weight = 400);
+
       /**
        * @brief Registers raw binary TTF font file data into the subsystem memory allocator.
        * @param data Binary stream buffer moving the contents of the file.

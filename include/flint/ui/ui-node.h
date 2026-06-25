@@ -179,6 +179,14 @@ namespace Flint {
         m_fontWeight = weight;
       }
 
+      void setTextOpticalBias(float bias) {
+        m_textOpticalBias = bias;
+      }
+
+      [[nodiscard]] float getTextOpticalBias() const {
+        return m_textOpticalBias;
+      }
+
       /** @brief Dictates whether this widget captures directional inputs instead of passing them
        * to focus navigation.
        * @note Override this to return true for widgets that use keyboard or gamepad navigation for
@@ -223,6 +231,7 @@ namespace Flint {
       std::string m_fontName;
       uint16_t    m_fontWeight = 400;
       uint16_t    m_fontSize = 16;
+      float       m_textOpticalBias = 0.f;
 
       std::string m_text;
 

@@ -51,14 +51,14 @@ namespace Flint {
     inner.maxSize.x = std::max(0.f, constraints.maxSize.x - padH);
     inner.maxSize.y = std::max(0.f, constraints.maxSize.y - padV);
 
-    const bool vertical = (m_direction == UILayoutDirection::Vertical);
-    const bool horizontal = (m_direction == UILayoutDirection::Horizontal);
-    float      totalMain = 0.f;
-    float      maxCross = 0.f;
+    const bool  vertical = (m_direction == UILayoutDirection::Vertical);
+    const bool  horizontal = (m_direction == UILayoutDirection::Horizontal);
+    float       totalMain = 0.f;
+    float       maxCross = 0.f;
+    std::size_t visibleCount = 0;
 
-    for (std::size_t i = 0; i < m_children.size(); ++i) {
-      auto &child = m_children[i];
-      if (!child) {
+    for (auto &child : m_children) {
+      if (!child || !child->isVisible()) {
         continue;
       }
       UIConstraints childConstraints = inner;
@@ -78,9 +78,11 @@ namespace Flint {
         totalMain += desiredSize.x;
         maxCross = std::max(maxCross, desiredSize.y);
       }
-      if (i + 1 < m_children.size()) {
-        totalMain += m_gap;
-      }
+      ++visibleCount;
+    }
+
+    if (visibleCount > 1) {
+      totalMain += m_gap * static_cast<float>(visibleCount - 1);
     }
 
     if (vertical) {
@@ -109,7 +111,7 @@ namespace Flint {
 
     if (m_direction == UILayoutDirection::None) {
       for (const auto &child : m_children) {
-        if (!child) {
+        if (!child || !child->isVisible()) {
           continue;
         }
 
@@ -148,11 +150,12 @@ namespace Flint {
 
     const bool vertical = m_direction == UILayoutDirection::Vertical;
 
-    float fixedTotal = 0.f;
-    float growTotal = 0.f;
+    float       fixedTotal = 0.f;
+    float       growTotal = 0.f;
+    std::size_t visibleCount = 0;
 
     for (const auto &child : m_children) {
-      if (!child) {
+      if (!child || !child->isVisible()) {
         continue;
       }
 
@@ -165,10 +168,10 @@ namespace Flint {
       } else {
         fixedTotal += mainSize;
       }
+      ++visibleCount;
     }
 
-    const float totalSpacing = m_gap * static_cast<float>(
-                                         m_children.size() > 1 ? m_children.size() - 1 : 0);
+    const float totalSpacing = m_gap * static_cast<float>(visibleCount > 1 ? visibleCount - 1 : 0);
 
     const float mainSize = vertical ? contentH : contentW;
     const float remaining = mainSize - fixedTotal - totalSpacing;
@@ -177,7 +180,7 @@ namespace Flint {
     float cursor = vertical ? contentY : contentX;
 
     for (const auto &child : m_children) {
-      if (!child) {
+      if (!child || !child->isVisible()) {
         continue;
       }
 

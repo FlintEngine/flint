@@ -33,8 +33,15 @@ namespace Flint {
     if (!m_visible || m_text.empty()) {
       return;
     }
-    renderer.drawText(m_text, m_layoutRect.position.x, m_layoutRect.position.y,
-                      m_fontSize * m_displayScale, m_normalColor, m_fontName, m_fontWeight);
+    const float scaledFontSize = m_fontSize * m_displayScale;
+
+    const float glyphOffset = renderer.getGlyphCenterOffset(m_text, scaledFontSize, m_fontName,
+                                                            m_fontWeight);
+    const float boxCenter = m_layoutRect.position.y + m_layoutRect.size.y * 0.5f;
+
+    const float opticalShift = m_textOpticalBias * scaledFontSize;
+    renderer.drawText(m_text, m_layoutRect.position.x, boxCenter - glyphOffset - opticalShift,
+                      scaledFontSize, m_normalColor, m_fontName, m_fontWeight);
   }
 
 }
