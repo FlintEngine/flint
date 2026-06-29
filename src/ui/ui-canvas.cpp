@@ -514,17 +514,14 @@ namespace Flint {
       return false;
     }
 
-    for (auto it = m_fontCache.begin(); it != m_fontCache.end();) {
-      if (it->first.name == fontName && it->first.weight == weight) {
-        TTF_CloseFont(it->second);
-        it = m_fontCache.erase(it);
-      } else {
-        ++it;
+    std::erase_if(m_fontCache, [&](const auto &pair) {
+      if (pair.first.name == fontName) {
+        TTF_CloseFont(pair.second);
+        return true;
       }
-    }
-    std::erase_if(m_textCache, [&](const auto &entry) {
-      return entry.first.fontName == fontName && entry.first.weight == weight;
+      return false;
     });
+    std::erase_if(m_textCache, [&](const auto &pair) { return pair.first.fontName == fontName; });
 
     m_fontDataByWeight[{fontName, weight}] = std::move(data);
     return true;
@@ -552,7 +549,11 @@ namespace Flint {
     }
 
     if (!fontData || fontData->empty()) {
-      spdlog::error("UICanvas: no font '{}' weight {}", name, weight);
+      if (name != m_defaultFont) {
+        spdlog::warn("UICanvas: font '{}' not found, falling back to '{}'", name, m_defaultFont);
+        return getFont(m_defaultFont, fontSize, weight);
+      }
+      spdlog::error("UICanvas: default font '{}' has no data loaded", name);
       return nullptr;
     }
 
@@ -560,12 +561,17 @@ namespace Flint {
       SDL_IOFromConstMem(fontData->data(), static_cast<int>(fontData->size())), true, fontSize);
 
     if (!font) {
-      spdlog::error("UICanvas: TTF_OpenFontIO: {}", SDL_GetError());
+      spdlog::error("UICanvas: TTF_OpenFontIO '{}': {}", name, SDL_GetError());
       return nullptr;
+    }
+
+    if (name != m_defaultFont) {
+      if (TTF_Font *fallback = getFont(m_defaultFont, fontSize, weight)) {
+        TTF_AddFallbackFont(font, fallback);
+      }
     }
 
     m_fontCache[key] = font;
     return font;
   }
-
 }
