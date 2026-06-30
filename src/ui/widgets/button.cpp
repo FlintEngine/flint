@@ -127,15 +127,17 @@ namespace Flint {
     if (!m_text.empty()) {
       const float scaledFontSize = m_fontSize * m_displayScale;
       const float glyphOffset = canvas.getGlyphCenterOffset(m_text, scaledFontSize, m_fontName,
-                                                              m_fontWeight);
+                                                            m_fontWeight);
       const float boxCenter = m_layoutRect.position.y + m_layoutRect.size.y * 0.5f;
 
       const float opticalShift = m_textOpticalBias * scaledFontSize;
       float       textY = boxCenter - glyphOffset - opticalShift;
 
       canvas.drawText(m_text, textX, textY, scaledFontSize, currentColor(), m_fontName,
-                        m_fontWeight);
+                      m_fontWeight);
     }
+
+    UINode::render(canvas);
   }
 
 }
