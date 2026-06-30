@@ -29,12 +29,13 @@ namespace Flint {
   }
 
   void UINode::addChild(std::unique_ptr<UINode> child) {
-    if (child) {
-      child->m_parent = this;
-      if (m_context) {
-        child->setContext(m_context);
-      }
-      m_children.push_back(std::move(child));
+    if (!child) {
+      return;
+    }
+    child->m_parent = this;
+    m_children.push_back(std::move(child));
+    if (m_context) {
+      m_children.back()->setContext(m_context);
     }
   }
 
