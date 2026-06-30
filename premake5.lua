@@ -47,6 +47,7 @@ project "Flint"
         engine_root .. "/src",
     }
     externalincludedirs(vendor_includes)
+    flags { "MultiProcessorCompile" }
 
     filter { "system:windows" }
         cppdialect "c++20"
