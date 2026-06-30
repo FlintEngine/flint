@@ -122,13 +122,13 @@ namespace Flint {
               Vec2f pos = {0.f, 0.f};
               for (const auto &prop : child.properties) {
                 if (Utilities::equalsIgnoreCase(prop.name, "height")) {
-                  size.y = std::stof(prop.value);
+                  UIParser::parseFloat(prop.value, size.y);
                 } else if (Utilities::equalsIgnoreCase(prop.name, "width")) {
-                  size.x = std::stof(prop.value);
+                  UIParser::parseFloat(prop.value, size.x);
                 } else if (Utilities::equalsIgnoreCase(prop.name, "x")) {
-                  pos.x = std::stof(prop.value);
+                  UIParser::parseFloat(prop.value, pos.x);
                 } else if (Utilities::equalsIgnoreCase(prop.name, "y")) {
-                  pos.y = std::stof(prop.value);
+                  UIParser::parseFloat(prop.value, pos.y);
                 }
               }
 
@@ -159,17 +159,27 @@ namespace Flint {
       if (Utilities::equalsIgnoreCase(prop.name, "font-family")) {
         node->setFont(prop.value);
       } else if (Utilities::equalsIgnoreCase(prop.name, "font-size")) {
-        node->setFontSize(static_cast<uint16_t>(std::stoi(prop.value)));
+        if (int fontSize; UIParser::parseInt(prop.value, fontSize)) {
+          node->setFontSize(fontSize);
+        }
       } else if (Utilities::equalsIgnoreCase(prop.name, "font-weight")) {
-        node->setFontWeight(static_cast<uint16_t>(std::stoi(prop.value)));
+        if (int weight; UIParser::parseInt(prop.value, weight)) {
+          node->setFontWeight(static_cast<uint16_t>(weight));
+        }
+
       } else if (Utilities::equalsIgnoreCase(prop.name, "optical-bias")) {
-        node->setTextOpticalBias(std::stof(prop.value));
+        if (float val; UIParser::parseFloat(prop.value, val)) {
+          node->setTextOpticalBias(val);
+        }
       } else if (Utilities::equalsIgnoreCase(prop.name, "horizontal-align")) {
         node->setHorizontalAlign(UIParser::parseAlign(prop.value));
       } else if (Utilities::equalsIgnoreCase(prop.name, "vertical-align")) {
         node->setVerticalAlign(UIParser::parseAlign(prop.value));
       } else if (Utilities::equalsIgnoreCase(prop.name, "layout-grow")) {
-        node->setLayoutGrow(std::stof(prop.value));
+        if (float val; UIParser::parseFloat(prop.value, val)) {
+          node->setLayoutGrow(val);
+        }
+
       } else if (Utilities::equalsIgnoreCase(prop.name, "disabled")) {
         node->setEnabled(!UIParser::parseBool(prop.value));
       } else if (Utilities::equalsIgnoreCase(prop.name, "color")) {
@@ -179,19 +189,29 @@ namespace Flint {
       } else if (Utilities::equalsIgnoreCase(prop.name, "visible")) {
         node->setVisible(UIParser::parseBool(prop.value));
       } else if (Utilities::equalsIgnoreCase(prop.name, "height")) {
-        node->setSize({node->getSize().x, std::stof(prop.value)});
+        if (float val; UIParser::parseFloat(prop.value, val)) {
+          node->setSize({node->getSize().x, val});
+        }
       } else if (Utilities::equalsIgnoreCase(prop.name, "width")) {
-        node->setSize({std::stof(prop.value), node->getSize().y});
+        if (float val; UIParser::parseFloat(prop.value, val)) {
+          node->setSize({val, node->getSize().y});
+        }
       } else if (Utilities::equalsIgnoreCase(prop.name, "x")) {
-        node->setPosition({std::stof(prop.value), node->getPosition().y});
+        if (float val; UIParser::parseFloat(prop.value, val)) {
+          node->setPosition({val, node->getPosition().y});
+        }
       } else if (Utilities::equalsIgnoreCase(prop.name, "y")) {
-        node->setPosition({node->getPosition().x, std::stof(prop.value)});
+        if (float val; UIParser::parseFloat(prop.value, val)) {
+          node->setPosition({node->getPosition().x, val});
+        }
       }
     }
     if (auto button = dynamic_cast<UIButton *>(node)) {
       for (const auto &prop : dataNode.properties) {
         if (Utilities::equalsIgnoreCase(prop.name, "gap")) {
-          button->setIconGap(std::stof(prop.value));
+          if (float val; UIParser::parseFloat(prop.value, val)) {
+            button->setIconGap(val);
+          }
         }
       }
     }
@@ -201,16 +221,16 @@ namespace Flint {
 
       for (const auto &prop : dataNode.properties) {
         if (Utilities::equalsIgnoreCase(prop.name, "min")) {
-          min = std::stof(prop.value);
+          UIParser::parseFloat(prop.value, min);
           hasRange = true;
         } else if (Utilities::equalsIgnoreCase(prop.name, "max")) {
-          max = std::stof(prop.value);
+          UIParser::parseFloat(prop.value, max);
           hasRange = true;
         } else if (Utilities::equalsIgnoreCase(prop.name, "step")) {
-          step = std::stof(prop.value);
+          UIParser::parseFloat(prop.value, step);
           hasRange = true;
         } else if (Utilities::equalsIgnoreCase(prop.name, "value")) {
-          value = std::stof(prop.value);
+          UIParser::parseFloat(prop.value, value);
           hasValue = true;
         } else if (Utilities::equalsIgnoreCase(prop.name, "trackbar-color")) {
           slider->setTrackColor(UIParser::parseColor(prop.value));
@@ -222,11 +242,17 @@ namespace Flint {
                    Utilities::equalsIgnoreCase(prop.name, "width")) {
           continue;
         } else if (Utilities::equalsIgnoreCase(prop.name, "track-height")) {
-          slider->setTrackHeight(std::stof(prop.value));
+          if (float height; UIParser::parseFloat(prop.value, height)) {
+            slider->setTrackHeight(height);
+          }
         } else if (Utilities::equalsIgnoreCase(prop.name, "thumb-height")) {
-          slider->setThumbHeight(std::stof(prop.value));
+          if (float height; UIParser::parseFloat(prop.value, height)) {
+            slider->setThumbHeight(height);
+          }
         } else if (Utilities::equalsIgnoreCase(prop.name, "thumb-width")) {
-          slider->setThumbWidth(std::stof(prop.value));
+          if (float width; UIParser::parseFloat(prop.value, width)) {
+            slider->setThumbWidth(width);
+          }
         }
       }
 
@@ -241,7 +267,9 @@ namespace Flint {
         if (Utilities::equalsIgnoreCase(prop.name, "layout")) {
           panel->setLayout(UIParser::parseLayoutDirection(prop.value));
         } else if (Utilities::equalsIgnoreCase(prop.name, "gap")) {
-          panel->setGap(std::stof(prop.value));
+          if (float val; UIParser::parseFloat(prop.value, val)) {
+            panel->setGap(val);
+          }
         } else if (Utilities::equalsIgnoreCase(prop.name, "padding")) {
           panel->setPadding(UIParser::parsePadding(prop.value));
         }

@@ -223,7 +223,27 @@ namespace Flint {
     try {
       return std::stoi(value) != 0;
     } catch (...) {
-      spdlog::warn("Invalid bool value: '{}'", value);
+      spdlog::warn("[UIParser] Invalid bool value: '{}'", value);
+      return false;
+    }
+  }
+
+  bool UIParser::parseFloat(const std::string &inValue, float &outValue) {
+    try {
+      outValue = std::stof(inValue);
+      return true;
+    } catch (...) {
+      spdlog::error("[UIParser] Failed to parse float: {} is not a number", inValue);
+      return false;
+    }
+  }
+
+  bool UIParser::parseInt(const std::string &inValue, int &outValue) {
+    try {
+      outValue = std::stoi(inValue);
+      return true;
+    } catch (...) {
+      spdlog::error("[UIParser] Failed to parse integer: {} is not a number", inValue);
       return false;
     }
   }

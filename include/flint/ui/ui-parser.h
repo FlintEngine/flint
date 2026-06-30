@@ -45,6 +45,9 @@ namespace Flint {
 
       static bool parseBool(const std::string &value);
 
+      static bool parseFloat(const std::string &invalue, float &outValue);
+      static bool parseInt(const std::string &invalue, int &outValue);
+
     private:
       std::vector<Context> m_contexts;
 
