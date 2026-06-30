@@ -514,14 +514,24 @@ namespace Flint {
       return false;
     }
 
-    std::erase_if(m_fontCache, [&](const auto &pair) {
-      if (pair.first.name == fontName) {
-        TTF_CloseFont(pair.second);
-        return true;
+    if (fontName == m_defaultFont) {
+      for (auto font : m_fontCache | std::views::values) {
+        if (font) {
+          TTF_CloseFont(font);
+        }
       }
-      return false;
-    });
-    std::erase_if(m_textCache, [&](const auto &pair) { return pair.first.fontName == fontName; });
+      m_fontCache.clear();
+      m_textCache.clear();
+    } else {
+      std::erase_if(m_fontCache, [&](const auto &pair) {
+        if (pair.first.name == fontName) {
+          TTF_CloseFont(pair.second);
+          return true;
+        }
+        return false;
+      });
+      std::erase_if(m_textCache, [&](const auto &pair) { return pair.first.fontName == fontName; });
+    }
 
     m_fontDataByWeight[{fontName, weight}] = std::move(data);
     return true;
