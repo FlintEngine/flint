@@ -136,6 +136,9 @@ namespace Flint {
       }
 
       std::unique_ptr<UINode> releaseRoot() {
+        m_hoveredNode = nullptr;
+        m_focusedNode = nullptr;
+        m_textures.clear();
         return std::move(m_root);
       }
 
