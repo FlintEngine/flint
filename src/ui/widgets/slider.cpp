@@ -114,7 +114,7 @@ namespace Flint {
     switch (event.type) {
       case UIEventType::MouseButtonDown:
         {
-          if (m_layoutRect.contains(event.mousePosition)) {
+          if (event.mouseButton == SDL_BUTTON_LEFT && hitTest(event.mousePosition)) {
             m_dragging = true;
             updateValueFromMouse(event.mousePosition);
           }
@@ -123,6 +123,7 @@ namespace Flint {
 
       case UIEventType::MouseMove:
         {
+          m_hovered = hitTest(event.mousePosition);
           if (m_dragging) {
             updateValueFromMouse(event.mousePosition);
           }
@@ -131,7 +132,7 @@ namespace Flint {
 
       case UIEventType::MouseButtonUp:
         {
-          if (m_dragging) {
+          if (event.mouseButton == SDL_BUTTON_LEFT && m_dragging) {
             updateValueFromMouse(event.mousePosition);
             m_dragging = false;
           }
