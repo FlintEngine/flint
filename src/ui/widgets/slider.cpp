@@ -32,6 +32,9 @@ namespace Flint {
 
   void UISlider::setStyle(const SliderStyle &style) {
     m_sliderStyle = style;
+    m_sliderStyle.trackHeight = std::max(0.f, m_sliderStyle.trackHeight);
+    m_sliderStyle.thumbHeight = std::max(0.f, m_sliderStyle.thumbHeight);
+    m_sliderStyle.thumbWidth = std::max(0.f, m_sliderStyle.thumbWidth);
   }
 
   void UISlider::setTrackHeight(float height) {
