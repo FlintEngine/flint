@@ -9,6 +9,10 @@
 
 namespace Flint {
   bool UIParser::loadFromFile(const std::string &filePath, IAssetLoader *assetLoader) {
+    if (!assetLoader) {
+      spdlog::error("UI asset loader is null");
+      return false;
+    }
     tinyxml2::XMLDocument doc;
     if (!assetLoader->hasAsset(filePath)) {
       spdlog::error("File not found: {}", filePath);
@@ -124,7 +128,13 @@ namespace Flint {
       uint32_t    colorVal;
 
       try {
-        colorVal = std::stoul(hex, nullptr, 16);
+        size_t parsed = 0;
+        colorVal = std::stoul(hex, &parsed, 16);
+        if (parsed != hex.size()) {
+          spdlog::warn("Invalid hex color: '{}'", trimmed);
+          return {};
+        }
+
       } catch (...) {
         spdlog::warn("Invalid hex color: '{}'", trimmed);
         return {};
@@ -214,14 +224,17 @@ namespace Flint {
   }
 
   bool UIParser::parseBool(const std::string &value) {
-    if (Utilities::equalsIgnoreCase(value, "true")) {
+    std::string trimmed = value;
+    Utilities::trim(trimmed);
+
+    if (Utilities::equalsIgnoreCase(trimmed, "true")) {
       return true;
     }
-    if (Utilities::equalsIgnoreCase(value, "false")) {
+    if (Utilities::equalsIgnoreCase(trimmed, "false")) {
       return false;
     }
     try {
-      return std::stoi(value) != 0;
+      return std::stoi(trimmed) != 0;
     } catch (...) {
       spdlog::warn("[UIParser] Invalid bool value: '{}'", value);
       return false;
