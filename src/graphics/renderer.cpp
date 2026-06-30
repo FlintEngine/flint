@@ -279,35 +279,33 @@ namespace Flint {
 
     try {
       if (!m_uiPipeline.initialize(m_gpuDevice, getShaderFormat(), swapchainFormat)) {
-        spdlog::error("Failed to initialize UI pipeline");
-      } else {
-        spdlog::info("UI pipeline initialized successfully");
+        throw std::runtime_error("Failed to initialize UI pipeline");
       }
+      spdlog::info("UI pipeline initialized successfully");
+
       if (!m_spritePipeline.initialize(m_gpuDevice, getShaderFormat(), swapchainFormat)) {
-        spdlog::error("Failed to initialize sprite pipeline");
-      } else {
-        spdlog::info("Sprite pipeline initialized successfully");
+        throw std::runtime_error("Failed to initialize sprite pipeline");
       }
+      spdlog::info("Sprite pipeline initialized successfully");
 
       if (!m_shapePipeline.initialize(m_gpuDevice, getShaderFormat(), swapchainFormat)) {
-        spdlog::error("Failed to initialize shape pipeline");
-      } else {
-        spdlog::info("Shape pipeline initialized successfully");
+        throw std::runtime_error("Failed to initialize shape pipeline");
       }
+      spdlog::info("Shape pipeline initialized successfully");
 
       if (!m_primitivePipeline.initialize(m_gpuDevice, getShaderFormat(), swapchainFormat)) {
-        spdlog::error("Failed to initialize primitive pipeline");
-      } else {
-        spdlog::info("Primitive pipeline initialized successfully");
+        throw std::runtime_error("Failed to initialize primitive pipeline");
       }
+      spdlog::info("Primitive pipeline initialized successfully");
 
       if (!QuadVertexBuffer::getInstance().initialize(m_gpuDevice)) {
-        spdlog::error("Failed to initialize quad vertex buffer");
-      } else {
-        spdlog::info("Quad vertex buffer initialized successfully");
+        throw std::runtime_error("Failed to initialize quad vertex buffer");
       }
+      spdlog::info("Quad vertex buffer initialized successfully");
+
     } catch (const std::exception &e) {
-      spdlog::error("Failed to load shader bytecode from PAK: {}", e.what());
+      spdlog::critical("Critical failure during pipeline initialization setup: {}", e.what());
+      throw;
     }
   }
 
