@@ -47,7 +47,7 @@ namespace Flint {
        * down to registered callbacks.
        */
       void handleEvent(const UIEvent &event) override;
-      void render(UICanvas &renderer) const override;
+      void render(UICanvas &canvas) const override;
 
       /** @brief Embeds an asset image graphic item inside the structural margins of the widget. */
       void setIcon(std::unique_ptr<UISprite> icon, IconPlacement placement = IconPlacement::Left) {

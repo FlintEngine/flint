@@ -51,7 +51,7 @@ namespace Flint {
        * based on the layoutGrow properties tracked across child node listings.
        */
       void arrange(const Rect<float> &rect) override;
-      void render(UICanvas &renderer) const override;
+      void render(UICanvas &canvas) const override;
 
     private:
       UILayoutDirection m_direction = UILayoutDirection::Vertical;

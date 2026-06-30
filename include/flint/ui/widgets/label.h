@@ -27,7 +27,7 @@ namespace Flint {
        */
       void measure(UIConstraints constraints) override;
       void arrange(const Rect<float> &rect) override;
-      void render(UICanvas &renderer) const override;
+      void render(UICanvas &canvas) const override;
   };
 
 }

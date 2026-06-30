@@ -1,5 +1,7 @@
 #include "flint/ui/widgets/sprite.h"
 
+#include "flint/ui/ui-canvas.h"
+
 namespace Flint {
   UISprite::UISprite(GPUTexture &texture) {
     setTexture(texture);
@@ -27,12 +29,12 @@ namespace Flint {
     m_baseSize = {static_cast<float>(texture.getWidth()), static_cast<float>(texture.getHeight())};
   }
 
-  void UISprite::render(UICanvas &renderer) const {
+  void UISprite::render(UICanvas &canvas) const {
     if (!m_texture || !m_visible) {
       return;
     }
-    renderer.drawTexture(*m_texture, m_layoutRect, m_normalColor);
+    canvas.drawTexture(*m_texture, m_layoutRect, m_normalColor);
 
-    UINode::render(renderer);
+    UINode::render(canvas);
   }
 }

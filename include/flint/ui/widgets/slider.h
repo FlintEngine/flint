@@ -4,6 +4,7 @@
 #include <functional>
 
 namespace Flint {
+
   /**
    * @class UISlider
    * @brief An interactive value-selector bar supporting mouse dragging and gamepad focus
@@ -85,7 +86,7 @@ namespace Flint {
       void handleEvent(const UIEvent &event) override;
 
       /** @brief Draws the slider track background, active fill bar, and handle quad. */
-      void render(UICanvas &renderer) const override;
+      void render(UICanvas &canvas) const override;
 
       /** @copydoc UINode::consumesDirectionalInput
        * @note Returns true to block focus shifts while adjusting slider values.

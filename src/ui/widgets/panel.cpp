@@ -213,13 +213,13 @@ namespace Flint {
     }
   }
 
-  void UIPanel::render(UICanvas &renderer) const {
+  void UIPanel::render(UICanvas &canvas) const {
     if (!m_visible) {
       return;
     }
     for (const auto &child : m_children) {
       if (child) {
-        child->render(renderer);
+        child->render(canvas);
       }
     }
   }

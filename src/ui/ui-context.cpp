@@ -263,12 +263,12 @@ namespace Flint {
     }
   }
 
-  void UIContext::render(UICanvas &renderer) const {
+  void UIContext::render(UICanvas &canvas) const {
     if (!m_root) {
       return;
     }
 
-    const Vec2f screenSize = renderer.getScreenSize();
+    const Vec2f screenSize = canvas.getScreenSize();
     if (screenSize != m_lastLayoutSize) {
       m_layoutDirty = true;
       m_lastLayoutSize = screenSize;
@@ -281,14 +281,14 @@ namespace Flint {
       };
       const UIConstraints constraints{
         {0.f, 0.f},
-        screenSize, m_displayScale, &renderer
+        screenSize, m_displayScale, &canvas
       };
       m_root->measure(constraints);
       m_root->arrange(screen);
       m_layoutDirty = false;
     }
 
-    m_root->render(renderer);
+    m_root->render(canvas);
   }
 
   UINode *UIContext::findById(const std::string &id) const {

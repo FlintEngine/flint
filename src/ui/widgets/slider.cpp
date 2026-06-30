@@ -1,5 +1,8 @@
 #include "flint/ui/widgets/slider.h"
 
+#include "flint/graphics/color.h"
+#include "flint/ui/ui-canvas.h"
+
 #include <spdlog/spdlog.h>
 
 #include <algorithm>
@@ -157,7 +160,7 @@ namespace Flint {
     UINode::handleEvent(event);
   }
 
-  void UISlider::render(UICanvas &renderer) const {
+  void UISlider::render(UICanvas &canvas) const {
     if (!isVisible()) {
       return;
     }
@@ -190,11 +193,11 @@ namespace Flint {
       {scaledThumbWidth,                  scaledThumbHeight},
     };
 
-    renderer.drawRect(track, m_sliderStyle.trackColor);
-    renderer.drawRect(fill, m_sliderStyle.fillColor);
-    renderer.drawRect(thumb, currentColor());
+    canvas.drawRect(track, m_sliderStyle.trackColor);
+    canvas.drawRect(fill, m_sliderStyle.fillColor);
+    canvas.drawRect(thumb, currentColor());
 
-    UINode::render(renderer);
+    UINode::render(canvas);
   }
 
   bool UISlider::hitTest(Vec2f point) const {

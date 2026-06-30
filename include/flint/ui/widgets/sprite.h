@@ -1,4 +1,5 @@
 #pragma once
+#include "flint/graphics/gpu/gpu-texture.h"
 #include "flint/ui/ui-node.h"
 
 namespace Flint {
@@ -23,7 +24,7 @@ namespace Flint {
 
       void measure(UIConstraints constraints) override;
       void arrange(const Rect<float> &rect) override;
-      void render(UICanvas &renderer) const override;
+      void render(UICanvas &canvas) const override;
 
     private:
       GPUTexture *m_texture = nullptr;

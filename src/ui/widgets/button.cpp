@@ -42,7 +42,7 @@ namespace Flint {
 
     if (constraints.canvas && !m_text.empty()) {
       Vec2f measured = constraints.canvas->measureText(m_text, m_fontSize * m_displayScale,
-                                                         m_fontName, m_fontWeight);
+                                                       m_fontName, m_fontWeight);
       textW = measured.x;
       textH = measured.y;
       height = iconH > textH ? iconH : textH;
@@ -112,13 +112,13 @@ namespace Flint {
     }
   }
 
-  void UIButton::render(UICanvas &renderer) const {
+  void UIButton::render(UICanvas &canvas) const {
     if (!m_visible) {
       return;
     }
     if (m_icon) {
       m_icon->setColor(currentColor());
-      m_icon->render(renderer);
+      m_icon->render(canvas);
     }
     float textX = m_layoutRect.position.x;
     if (m_icon && m_iconPlacement == IconPlacement::Left) {
@@ -126,14 +126,14 @@ namespace Flint {
     }
     if (!m_text.empty()) {
       const float scaledFontSize = m_fontSize * m_displayScale;
-      const float glyphOffset = renderer.getGlyphCenterOffset(m_text, scaledFontSize, m_fontName,
+      const float glyphOffset = canvas.getGlyphCenterOffset(m_text, scaledFontSize, m_fontName,
                                                               m_fontWeight);
       const float boxCenter = m_layoutRect.position.y + m_layoutRect.size.y * 0.5f;
 
       const float opticalShift = m_textOpticalBias * scaledFontSize;
       float       textY = boxCenter - glyphOffset - opticalShift;
 
-      renderer.drawText(m_text, textX, textY, scaledFontSize, currentColor(), m_fontName,
+      canvas.drawText(m_text, textX, textY, scaledFontSize, currentColor(), m_fontName,
                         m_fontWeight);
     }
   }

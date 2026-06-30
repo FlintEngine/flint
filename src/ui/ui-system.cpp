@@ -1,8 +1,8 @@
 #include "flint/ui/ui-system.h"
 
 #include "flint/input/event.h"
-#include "flint/ui/ui-canvas.h"
 #include "flint/ui/ui-builder.h"
+#include "flint/ui/ui-canvas.h"
 #include "flint/ui/ui-parser.h"
 
 #include <spdlog/spdlog.h>
@@ -112,9 +112,9 @@ namespace Flint {
     m_activeContext->handleEvent(uiEvent);
   }
 
-  void UISystem::render(UICanvas &renderer) const {
+  void UISystem::render(UICanvas &canvas) const {
     if (m_activeContext) {
-      m_activeContext->render(renderer);
+      m_activeContext->render(canvas);
     }
   }
 

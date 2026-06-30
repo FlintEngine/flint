@@ -1,5 +1,6 @@
 #pragma once
 
+#include "flint/graphics/gpu/gpu-texture.h"
 #include "flint/ui/ui-event.h"
 #include "flint/ui/ui-node.h"
 
@@ -74,7 +75,7 @@ namespace Flint {
        * @param event The translated input payload configuration packet.
        * @see UIInputMode, UIEventType
        */
-      void render(UICanvas &renderer) const;
+      void render(UICanvas &canvas) const;
 
       /**
        * @brief Performs a linear tree-search traversal to locate a specific element matching the
@@ -165,5 +166,4 @@ namespace Flint {
       float       m_displayScale = 1.f;
       UIInputMode m_inputMode = UIInputMode::Mouse;
   };
-
 }

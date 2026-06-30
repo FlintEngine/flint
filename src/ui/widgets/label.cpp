@@ -15,7 +15,7 @@ namespace Flint {
     float       desiredHeight = scaledFontSize;
     if (constraints.canvas && !m_text.empty()) {
       const auto measured = constraints.canvas->measureText(m_text, scaledFontSize, m_fontName,
-                                                              m_fontWeight);
+                                                            m_fontWeight);
       desiredWidth = measured.x;
       desiredHeight = measured.y;
     }
@@ -29,18 +29,18 @@ namespace Flint {
     };
   }
 
-  void UILabel::render(UICanvas &renderer) const {
+  void UILabel::render(UICanvas &canvas) const {
     if (!m_visible || m_text.empty()) {
       return;
     }
     const float scaledFontSize = m_fontSize * m_displayScale;
 
-    const float glyphOffset = renderer.getGlyphCenterOffset(m_text, scaledFontSize, m_fontName,
+    const float glyphOffset = canvas.getGlyphCenterOffset(m_text, scaledFontSize, m_fontName,
                                                             m_fontWeight);
     const float boxCenter = m_layoutRect.position.y + m_layoutRect.size.y * 0.5f;
 
     const float opticalShift = m_textOpticalBias * scaledFontSize;
-    renderer.drawText(m_text, m_layoutRect.position.x, boxCenter - glyphOffset - opticalShift,
+    canvas.drawText(m_text, m_layoutRect.position.x, boxCenter - glyphOffset - opticalShift,
                       scaledFontSize, m_normalColor, m_fontName, m_fontWeight);
   }
 

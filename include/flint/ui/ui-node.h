@@ -1,6 +1,6 @@
 #pragma once
+#include "flint/graphics/color.h"
 #include "flint/math/types.h"
-#include "flint/ui/ui-canvas.h"
 #include "flint/ui/ui-event.h"
 #include "flint/ui/ui-types.h"
 
@@ -10,6 +10,7 @@
 
 namespace Flint {
   class UIContext;
+  class UICanvas;
 
   /**
    * @class UINode
@@ -155,7 +156,7 @@ namespace Flint {
 
       /** @brief Pushes current styling rules and geometries straight down to the active pipeline
        * vertex drawing queue arrays. */
-      virtual void render(UICanvas &renderer) const;
+      virtual void render(UICanvas &canvas) const;
 
       /** @brief Dictates if keyboard selection trackers or gamepad vectors can snap control focuses
        * onto this item. */

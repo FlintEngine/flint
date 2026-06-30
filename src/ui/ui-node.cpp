@@ -1,5 +1,6 @@
 #include "flint/ui/ui-node.h"
 
+#include "flint/graphics/color.h"
 #include "flint/ui/ui-context.h"
 
 #include <spdlog/spdlog.h>
@@ -132,13 +133,13 @@ namespace Flint {
     }
   }
 
-  void UINode::render(UICanvas &renderer) const {
+  void UINode::render(UICanvas &canvas) const {
     if (!m_visible) {
       return;
     }
     for (const auto &child : m_children) {
       if (child) {
-        child->render(renderer);
+        child->render(canvas);
       }
     }
   }
