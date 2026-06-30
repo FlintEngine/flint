@@ -1,7 +1,10 @@
 ﻿#include "flint/core/application.h"
 
+#include "flint/fonts/noto-sans-regular.h"
 #include "flint/graphics/renderer.h"
 #include "flint/input/input.h"
+#include "flint/ui/ui-builder.h"
+#include "flint/ui/ui-parser.h"
 #include "flint/window/sdl-window.h"
 
 #include <SDL3/SDL.h>
@@ -59,7 +62,21 @@ namespace Flint {
     m_window = std::make_unique<SdlWindow>(m_config.app, m_backend);
     m_gpuRenderer = std::make_unique<GPURenderer>(m_window.get(), m_assetLoader,
                                                   getShaderFormat(m_backend));
+    m_uiCanvas = std::make_unique<UICanvas>(*m_gpuRenderer);
+
+    if (m_config.engine.embedDefaultFont) {
+      std::vector<char> fontData(reinterpret_cast<const char *>(NotoSans_Regular_ttf),
+                                 reinterpret_cast<const char *>(NotoSans_Regular_ttf) +
+                                   NotoSans_Regular_ttf_len);
+      m_uiCanvas->loadFont(std::move(fontData), "default", 400);
+      m_uiCanvas->setDefaultFont("default");
+    } else {
+      spdlog::warn("Application: embedDefaultFont is disabled — "
+                   "call loadFont() and setDefaultFont() in onInit() before any UI renders");
+    }
+
     updateDisplayScale();
+
     if (m_config.engine.enableAudio) {
       m_audioEngine.init();
     }
@@ -124,6 +141,25 @@ namespace Flint {
             updateDisplayScale();
             break;
           }
+        case EventType::WindowResized:
+          {
+            auto            windowSize = m_window->getSize();
+            SDL_GPUViewport viewport = {.x = 0,
+                                        .y = 0,
+                                        .w = static_cast<float>(windowSize.x),
+                                        .h = static_cast<float>(windowSize.y),
+                                        .min_depth = 0.f,
+                                        .max_depth = 1.f};
+            m_gpuRenderer->setViewport(viewport);
+
+            if (auto *ctx = getUISystem().getActiveContext()) {
+              if (auto *root = ctx->getRoot()) {
+                root->setSize({static_cast<float>(std::clamp(windowSize.x, 300, 1000)),
+                               static_cast<float>(windowSize.y)});
+              }
+            }
+            break;
+          }
         case EventType::Quit:
           {
             spdlog::info("Global: Quit requested");
@@ -135,12 +171,13 @@ namespace Flint {
             break;
           }
       }
+      m_uiSystem.handleEvent(event);
     });
   }
 
   void Application::updateDisplayScale() {
-    m_displayScale = SDL_GetWindowDisplayScale(
-        static_cast<SDL_Window *>(m_window->getNativeHandle()));
+    float scale = SDL_GetWindowDisplayScale(static_cast<SDL_Window *>(m_window->getNativeHandle()));
+    m_uiSystem.setDisplayScale(scale);
   }
 
   void Application::run() {
@@ -174,7 +211,12 @@ namespace Flint {
 
       if (!m_minimized && m_gpuRenderer && m_gpuRenderer->beginFrame()) {
         state->render(*m_gpuRenderer, *m_window);
+        const auto sz = m_window->getSize();
+        m_uiCanvas->setScreenSize({static_cast<float>(sz.x), static_cast<float>(sz.y)});
         m_gpuRenderer->draw();
+        m_uiSystem.render(*m_uiCanvas);
+        m_uiCanvas->uploadGeometry();
+        m_uiCanvas->flushDrawCalls();
         m_gpuRenderer->endFrame();
       } else {
         SDL_Delay(1);
@@ -182,6 +224,27 @@ namespace Flint {
     }
 
     onShutdown();
+  }
+
+  std::string Application::loadUIContent(const std::string &filePath) {
+    UIParser parser;
+    if (!parser.loadFromFile(filePath, &m_assetLoader)) {
+      spdlog::error("Failed to load and parse UI file: {}", filePath);
+      return "";
+    }
+    const auto &parsedContexts = parser.getContexts();
+    if (parsedContexts.empty()) {
+      spdlog::error("UI file loaded, but contained zero <context> layouts: {}", filePath);
+      return "";
+    }
+
+    UIBuilder builder(m_assetLoader, m_gpuRenderer->getGPUDevice());
+    for (const Context &layoutData : parsedContexts) {
+      UIContext *ctx = m_uiSystem.createContext(layoutData.name);
+      builder.build(*ctx, layoutData);
+    }
+
+    return parsedContexts.front().name;
   }
 
   void Application::close() {
@@ -194,7 +257,7 @@ namespace Flint {
     if (m_window && m_window->isOpen()) {
       m_window->close();
     }
-
+    m_uiCanvas.reset();
     m_gpuRenderer.reset();
     m_window.reset();
 

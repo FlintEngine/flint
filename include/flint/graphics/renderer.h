@@ -7,6 +7,7 @@
 #include "flint/graphics/pipelines/primitives-pipeline.h"
 #include "flint/graphics/pipelines/shape-pipeline.h"
 #include "flint/graphics/pipelines/sprite-pipeline.h"
+#include "flint/graphics/pipelines/ui-pipeline.h"
 #include "flint/window/IWindow.h"
 
 #include <memory>
@@ -150,6 +151,11 @@ namespace Flint {
         return m_gpuDevice;
       }
 
+      /** @brief Return the asset loader (used by UICanvas for font loading). */
+      IAssetLoader &getAssetLoader() const {
+        return m_assetLoader;
+      }
+
       /**
        * @brief Return the default full-screen viewport.
        */
@@ -164,6 +170,11 @@ namespace Flint {
        * the GPU device.
        */
       SDL_Renderer *getSDLRenderer() const;
+
+      /** @brief Return a reference to the UI pipeline. **/
+      UIPipeline &getUIPipeline() {
+        return m_uiPipeline;
+      }
 
       /** @brief Return a reference to the sprite pipeline. */
       SpritePipeline &getSpritePipeline() {
@@ -180,6 +191,10 @@ namespace Flint {
         return m_primitivePipeline;
       }
 
+      [[nodiscard]] SDL_GPUTexture *getWhiteTexture() {
+        return m_defaultWhiteTexture;
+      }
+
     private:
       IWindow              *m_iWindow = nullptr;
       SDL_Window           *m_sdlWindow = nullptr;
@@ -193,6 +208,7 @@ namespace Flint {
       std::vector<DrawCommand> m_commands;
       FloatRect                m_currentCameraView = FloatRect({0, 0}, {320, 180});
 
+      UIPipeline        m_uiPipeline;
       SpritePipeline    m_spritePipeline;
       ShapePipeline     m_shapePipeline;
       PrimitivePipeline m_primitivePipeline;

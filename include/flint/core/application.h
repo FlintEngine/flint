@@ -3,6 +3,8 @@
 #include "flint/audio/audio.h"
 #include "flint/core/asset-loader.h"
 #include "flint/core/state.h"
+#include "flint/ui/ui-canvas.h"
+#include "flint/ui/ui-system.h"
 #include "flint/window/IWindow.h"
 
 #include <memory>
@@ -35,9 +37,21 @@ namespace Flint {
       }
 
       /** @brief returns A reference to the GPU renderer. **/
-      GPURenderer &getRenderer() {
+      GPURenderer &getRenderer() const {
         return *m_gpuRenderer;
       }
+
+      /** @brief Returns the UI system. **/
+      UISystem &getUISystem() {
+        return m_uiSystem;
+      }
+
+      /** @brief Returns the UI renderer. **/
+      UICanvas &getUICanvas() {
+        return *m_uiCanvas;
+      }
+
+      std::string loadUIContent(const std::string &filePath);
 
       /** @brief returns A reference to the state manager. **/
       StateManager &getStateManager() {
@@ -56,10 +70,6 @@ namespace Flint {
 
       const FlintConfig &getConfig() const {
         return m_config;
-      }
-
-      float getDisplayScale() const {
-        return m_displayScale;
       }
 
       virtual void close();
@@ -101,8 +111,9 @@ namespace Flint {
       std::unique_ptr<IWindow>     m_window;
       Audio                        m_audioEngine;
       std::unique_ptr<GPURenderer> m_gpuRenderer;
+      UISystem                     m_uiSystem;
+      std::unique_ptr<UICanvas>    m_uiCanvas;
       StateManager                 m_stateManager;
       bool                         m_minimized = false;
-      float                        m_displayScale = 1.0f;
   };
 }

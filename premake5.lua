@@ -9,6 +9,7 @@ local vendor_includes = {
     engine_root .. "/vendor/sdl_ttf/include",
     engine_root .. "/vendor/sdl_mixer/include",
     engine_root .. "/vendor/spdlog/include",
+    engine_root .. "/vendor/tinyxml"
 }
 
 -- Workspace-relative paths — required by Xcode so it can resolve
@@ -19,6 +20,7 @@ local vendor_includes_xcode = {
     "%{wks.location}/engine/vendor/sdl_ttf/include",
     "%{wks.location}/engine/vendor/sdl_mixer/include",
     "%{wks.location}/engine/vendor/spdlog/include",
+    "%{wks.location}/engine/vendor/tinyxml",
 }
 
 -- Expose to the game premake so it can reference vendors without

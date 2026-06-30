@@ -215,6 +215,7 @@ namespace Flint {
       spdlog::error("Failed to create default white texture");
       return;
     }
+    GPU_TRACK_TEXTURE(m_defaultWhiteTexture, "Default White Texture");
 
     SDL_GPUTransferBufferCreateInfo transferBufferInfo = {};
     transferBufferInfo.usage = SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD;
@@ -229,8 +230,7 @@ namespace Flint {
 
     void *data = SDL_MapGPUTransferBuffer(m_gpuDevice, transferBuffer, false);
     if (data) {
-      unsigned char white[4] = {255, 255, 255, 255};
-      memcpy(data, white, 4);
+      memcpy(data, &Colors::white, 4);
       SDL_UnmapGPUTransferBuffer(m_gpuDevice, transferBuffer);
     }
 
@@ -278,37 +278,40 @@ namespace Flint {
                                                                             m_sdlWindow);
 
     try {
-      if (!m_spritePipeline.initialize(m_gpuDevice, getShaderFormat(), swapchainFormat)) {
-        spdlog::error("Failed to initialize sprite pipeline");
-      } else {
-        spdlog::info("Sprite pipeline initialized successfully");
+      if (!m_uiPipeline.initialize(m_gpuDevice, getShaderFormat(), swapchainFormat)) {
+        throw std::runtime_error("Failed to initialize UI pipeline");
       }
+      spdlog::info("UI pipeline initialized successfully");
+
+      if (!m_spritePipeline.initialize(m_gpuDevice, getShaderFormat(), swapchainFormat)) {
+        throw std::runtime_error("Failed to initialize sprite pipeline");
+      }
+      spdlog::info("Sprite pipeline initialized successfully");
 
       if (!m_shapePipeline.initialize(m_gpuDevice, getShaderFormat(), swapchainFormat)) {
-        spdlog::error("Failed to initialize shape pipeline");
-      } else {
-        spdlog::info("Shape pipeline initialized successfully");
+        throw std::runtime_error("Failed to initialize shape pipeline");
       }
+      spdlog::info("Shape pipeline initialized successfully");
 
       if (!m_primitivePipeline.initialize(m_gpuDevice, getShaderFormat(), swapchainFormat)) {
-        spdlog::error("Failed to initialize primitive pipeline");
-      } else {
-        spdlog::info("Primitive pipeline initialized successfully");
+        throw std::runtime_error("Failed to initialize primitive pipeline");
       }
+      spdlog::info("Primitive pipeline initialized successfully");
 
       if (!QuadVertexBuffer::getInstance().initialize(m_gpuDevice)) {
-        spdlog::error("Failed to initialize quad vertex buffer");
-      } else {
-        spdlog::info("Quad vertex buffer initialized successfully");
+        throw std::runtime_error("Failed to initialize quad vertex buffer");
       }
+      spdlog::info("Quad vertex buffer initialized successfully");
+
     } catch (const std::exception &e) {
-      spdlog::error("Failed to load shader bytecode from PAK: {}", e.what());
+      spdlog::critical("Critical failure during pipeline initialization setup: {}", e.what());
+      throw;
     }
   }
 
   void GPURenderer::cleanupPipelines() {
     if (m_defaultWhiteTexture) {
-      SDL_ReleaseGPUTexture(m_gpuDevice, m_defaultWhiteTexture);
+      GPU_RELEASE_TEXTURE(m_gpuDevice, m_defaultWhiteTexture);
       m_defaultWhiteTexture = nullptr;
     }
     if (m_defaultSampler) {
@@ -318,6 +321,7 @@ namespace Flint {
     CircleShape::setDefaultWhiteTexture(nullptr, nullptr);
     RectangleShape::setDefaultWhiteTexture(nullptr, nullptr);
 
+    m_uiPipeline.cleanup();
     m_spritePipeline.cleanup();
     m_shapePipeline.cleanup();
     m_primitivePipeline.cleanup();

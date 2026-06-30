@@ -55,6 +55,9 @@ namespace Flint {
        */
       virtual void onExit() {
       }
+
+    protected:
+      std::string m_contextName;
   };
 
   /**

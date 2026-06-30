@@ -69,6 +69,8 @@ namespace Flint {
         y /= scalar;
         return *this;
       }
+
+      bool operator==(const Vec2 &other) const = default;
   };
 
   using Vec2i = Vec2<int>;
