@@ -1,9 +1,13 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # =============================================================================
 # Flint Engine — Built-in Shader Generator
 #
-# Compiles engine-owned GLSL shaders to SPIR-V and MSL, then writes each
+# Compiles engine-owned GLSL shaders to SPIR-V and MSL (on macos), then writes each
 # output as a C++ header containing embedded byte arrays.
+#
+# Skips any shader whose generated header is already newer than its source,
+# so unchanged shaders do not force pipeline .cpp recompiles every build.
+# Pass --force to regenerate everything regardless of timestamps.
 #
 # Requirements:
 #   glslc       — shader compiler (part of Vulkan SDK / shaderc)
@@ -11,13 +15,13 @@
 #   xxd         — hex dump utility (standard on Linux/macOS)
 #
 # Usage:
-#   ./scripts/generate-shaders.sh
+#   ./scripts/generate-shaders.sh [--force]
 #
 # Output:
 #   engine/src/generated/<name>_<stage>_spv.h   (SPIR-V bytes)
 #   engine/src/generated/<name>_<stage>_msl.h   (MSL source string, macOS only)
 # =============================================================================
-set -e
+set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ENGINE_DIR="$SCRIPT_DIR/.."
@@ -29,21 +33,56 @@ TMP_DIR="$OUT_DIR/tmp"
 # Helpers
 # ─────────────────────────────────────────────────────────────────────────────
 
+FORCE=0
+if [[ "${1:-}" == "--force" ]]; then
+    FORCE=1
+fi
+
+IS_MACOS=false
+if [[ "${OSTYPE:-}" == darwin* ]]; then
+    IS_MACOS=true
+fi
+
+GENERATED=0
+FAILED=0
+SKIPPED=0
+
 check_tools() {
     if ! command -v glslc &>/dev/null; then
         echo "ERROR: glslc not found. Install the Vulkan SDK or shaderc."
         exit 1
     fi
+
     if ! command -v xxd &>/dev/null; then
         echo "ERROR: xxd not found."
         exit 1
     fi
-    if [[ "$OSTYPE" == "darwin"* ]]; then
-        if ! command -v spirv-cross &>/dev/null; then
-            echo "ERROR: spirv-cross not found. Install via: brew install spirv-cross"
-            exit 1
-        fi
+
+    if $IS_MACOS && ! command -v spirv-cross &>/dev/null; then
+        echo "ERROR: spirv-cross not found. Install via: brew install spirv-cross"
+        exit 1
     fi
+}
+
+is_newer_or_same() {
+    local src_file="$1"
+    local out_file="$2"
+
+    [[ -f "$out_file" ]] || return 1
+    [[ "$out_file" -nt "$src_file" || "$out_file" -ef "$src_file" ]] && return 0
+
+    local src_time
+    local out_time
+
+    if stat -f "%m" "$src_file" &>/dev/null; then
+        src_time="$(stat -f "%m" "$src_file")"
+        out_time="$(stat -f "%m" "$out_file")"
+    else
+        src_time="$(stat -c "%Y" "$src_file")"
+        out_time="$(stat -c "%Y" "$out_file")"
+    fi
+
+    [[ "$out_time" -ge "$src_time" ]]
 }
 
 # Writes a SPIR-V .spv file as a C++ header with embedded byte array.
@@ -59,7 +98,7 @@ write_spv_header() {
     local var_prefix="$3"
     local src_name="$4"
     local spv_size
-    spv_size=$(wc -c < "$spv_file")
+    spv_size="$(wc -c < "$spv_file" | tr -d '[:space:]')"
 
     cat > "$out_file" << EOF
 #pragma once
@@ -122,13 +161,77 @@ EOF
 # Main
 # ─────────────────────────────────────────────────────────────────────────────
 
+process_shader() {
+    local src_file="$1"
+
+    local basename
+    local name
+    local stage
+    local var_prefix
+
+    basename="$(basename "$src_file")"
+    name="${basename%.*}"
+    stage="${basename##*.}"
+    var_prefix="${name}_${stage}"
+
+    local spv_file="$TMP_DIR/${var_prefix}.spv"
+    local msl_file="$TMP_DIR/${var_prefix}.msl"
+    local spv_header="$OUT_DIR/${var_prefix}_spv.h"
+    local msl_header="$OUT_DIR/${var_prefix}_msl.h"
+
+    if [[ "$FORCE" -eq 0 ]]; then
+        local up_to_date=true
+
+        if ! is_newer_or_same "$src_file" "$spv_header"; then
+            up_to_date=false
+        fi
+
+        if $IS_MACOS && ! is_newer_or_same "$src_file" "$msl_header"; then
+            up_to_date=false
+        fi
+
+        if $up_to_date; then
+            echo "  [skip]  $basename (up to date)"
+            echo ""
+            SKIPPED=$((SKIPPED + 1))
+            return
+        fi
+    fi
+
+    echo "  [GLSL to SPIR-V]  $basename ..."
+    if ! glslc -fshader-stage="$stage" "$src_file" -o "$spv_file"; then
+        echo "  FAILED"
+        FAILED=$((FAILED + 1))
+        return
+    fi
+    echo "  ok"
+
+    echo "  [SPIR-V to SPV header]  ${var_prefix}_spv.h ..."
+    write_spv_header "$spv_file" "$spv_header" "$var_prefix" "$basename"
+    echo "  ok"
+
+    if $IS_MACOS; then
+        echo "  [SPIR-V to MSL]  $basename ..."
+        if ! spirv-cross --msl "$spv_file" --output "$msl_file"; then
+            echo "  FAILED"
+            FAILED=$((FAILED + 1))
+            return
+        fi
+        echo "  ok"
+
+        echo "  [MSL to MSL header]  ${var_prefix}_msl.h ..."
+        write_msl_header "$msl_file" "$msl_header" "$var_prefix" "$basename"
+        echo "  ok"
+    fi
+
+    echo ""
+    GENERATED=$((GENERATED + 1))
+}
+
 check_tools
 
 mkdir -p "$OUT_DIR"
 mkdir -p "$TMP_DIR"
-
-IS_MACOS=false
-[[ "$OSTYPE" == "darwin"* ]] && IS_MACOS=true
 
 echo "===================================================="
 echo "  Flint Engine — Shader Generation"
@@ -138,62 +241,20 @@ echo "  macOS   : $IS_MACOS"
 echo "===================================================="
 echo ""
 
-GENERATED=0
-FAILED=0
-
 shopt -s nullglob
 
-for SRC_FILE in "$SHADER_DIR"/*.{vert,frag}; do
+for SRC_FILE in "$SHADER_DIR"/*.vert "$SHADER_DIR"/*.frag; do
     [[ -f "$SRC_FILE" ]] || continue
-
-    BASENAME="$(basename "$SRC_FILE")"   # e.g. sprite.vert
-    NAME="${BASENAME%.*}"                # e.g. sprite
-    STAGE="${BASENAME##*.}"              # e.g. vert
-    VAR_PREFIX="${NAME}_${STAGE}"        # e.g. sprite_vert
-
-    SPV_FILE="$TMP_DIR/${VAR_PREFIX}.spv"
-    MSL_FILE="$TMP_DIR/${VAR_PREFIX}.msl"
-    SPV_HEADER="$OUT_DIR/${VAR_PREFIX}_spv.h"
-    MSL_HEADER="$OUT_DIR/${VAR_PREFIX}_msl.h"
-
-    echo -n "  [GLSL → SPIR-V]  $BASENAME ... "
-    if glslc -fshader-stage="$STAGE" "$SRC_FILE" -o "$SPV_FILE" 2>&1; then
-        SPV_SIZE=$(wc -c < "$SPV_FILE")
-        echo "ok  (${SPV_SIZE} bytes)"
-    else
-        echo "FAILED"
-        FAILED=$((FAILED + 1))
-        continue
-    fi
-
-    echo -n "  [SPIR-V → SPV header]  ${VAR_PREFIX}_spv.h ... "
-    write_spv_header "$SPV_FILE" "$SPV_HEADER" "$VAR_PREFIX" "$BASENAME"
-    echo "ok"
-
-    if $IS_MACOS; then
-        echo -n "  [SPIR-V → MSL]  $BASENAME ... "
-        if spirv-cross --msl "$SPV_FILE" --output "$MSL_FILE" 2>&1; then
-            echo "ok"
-            echo -n "  [MSL → MSL header]  ${VAR_PREFIX}_msl.h ... "
-            write_msl_header "$MSL_FILE" "$MSL_HEADER" "$VAR_PREFIX" "$BASENAME"
-            echo "ok"
-        else
-            echo "FAILED"
-            FAILED=$((FAILED + 1))
-        fi
-    fi
-
-    GENERATED=$((GENERATED + 1))
-    echo ""
+    process_shader "$SRC_FILE"
 done
 
 rm -rf "$TMP_DIR"
 
 echo "===================================================="
-if [[ $FAILED -eq 0 ]]; then
-    echo "  Done. $GENERATED shader(s) generated."
+if [[ "$FAILED" -eq 0 ]]; then
+    echo "  Done. $GENERATED generated, $SKIPPED up to date."
 else
-    echo "  Done with errors. $GENERATED ok, $FAILED failed."
+    echo "  Done with errors. $GENERATED ok, $SKIPPED skipped, $FAILED failed."
     exit 1
 fi
 echo "===================================================="

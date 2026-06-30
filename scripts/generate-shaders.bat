@@ -6,13 +6,16 @@
 :: as a C++ header containing embedded byte arrays.
 ::
 :: Discovers all *.vert and *.frag files in res\shaders automatically.
+:: Skips any shader whose generated header is already newer than its source,
+:: so unchanged shaders do not force pipeline .cpp recompiles every build.
+:: Pass --force to regenerate everything regardless of timestamps.
 ::
 :: Requirements:
 ::   glslc.exe  - shader compiler (part of Vulkan SDK)
 ::   xxd.exe    - hex dump utility (Git for Windows ships this)
 ::
 :: Usage:
-::   scripts\generate-shaders.bat
+::   scripts\generate-shaders.bat [--force]
 :: =============================================================================
 setlocal enabledelayedexpansion
 
@@ -21,6 +24,9 @@ set ENGINE_DIR=%SCRIPT_DIR%..
 set SHADER_DIR=%ENGINE_DIR%\res\shaders
 set OUT_DIR=%ENGINE_DIR%\src\generated
 set TMP_DIR=%OUT_DIR%\tmp
+
+set FORCE=0
+if /i "%~1"=="--force" set FORCE=1
 
 :: Check tools
 where glslc >nul 2>&1
@@ -46,19 +52,20 @@ echo.
 
 set FAILED=0
 set GENERATED=0
+set SKIPPED=0
 
 for %%F in ("%SHADER_DIR%\*.vert" "%SHADER_DIR%\*.frag") do (
     call :ProcessShader "%%F"
 )
 
 :: Cleanup temp
-rd /s /q "%TMP_DIR%"
+rd /s /q "%TMP_DIR%" 2>nul
 
 echo "===================================================="
 if %FAILED%==0 (
-    echo "  Done. %GENERATED% shader(s) generated."
+    echo "  Done. %GENERATED% generated, %SKIPPED% up to date."
 ) else (
-    echo "  Done with errors. %GENERATED% ok, %FAILED% failed."
+    echo "  Done with errors. %GENERATED% ok, %SKIPPED% skipped, %FAILED% failed."
     exit /b 1
 )
 echo "===================================================="
@@ -80,6 +87,21 @@ set STAGE=%STAGE:~1%
 set VAR_PREFIX=%NAME%_%STAGE%
 set SPV_FILE=%TMP_DIR%\%VAR_PREFIX%.spv
 set SPV_HEADER=%OUT_DIR%\%VAR_PREFIX%_spv.h
+
+:: ── Up-to-date check: skip if header exists and is newer than the source ──
+:: (Note: only the top-level shader file is checked. If your GLSL uses
+::  #include, run with --force after editing an included file, or extend
+::  this check to compare against the included files too.)
+if %FORCE%==0 if exist "%SPV_HEADER%" (
+    set UPTODATE=
+    for /f %%R in ('powershell -nop -c "(Get-Item '%SRC_FILE%').LastWriteTimeUtc -le (Get-Item '%SPV_HEADER%').LastWriteTimeUtc" 2^>nul') do set UPTODATE=%%R
+    if /i "!UPTODATE!"=="True" (
+        echo   [skip]  %BASENAME% ^(up to date^)
+        echo.
+        set /a SKIPPED=!SKIPPED!+1
+        goto :eof
+    )
+)
 
 echo   [GLSL to SPIR-V]  %BASENAME% ...
 glslc -fshader-stage=%STAGE% "%SRC_FILE%" -o "%SPV_FILE%"
