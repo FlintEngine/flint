@@ -29,8 +29,8 @@ namespace Flint {
     bool         isControllerActive = false;
     SDL_Gamepad *g_gamepad = nullptr;
 
-    Flint::InputSnapshot pollCurrentState() {
-      Flint::InputSnapshot inputSnapshot;
+    InputSnapshot pollCurrentState() {
+      InputSnapshot inputSnapshot;
 
       inputSnapshot.keysDown = pollKeyboardKeys();
 
@@ -40,12 +40,26 @@ namespace Flint {
             inputSnapshot.buttonsDown.insert(static_cast<Flint::GamepadButton>(i));
           }
         }
-        inputSnapshot.leftStick.x = SDL_GetGamepadAxis(g_gamepad, SDL_GAMEPAD_AXIS_LEFTX) / 100.f;
-        inputSnapshot.leftStick.y = SDL_GetGamepadAxis(g_gamepad, SDL_GAMEPAD_AXIS_LEFTY) / 100.f;
-        inputSnapshot.rightStick.x = SDL_GetGamepadAxis(g_gamepad, SDL_GAMEPAD_AXIS_RIGHTX) / 100.f;
-        inputSnapshot.rightStick.y = SDL_GetGamepadAxis(g_gamepad, SDL_GAMEPAD_AXIS_RIGHTY) / 100.f;
-        inputSnapshot.rightTrigger = SDL_GetGamepadAxis(g_gamepad, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER) /
-                                     100.f;
+        float leftStickRawX = static_cast<float>(
+          SDL_GetGamepadAxis(g_gamepad, SDL_GAMEPAD_AXIS_LEFTX));
+        float leftStickRawY = static_cast<float>(
+          SDL_GetGamepadAxis(g_gamepad, SDL_GAMEPAD_AXIS_LEFTY));
+        inputSnapshot.leftStick.x = leftStickRawX < 0.f ? leftStickRawX / AXIS_MAX_NEGATIVE
+                                                        : leftStickRawX / AXIS_MAX_POSITIVE;
+        inputSnapshot.leftStick.y = leftStickRawY < 0.f ? leftStickRawY / AXIS_MAX_NEGATIVE
+                                                        : leftStickRawY / AXIS_MAX_POSITIVE;
+
+        float rightStickRawX = static_cast<float>(
+          SDL_GetGamepadAxis(g_gamepad, SDL_GAMEPAD_AXIS_RIGHTX));
+        float rightStickRawY = static_cast<float>(
+          SDL_GetGamepadAxis(g_gamepad, SDL_GAMEPAD_AXIS_RIGHTY));
+        inputSnapshot.rightStick.x = rightStickRawX < 0.f ? rightStickRawX / AXIS_MAX_NEGATIVE
+                                                          : rightStickRawX / AXIS_MAX_POSITIVE;
+        inputSnapshot.rightStick.y = rightStickRawY < 0.f ? rightStickRawY / AXIS_MAX_NEGATIVE
+                                                          : rightStickRawY / AXIS_MAX_POSITIVE;
+        inputSnapshot.rightTrigger = static_cast<float>(SDL_GetGamepadAxis(
+                                       g_gamepad, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER)) /
+                                     AXIS_MAX_POSITIVE;
       }
 
       return inputSnapshot;

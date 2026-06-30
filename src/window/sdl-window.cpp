@@ -1,5 +1,7 @@
 ﻿#include "flint/window/sdl-window.h"
 
+#include "flint/input/input.h"
+
 #include <iostream>
 
 namespace Flint {
@@ -79,12 +81,17 @@ namespace Flint {
           break;
         case SDL_EVENT_MOUSE_MOTION:
           appEvent.type = EventType::MouseMove;
-          appEvent.mouseMove = {(event.motion.x), (event.motion.y)};
+          appEvent.mouseMove = {event.motion.x, event.motion.y};
           break;
         case SDL_EVENT_GAMEPAD_AXIS_MOTION:
           appEvent.type = EventType::GamepadAxisMove;
           appEvent.gamepadAxis.axis = static_cast<GamepadAxis>(event.gaxis.axis);
-          appEvent.gamepadAxis.value = static_cast<float>(event.gaxis.value) / 100.f;
+          {
+            const float rawValue = static_cast<float>(event.gaxis.value);
+            appEvent.gamepadAxis.value = (rawValue < 0.f)
+                                           ? (rawValue / InputManager::AXIS_MAX_NEGATIVE)
+                                           : (rawValue / InputManager::AXIS_MAX_POSITIVE);
+          }
           break;
         case SDL_EVENT_GAMEPAD_BUTTON_DOWN:
           appEvent.type = EventType::GamepadButtonPressed;

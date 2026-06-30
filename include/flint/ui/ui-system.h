@@ -121,12 +121,10 @@ namespace Flint {
       bool m_axisNavFiredY = false; /**< High-limit gate tracking status checking if the vertical
                                        axis has dispatched an input step. */
 
-      static constexpr float NAV_FIRE_THRESHOLD =
-        50.f; /**< Deflection peak boundary limit required to trigger a discrete digital navigation
-                 action step. */
-      static constexpr float NAV_RESET_THRESHOLD =
-        20.f; /**< Snapping deadzone boundary drop-off target required to clear the deflection
-                 safety latch. */
+      static constexpr float NAV_FIRE_THRESHOLD = 0.8f; /**< Deflection peak boundary limit required
+                 to trigger a discrete digital navigation action step. */
+      static constexpr float NAV_RESET_THRESHOLD = 0.3f; /**< Snapping deadzone boundary drop-off
+                  target required to clear the deflection safety latch. */
 
       float m_displayScale =
         1.0f; /**< Global metric layout transformation scaling coefficient metric. */

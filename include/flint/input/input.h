@@ -125,5 +125,8 @@ namespace Flint {
      * @return true if a restore was requested since the last check.
      */
     bool consumeKeyboardRestoreRequest();
+
+    static constexpr float AXIS_MAX_POSITIVE = 32767.f;
+    static constexpr float AXIS_MAX_NEGATIVE = 32768.f;
   }
 }
