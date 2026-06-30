@@ -116,7 +116,10 @@ namespace Flint {
       /** @brief Sets a local resolution scale coefficient factor to properly offset layout metrics
        * for DPI matching targets. */
       void setDisplayScale(float scale) {
-        m_displayScale = scale;
+        if (m_displayScale != scale) {
+          m_displayScale = scale;
+          m_layoutDirty = true;
+        }
       }
 
       /** @brief Modifies the active user interaction mode tracker state context. */
