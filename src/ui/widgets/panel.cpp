@@ -62,10 +62,12 @@ namespace Flint {
         continue;
       }
       UIConstraints childConstraints = inner;
+      const float   reservedSpacing = m_gap * static_cast<float>(visibleCount);
+
       if (vertical) {
-        childConstraints.maxSize.y = std::max(0.f, inner.maxSize.y - totalMain);
+        childConstraints.maxSize.y = std::max(0.f, inner.maxSize.y - totalMain - reservedSpacing);
       } else if (horizontal) {
-        childConstraints.maxSize.x = std::max(0.f, inner.maxSize.x - totalMain);
+        childConstraints.maxSize.x = std::max(0.f, inner.maxSize.x - totalMain - reservedSpacing);
       }
 
       child->measure(childConstraints);
@@ -74,21 +76,26 @@ namespace Flint {
       if (vertical) {
         totalMain += desiredSize.y;
         maxCross = std::max(maxCross, desiredSize.x);
-      } else {
+      } else if (horizontal) {
         totalMain += desiredSize.x;
         maxCross = std::max(maxCross, desiredSize.y);
+      } else {
+        maxCross = std::max(maxCross, desiredSize.x);
+        totalMain = std::max(totalMain, desiredSize.y);
       }
       ++visibleCount;
     }
 
-    if (visibleCount > 1) {
+    if (visibleCount > 1 && m_direction != UILayoutDirection::None) {
       totalMain += m_gap * static_cast<float>(visibleCount - 1);
     }
 
     if (vertical) {
       m_desiredSize = {maxCross + padH, totalMain + padV};
-    } else {
+    } else if (horizontal) {
       m_desiredSize = {totalMain + padH, maxCross + padV};
+    } else {
+      m_desiredSize = {maxCross + padH, totalMain + padV};
     }
   }
 
