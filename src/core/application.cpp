@@ -151,6 +151,13 @@ namespace Flint {
                                         .min_depth = 0.f,
                                         .max_depth = 1.f};
             m_gpuRenderer->setViewport(viewport);
+
+            if (auto *ctx = getUISystem().getActiveContext()) {
+              if (auto *root = ctx->getRoot()) {
+                root->setSize({static_cast<float>(std::clamp(windowSize.x, 300, 1000)),
+                               static_cast<float>(windowSize.y)});
+              }
+            }
             break;
           }
         case EventType::Quit:
@@ -231,13 +238,13 @@ namespace Flint {
       return "";
     }
 
-    const Context &layoutData = parsedContexts[0];
+    UIBuilder builder(m_assetLoader, m_gpuRenderer->getGPUDevice());
+    for (const Context &layoutData : parsedContexts) {
+      UIContext *ctx = m_uiSystem.createContext(layoutData.name);
+      builder.build(*ctx, layoutData);
+    }
 
-    UIContext *ctx = m_uiSystem.createContext(layoutData.name);
-    UIBuilder  builder(m_assetLoader, m_gpuRenderer->getGPUDevice());
-    builder.build(*ctx, layoutData);
-
-    return layoutData.name;
+    return parsedContexts.front().name;
   }
 
   void Application::close() {
