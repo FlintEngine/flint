@@ -8,6 +8,7 @@
 #include <functional>
 #include <memory>
 #include <unordered_map>
+#include <unordered_set>
 
 namespace Flint {
   class UIBuilder {
@@ -22,6 +23,7 @@ namespace Flint {
       std::unordered_map<std::string, FactoryFunc> m_registry;
 
       std::unordered_map<std::string, std::shared_ptr<GPUTexture>> m_textureCache;
+      std::unordered_set<std::string>                              m_usedTextures;
 
       std::shared_ptr<GPUTexture> loadTexture(const std::string &src, SDL_GPUDevice *device);
 
@@ -31,6 +33,7 @@ namespace Flint {
           return n ? func(*n) : nullptr;
         };
       }
+
       template <typename F, typename = std::enable_if_t<std::is_invocable_v<F>>>
       void registerComponent(const std::string &type, F &&func) {
         m_registry[type] = [func = std::forward<F>(func)](const Node *) -> std::unique_ptr<UINode> {

@@ -42,12 +42,13 @@ namespace Flint {
   }
 
   void UIBuilder::build(UIContext &context, const Context &parsedData) {
+    m_usedTextures.clear();
     spdlog::debug("Building UI context: {}", parsedData.name);
     if (auto root = buildNode(parsedData.rootNode)) {
       context.setRoot(std::move(root));
     }
-    for (auto &texture : m_textureCache | std::views::values) {
-      context.addTexture(texture);
+    for (const auto &src : m_usedTextures) {
+      context.addTexture(m_textureCache.at(src));
     }
   }
 
@@ -281,6 +282,7 @@ namespace Flint {
                                                      SDL_GPUDevice     *device) {
     auto it = m_textureCache.find(src);
     if (it != m_textureCache.end()) {
+      m_usedTextures.insert(src);
       return it->second;
     }
 
@@ -297,6 +299,7 @@ namespace Flint {
     }
 
     m_textureCache[src] = texture;
+    m_usedTextures.insert(src);
     return texture;
   }
 }
