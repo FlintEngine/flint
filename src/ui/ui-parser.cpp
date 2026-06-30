@@ -270,6 +270,14 @@ namespace Flint {
     node.textContent = trim(accumulatedText);
 
     for (auto *child = element->FirstChildElement(); child; child = child->NextSiblingElement()) {
+      if (Utilities::equalsIgnoreCase(child->Name(), "property")) {
+        const char *name = child->Attribute("name");
+        const char *value = child->Attribute("value");
+        if (name) {
+          node.properties.push_back({name, value ? value : ""});
+        }
+        continue;
+      }
       node.children.push_back(parseNode(child));
     }
 
