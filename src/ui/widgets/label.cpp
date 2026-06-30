@@ -23,6 +23,7 @@ namespace Flint {
   }
 
   void UILabel::arrange(const Rect<float> &rect) {
+    UINode::arrange(rect);
     m_layoutRect = {
       {rect.position.x + m_localPosition.x, rect.position.y + m_localPosition.y},
       rect.size
@@ -33,15 +34,19 @@ namespace Flint {
     if (!m_visible || m_text.empty()) {
       return;
     }
-    const float scaledFontSize = m_fontSize * m_displayScale;
+    if (!m_text.empty()) {
+      const float scaledFontSize = m_fontSize * m_displayScale;
 
-    const float glyphOffset = canvas.getGlyphCenterOffset(m_text, scaledFontSize, m_fontName,
+      const float glyphOffset = canvas.getGlyphCenterOffset(m_text, scaledFontSize, m_fontName,
                                                             m_fontWeight);
-    const float boxCenter = m_layoutRect.position.y + m_layoutRect.size.y * 0.5f;
+      const float boxCenter = m_layoutRect.position.y + m_layoutRect.size.y * 0.5f;
 
-    const float opticalShift = m_textOpticalBias * scaledFontSize;
-    canvas.drawText(m_text, m_layoutRect.position.x, boxCenter - glyphOffset - opticalShift,
+      const float opticalShift = m_textOpticalBias * scaledFontSize;
+      canvas.drawText(m_text, m_layoutRect.position.x, boxCenter - glyphOffset - opticalShift,
                       scaledFontSize, m_normalColor, m_fontName, m_fontWeight);
+    }
+
+    UINode::render(canvas);
   }
 
 }
