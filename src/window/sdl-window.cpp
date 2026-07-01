@@ -72,16 +72,19 @@ namespace Flint {
         case SDL_EVENT_MOUSE_BUTTON_DOWN:
           appEvent.type = EventType::MouseButtonDown;
           appEvent.mouseButton.button = event.button.button;
-          appEvent.mouseButton.position = {event.button.x, event.button.y};
+          appEvent.mouseButton.position = {event.button.x * SDL_GetWindowPixelDensity(m_window),
+                                           event.button.y * SDL_GetWindowPixelDensity(m_window)};
           break;
         case SDL_EVENT_MOUSE_BUTTON_UP:
           appEvent.type = EventType::MouseButtonUp;
           appEvent.mouseButton.button = event.button.button;
-          appEvent.mouseButton.position = {event.button.x, event.button.y};
+          appEvent.mouseButton.position = {event.button.x * SDL_GetWindowPixelDensity(m_window),
+                                           event.button.y * SDL_GetWindowPixelDensity(m_window)};
           break;
         case SDL_EVENT_MOUSE_MOTION:
           appEvent.type = EventType::MouseMove;
-          appEvent.mouseMove = {event.motion.x, event.motion.y};
+          appEvent.mouseMove = {event.motion.x * SDL_GetWindowPixelDensity(m_window),
+                                event.motion.y * SDL_GetWindowPixelDensity(m_window)};
           break;
         case SDL_EVENT_GAMEPAD_AXIS_MOTION:
           appEvent.type = EventType::GamepadAxisMove;
@@ -89,8 +92,8 @@ namespace Flint {
           {
             const float rawValue = static_cast<float>(event.gaxis.value);
             appEvent.gamepadAxis.value = (rawValue < 0.f)
-                                           ? (rawValue / InputManager::AXIS_MAX_NEGATIVE)
-                                           : (rawValue / InputManager::AXIS_MAX_POSITIVE);
+                                             ? (rawValue / InputManager::AXIS_MAX_NEGATIVE)
+                                             : (rawValue / InputManager::AXIS_MAX_POSITIVE);
           }
           break;
         case SDL_EVENT_GAMEPAD_BUTTON_DOWN:

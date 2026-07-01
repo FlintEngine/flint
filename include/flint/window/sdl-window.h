@@ -54,12 +54,13 @@ namespace Flint {
       Flint::Vec2f getMousePosition() const override {
         float x, y;
         SDL_GetMouseState(&x, &y);
-        return {x, y};
+        return {x * SDL_GetWindowPixelDensity(m_window), y * SDL_GetWindowPixelDensity(m_window)};
       }
 
       /** @brief Pass-through pixel-to-coord mapping (no scaling applied). */
       Flint::Vec2f mapPixelToCoords(Flint::Vec2f pixel) const override {
-        return {static_cast<float>(pixel.x), static_cast<float>(pixel.y)};
+        return {static_cast<float>(pixel.x * SDL_GetWindowPixelDensity(m_window)),
+                static_cast<float>(pixel.y * SDL_GetWindowPixelDensity(m_window))};
       }
 
       void addGlobalEventListener(std::function<void(const AppEvent &)> callback) override;
