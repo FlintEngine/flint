@@ -129,6 +129,25 @@ namespace Flint {
       }
 
       /**
+       * @brief Sets the GPU swapchain present mode for the window.
+       * @param mode Desired present mode: VSYNC, IMMEDIATE, or MAILBOX.
+       * @note Falls back to VSYNC if the requested mode is unsupported
+       *       on the current system.
+       */
+      void setGPUPresentMode(SDL_GPUPresentMode mode) {
+        if (mode != SDL_GPU_PRESENTMODE_VSYNC &&
+            !SDL_WindowSupportsGPUPresentMode(m_gpuDevice, m_sdlWindow, mode)) {
+          spdlog::warn("Present mode {} unsupported, falling back to VSYNC",
+                       static_cast<int>(mode));
+          mode = SDL_GPU_PRESENTMODE_VSYNC;
+        }
+        if (!SDL_SetGPUSwapchainParameters(m_gpuDevice, m_sdlWindow,
+                                           SDL_GPU_SWAPCHAINCOMPOSITION_SDR, mode)) {
+          spdlog::error("SDL_SetGPUSwapchainParameters failed: {}", SDL_GetError());
+        }
+      }
+
+      /**
        * @brief Return the current frame's command buffer.
        *
        * Valid only between beginFrame() and endFrame().

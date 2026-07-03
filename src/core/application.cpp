@@ -28,8 +28,6 @@ namespace Flint {
     SDL_SetAppMetadata(m_config.app.appName.c_str(), m_config.app.appVersion.c_str(),
                        m_config.app.appIdentifier.c_str());
 
-    SDL_SetHint(SDL_HINT_RENDER_VSYNC, m_config.engine.vsync ? "1" : "0");
-
     m_backend = resolveBackend(m_config.engine.backend);
 
     if (const char *driver = getGpuDriverHint(m_backend)) {
@@ -76,6 +74,9 @@ namespace Flint {
     }
 
     updateDisplayScale();
+
+    m_gpuRenderer->setGPUPresentMode(m_config.engine.vsync ? SDL_GPU_PRESENTMODE_VSYNC
+                                                           : SDL_GPU_PRESENTMODE_IMMEDIATE);
 
     if (m_config.engine.enableAudio) {
       m_audioEngine.init();
