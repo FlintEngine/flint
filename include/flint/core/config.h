@@ -66,15 +66,15 @@ namespace Flint {
    * @brief User-facing metadata and window defaults for a Flint-powered application.
    */
   struct ApplicationConfig {
-      std::string appName = "Flint App";            /**< Display name shown in logs/overlays. */
-      std::string appVersion = "0.1.0";             /**< Semantic version exposed to the OS. */
+      std::string appName = "Flint App"; /**< Display name shown in logs/overlays. */
+      std::string appVersion = "0.1.0";  /**< Semantic version exposed to the OS. */
       std::string appIdentifier = "com.example.flint-app"; /**< Bundle/app identifier string. */
 
       std::string windowTitle = "Flint"; /**< Title-bar text for the main window. */
-      int         width = 1280;           /**< Default window width in pixels. */
-      int         height = 720;           /**< Default window height in pixels. */
+      int         width = 1280;          /**< Default window width in pixels. */
+      int         height = 720;          /**< Default window height in pixels. */
 
-      bool resizable = true;  /**< Allow users to resize the window. */
+      bool resizable = true;   /**< Allow users to resize the window. */
       bool fullscreen = false; /**< Start the window in fullscreen mode. */
   };
 
@@ -96,7 +96,7 @@ namespace Flint {
    * @brief Aggregate configuration passed to the engine bootstrap code.
    */
   struct FlintConfig {
-      ApplicationConfig app{}; /**< Application-level metadata/window defaults. */
+      ApplicationConfig app{};    /**< Application-level metadata/window defaults. */
       EngineConfig      engine{}; /**< Engine runtime toggles and backend selection. */
   };
 }

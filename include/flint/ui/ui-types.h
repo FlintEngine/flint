@@ -77,7 +77,7 @@ namespace Flint {
       float scale = 1.f; /**< Global UI display scale factor used for DPI/resolution scaling. */
 
       UICanvas *canvas =
-        nullptr; /**< Optional context pointer required for font/string pixel measurement. */
+          nullptr; /**< Optional context pointer required for font/string pixel measurement. */
   };
 
 }

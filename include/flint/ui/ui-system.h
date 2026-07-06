@@ -112,7 +112,7 @@ namespace Flint {
 
     private:
       std::unordered_map<std::string, std::unique_ptr<UIContext>>
-        m_contexts; /**< Master memory ownership catalog tracking individual canvas spaces. */
+          m_contexts; /**< Master memory ownership catalog tracking individual canvas spaces. */
       UIContext *m_activeContext = nullptr; /**< Non-owning runtime tracker mapping to the
                                                prioritized input recipient layer. */
 
@@ -127,7 +127,7 @@ namespace Flint {
                   target required to clear the deflection safety latch. */
 
       float m_displayScale =
-        1.0f; /**< Global metric layout transformation scaling coefficient metric. */
+          1.0f; /**< Global metric layout transformation scaling coefficient metric. */
   };
 
 }

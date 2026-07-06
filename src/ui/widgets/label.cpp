@@ -25,8 +25,8 @@ namespace Flint {
   void UILabel::arrange(const Rect<float> &rect) {
     UINode::arrange(rect);
     m_layoutRect = {
-      {rect.position.x + m_localPosition.x, rect.position.y + m_localPosition.y},
-      rect.size
+        {rect.position.x + m_localPosition.x, rect.position.y + m_localPosition.y},
+        rect.size
     };
   }
 

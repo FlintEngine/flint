@@ -1,6 +1,7 @@
 #pragma once
 
 #include "event.h"
+
 #include "flint/window/IWindow.h"
 
 #include <set>

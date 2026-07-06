@@ -65,7 +65,7 @@ namespace Flint {
     if (m_config.engine.embedDefaultFont) {
       std::vector<char> fontData(reinterpret_cast<const char *>(NotoSans_Regular_ttf),
                                  reinterpret_cast<const char *>(NotoSans_Regular_ttf) +
-                                   NotoSans_Regular_ttf_len);
+                                     NotoSans_Regular_ttf_len);
       m_uiCanvas->loadFont(std::move(fontData), "default", 400);
       m_uiCanvas->setDefaultFont("default");
     } else {

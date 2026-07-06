@@ -276,12 +276,12 @@ namespace Flint {
 
     if (m_layoutDirty) {
       const Rect<float> screen{
-        {0.f, 0.f},
-        {screenSize}
+          {0.f, 0.f},
+          {screenSize}
       };
       const UIConstraints constraints{
-        {0.f, 0.f},
-        screenSize, m_displayScale, &canvas
+          {0.f, 0.f},
+          screenSize, m_displayScale, &canvas
       };
       m_root->measure(constraints);
       m_root->arrange(screen);

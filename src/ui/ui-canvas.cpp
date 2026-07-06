@@ -86,8 +86,8 @@ namespace Flint {
         m_ibo = SDL_CreateGPUBuffer(m_device, &iboInfo);
 
         SDL_GPUTransferBufferCreateInfo stgInfo = {
-          .usage = SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD,
-          .size = static_cast<Uint32>(m_vboBytes + m_iboBytes)};
+            .usage = SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD,
+            .size = static_cast<Uint32>(m_vboBytes + m_iboBytes)};
         m_staging = SDL_CreateGPUTransferBuffer(m_device, &stgInfo);
 
         if (!m_vbo || !m_ibo || !m_staging) {
@@ -228,8 +228,8 @@ namespace Flint {
     constexpr Uint32 vboSize = MAX_RECT_VERTICES * sizeof(RectVertex);
 
     SDL_GPUBufferCreateInfo vboInfo = {
-      .usage = SDL_GPU_BUFFERUSAGE_VERTEX,
-      .size = vboSize,
+        .usage = SDL_GPU_BUFFERUSAGE_VERTEX,
+        .size = vboSize,
     };
     m_rectVBO = SDL_CreateGPUBuffer(dev, &vboInfo);
     if (!m_rectVBO) {
@@ -239,8 +239,8 @@ namespace Flint {
     GPU_TRACK_BUFFER(m_rectVBO, "UICanvas rect VBO");
 
     SDL_GPUTransferBufferCreateInfo stgInfo = {
-      .usage = SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD,
-      .size = vboSize,
+        .usage = SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD,
+        .size = vboSize,
     };
     m_rectTransfer = SDL_CreateGPUTransferBuffer(dev, &stgInfo);
     if (!m_rectTransfer) {
@@ -262,12 +262,12 @@ namespace Flint {
     }
 
     SDL_GPUSamplerCreateInfo si = {
-      .min_filter = SDL_GPU_FILTER_LINEAR,
-      .mag_filter = SDL_GPU_FILTER_LINEAR,
-      .mipmap_mode = SDL_GPU_SAMPLERMIPMAPMODE_LINEAR,
-      .address_mode_u = SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE,
-      .address_mode_v = SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE,
-      .address_mode_w = SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE,
+        .min_filter = SDL_GPU_FILTER_LINEAR,
+        .mag_filter = SDL_GPU_FILTER_LINEAR,
+        .mipmap_mode = SDL_GPU_SAMPLERMIPMAPMODE_LINEAR,
+        .address_mode_u = SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE,
+        .address_mode_v = SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE,
+        .address_mode_w = SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE,
     };
     m_sampler = SDL_CreateGPUSampler(dev, &si);
     if (!m_sampler) {
@@ -308,13 +308,13 @@ namespace Flint {
   void UICanvas::drawText(std::string text, float x, float y, float fontSize, Color color,
                           std::string fontName, uint16_t weight) {
     m_textDrawCalls.push_back({
-      std::move(text),
-      x,
-      y,
-      std::move(fontName),
-      fontSize,
-      weight,
-      color,
+        std::move(text),
+        x,
+        y,
+        std::move(fontName),
+        fontSize,
+        weight,
+        color,
     });
   }
 
@@ -489,7 +489,7 @@ namespace Flint {
         UIPipeline::setVertexUniforms(commandBuffer, vertexUniform);
 
         auto fragmentUniform = UIPipeline::buildFragmentUniforms(
-          call.color.r / 255.f, call.color.g / 255.f, call.color.b / 255.f, call.color.a / 255.f);
+            call.color.r / 255.f, call.color.g / 255.f, call.color.b / 255.f, call.color.a / 255.f);
         UIPipeline::setFragmentUniforms(commandBuffer, fragmentUniform);
 
         it->second->draw(renderPass, rawPipeline, m_sampler);
@@ -568,7 +568,7 @@ namespace Flint {
     }
 
     TTF_Font *font = TTF_OpenFontIO(
-      SDL_IOFromConstMem(fontData->data(), static_cast<int>(fontData->size())), true, fontSize);
+        SDL_IOFromConstMem(fontData->data(), static_cast<int>(fontData->size())), true, fontSize);
 
     if (!font) {
       spdlog::error("UICanvas: TTF_OpenFontIO '{}': {}", name, SDL_GetError());

@@ -60,14 +60,14 @@ namespace Flint {
 
     Vec2f iconSize = m_icon->getDesiredSize();
     float x = (m_iconPlacement == IconPlacement::Left)
-                ? m_layoutRect.position.x
-                : m_layoutRect.position.x + m_layoutRect.size.x - iconSize.x;
+                  ? m_layoutRect.position.x
+                  : m_layoutRect.position.x + m_layoutRect.size.x - iconSize.x;
 
     float y = m_layoutRect.position.y + (m_layoutRect.size.y - iconSize.y) * 0.5f;
 
     m_icon->arrange({
-      {x, y},
-      iconSize
+        {x, y},
+        iconSize
     });
   }
 

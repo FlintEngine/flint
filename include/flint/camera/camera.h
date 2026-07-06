@@ -1,6 +1,7 @@
 ﻿#pragma once
 #define SDL_CAMERA_IMPLEMENTATION
 #include "camera-backend.h"
+
 #include "flint/math/types.h"
 
 #include <SDL3/SDL.h>

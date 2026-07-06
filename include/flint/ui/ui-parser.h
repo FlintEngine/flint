@@ -1,9 +1,10 @@
 #pragma once
+#include "tinyxml2.h"
+#include "ui-types.h"
+
 #include "flint/core/asset-loader.h"
 #include "flint/graphics/color.h"
 #include "flint/graphics/gpu/gpu-texture.h"
-#include "tinyxml2.h"
-#include "ui-types.h"
 
 #include <string>
 #include <vector>
@@ -59,15 +60,15 @@ namespace Flint {
       std::string resolvePath(const std::string &basePath, const std::string &relativePath);
 
       static constexpr std::pair<const char *, Color> preDefinedColors[] = {
-        {      "white",       Colors::white},
-        {      "black",       Colors::black},
-        {        "red",         Colors::red},
-        {      "green",       Colors::green},
-        {       "blue",        Colors::blue},
-        {     "yellow",      Colors::yellow},
-        {       "cyan",        Colors::cyan},
-        {    "magenta",     Colors::magenta},
-        {"transparent", Colors::transparent}
+          {      "white",       Colors::white},
+          {      "black",       Colors::black},
+          {        "red",         Colors::red},
+          {      "green",       Colors::green},
+          {       "blue",        Colors::blue},
+          {     "yellow",      Colors::yellow},
+          {       "cyan",        Colors::cyan},
+          {    "magenta",     Colors::magenta},
+          {"transparent", Colors::transparent}
       };
   };
 }

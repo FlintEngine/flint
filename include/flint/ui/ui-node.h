@@ -219,11 +219,11 @@ namespace Flint {
       std::vector<std::unique_ptr<UINode>> m_children;
 
       Vec2f
-        m_localPosition{};   /**< Relative rendering offset coordinates from the parent's origin. */
+          m_localPosition{}; /**< Relative rendering offset coordinates from the parent's origin. */
       Vec2f m_desiredSize{}; /**< Dimensions requested by this node during the measure pass. */
       Vec2f m_baseSize{};    /**< Explicit developer-overridden static size limits. */
       Rect<float>
-        m_layoutRect{}; /**< Final calculated screen-space absolute layout bounding box. */
+          m_layoutRect{}; /**< Final calculated screen-space absolute layout bounding box. */
 
       bool  m_visible = true;
       bool  m_enabled = true;

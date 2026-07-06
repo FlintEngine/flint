@@ -1,5 +1,6 @@
 #pragma once
 #include "config.h"
+
 #include "flint/audio/audio.h"
 #include "flint/core/asset-loader.h"
 #include "flint/core/state.h"

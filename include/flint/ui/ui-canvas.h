@@ -230,11 +230,11 @@ namespace Flint {
       Vec2f m_screenSize = {1.0f, 1.0f};
 
       static constexpr std::size_t MAX_RECT_VERTICES =
-        6 *
-        1024; /**< Maximum vector index capacity allocated to a single vertex array storage step. */
+          6 * 1024; /**< Maximum vector index capacity allocated to a single vertex array storage
+                       step. */
 
       std::vector<RectVertex>
-        m_rectVertices; /**< Dynamic array stacking layout primitive shape points. */
+          m_rectVertices; /**< Dynamic array stacking layout primitive shape points. */
       std::vector<RectDrawCall> m_rectDrawCalls; /**< Collection tracking material state batch
                                                     borders across the dynamic array. */
       SDL_GPUBuffer         *m_rectVBO = nullptr;
@@ -246,8 +246,8 @@ namespace Flint {
 
       SDL_GPUSampler *m_sampler = nullptr;
       SDL_GPUTexture *m_whiteTexture =
-        nullptr; /**< Single pixel texture fallback bound to enable regular color rendering loops
-                    inside sampling pipelines. */
+          nullptr; /**< Single pixel texture fallback bound to enable regular color rendering loops
+                      inside sampling pipelines. */
       void initSharedGpuObjects();
 
       std::unordered_map<FontKey, TTF_Font *, FontKeyHash>        m_fontCache;

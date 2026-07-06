@@ -91,8 +91,8 @@ namespace Flint {
     const float height = m_baseSize.y > 0.f ? m_baseSize.y * m_displayScale : defaultHeight;
 
     m_desiredSize = {
-      std::clamp(width, constraints.minSize.x, constraints.maxSize.x),
-      std::clamp(height, constraints.minSize.y, constraints.maxSize.y),
+        std::clamp(width, constraints.minSize.x, constraints.maxSize.x),
+        std::clamp(height, constraints.minSize.y, constraints.maxSize.y),
     };
   }
 
@@ -107,9 +107,9 @@ namespace Flint {
     }
 
     const float navigationStep = m_properties.step > 0.f
-                                   ? m_properties.step
-                                   : std::max((m_properties.max - m_properties.min) * 0.01f,
-                                              0.001f);
+                                     ? m_properties.step
+                                     : std::max((m_properties.max - m_properties.min) * 0.01f,
+                                                0.001f);
 
     switch (event.type) {
       case UIEventType::MouseButtonDown:
@@ -179,22 +179,22 @@ namespace Flint {
     const float trackY = centerY - scaledTrackHeight * 0.5f;
 
     Rect<float> track{
-      {bounds.position.x,            trackY},
-      {    bounds.size.x, scaledTrackHeight},
+        {bounds.position.x,            trackY},
+        {    bounds.size.x, scaledTrackHeight},
     };
 
     const float t = getNormalizedValue();
 
     Rect<float> fill{
-      {bounds.position.x,            trackY},
-      {bounds.size.x * t, scaledTrackHeight},
+        {bounds.position.x,            trackY},
+        {bounds.size.x * t, scaledTrackHeight},
     };
 
     const float thumbX = bounds.position.x + bounds.size.x * t - scaledThumbWidth * 0.5f;
 
     Rect<float> thumb{
-      {          thumbX, centerY - scaledThumbHeight * 0.5f},
-      {scaledThumbWidth,                  scaledThumbHeight},
+        {          thumbX, centerY - scaledThumbHeight * 0.5f},
+        {scaledThumbWidth,                  scaledThumbHeight},
     };
 
     canvas.drawRect(track, m_sliderStyle.trackColor);

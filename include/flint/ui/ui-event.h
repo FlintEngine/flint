@@ -53,7 +53,7 @@ namespace Flint {
       Vec2f mousePosition{}; /**< Screen-space pixel coordinates of the cursor during the event. */
       int   mouseButton = 0; /**< SDL index code of the active mouse button (if applicable). */
       SDL_Keycode keycode =
-        SDLK_UNKNOWN; /**< SDL key identifier code for keyboard stroke events. */
+          SDLK_UNKNOWN; /**< SDL key identifier code for keyboard stroke events. */
   };
 
   /**

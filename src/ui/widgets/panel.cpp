@@ -101,9 +101,9 @@ namespace Flint {
 
   void UIPanel::arrange(const Rect<float> &rect) {
     Rect<float> arrangedRect{
-      {            rect.position.x + m_localPosition.x,rect.position.y + m_localPosition.y                  },
-      {m_baseSize.x > 0.f ? m_baseSize.x : rect.size.x,
-       m_baseSize.y > 0.f ? m_baseSize.y : rect.size.y}
+        {            rect.position.x + m_localPosition.x,rect.position.y + m_localPosition.y                    },
+        {m_baseSize.x > 0.f ? m_baseSize.x : rect.size.x,
+         m_baseSize.y > 0.f ? m_baseSize.y : rect.size.y}
     };
 
     m_layoutRect = arrangedRect;
@@ -148,8 +148,8 @@ namespace Flint {
         }
 
         child->arrange({
-          {    std::floor(x),      std::floor(y)},
-          {std::floor(width), std::floor(height)}
+            {    std::floor(x),      std::floor(y)},
+            {std::floor(width), std::floor(height)}
         });
       }
       return;

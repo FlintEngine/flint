@@ -1,6 +1,7 @@
 ﻿#pragma once
 #include "../graphics/gpu/gpu-context.h"
 #include "IWindow.h"
+
 #include "flint/core/config.h"
 
 #include <spdlog/spdlog.h>
