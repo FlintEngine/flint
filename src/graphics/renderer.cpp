@@ -315,7 +315,7 @@ namespace Flint {
       m_defaultWhiteTexture = nullptr;
     }
     if (m_defaultSampler) {
-      SDL_ReleaseGPUSampler(m_gpuDevice, m_defaultSampler);
+      GPU_RELEASE_SAMPLER(m_gpuDevice, m_defaultSampler);
       m_defaultSampler = nullptr;
     }
     CircleShape::setDefaultWhiteTexture(nullptr, nullptr);

@@ -214,7 +214,7 @@ namespace Flint {
       SDL_ReleaseGPUTransferBuffer(dev, m_rectTransfer);
     }
     if (m_sampler) {
-      SDL_ReleaseGPUSampler(dev, m_sampler);
+      GPU_RELEASE_SAMPLER(dev, m_sampler);
     }
   }
 

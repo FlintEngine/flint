@@ -1,4 +1,6 @@
 ﻿#pragma once
+#include "gpu-tracker.h"
+
 #include <spdlog/spdlog.h>
 
 #include <cstddef>
@@ -124,7 +126,7 @@ namespace Flint {
         if (!uploadCmd) {
           spdlog::error("Failed to acquire command buffer for upload");
           SDL_DestroySurface(surface);
-          SDL_ReleaseGPUTexture(m_device, m_texture);
+          GPU_RELEASE_TEXTURE(m_device, m_texture);
           return false;
         }
 
@@ -150,7 +152,7 @@ namespace Flint {
           SDL_EndGPUCopyPass(copyPass);
           SDL_SubmitGPUCommandBuffer(uploadCmd);
           SDL_ReleaseGPUTransferBuffer(m_device, transferBuffer);
-          SDL_ReleaseGPUTexture(m_device, m_texture);
+          GPU_RELEASE_TEXTURE(m_device, m_texture);
           SDL_DestroySurface(surface);
           return false;
         }
@@ -192,7 +194,7 @@ namespace Flint {
         m_sampler = SDL_CreateGPUSampler(m_device, &samplerInfo);
         if (!m_sampler) {
           spdlog::error("Failed to create GPU sampler: {}", SDL_GetError());
-          SDL_ReleaseGPUTexture(m_device, m_texture);
+          GPU_RELEASE_TEXTURE(m_device, m_texture);
           return false;
         }
 
@@ -210,7 +212,7 @@ namespace Flint {
         spdlog::debug("Sampler released");
         spdlog::debug("Texture pointer: {}", std::uintptr_t(m_texture));
         if (m_texture) {
-          SDL_ReleaseGPUTexture(m_device, m_texture);
+          GPU_RELEASE_TEXTURE(m_device, m_texture);
           m_texture = nullptr;
         }
         spdlog::debug("Texture released");

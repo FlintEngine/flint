@@ -16,7 +16,7 @@ namespace Flint {
 
   PrimitiveArray::~PrimitiveArray() {
     if (m_vertexBuffer) {
-      SDL_ReleaseGPUBuffer(m_device, m_vertexBuffer);
+      GPU_RELEASE_BUFFER(m_device, m_vertexBuffer);
       m_vertexBuffer = nullptr;
     }
   }
@@ -45,7 +45,7 @@ namespace Flint {
 
     if (!m_vertexBuffer || dataSize > m_vertexBufferSize) {
       if (m_vertexBuffer) {
-        SDL_ReleaseGPUBuffer(m_device, m_vertexBuffer);
+        GPU_RELEASE_BUFFER(m_device, m_vertexBuffer);
       }
       SDL_GPUBufferCreateInfo vbInfo{};
       vbInfo.usage = SDL_GPU_BUFFERUSAGE_VERTEX;
