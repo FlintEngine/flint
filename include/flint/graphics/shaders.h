@@ -2,11 +2,10 @@
 #include "flint/core/config.h"
 #include "flint/graphics/gpu/gpu-tracker.h"
 
+#include <SDL3/SDL_gpu.h>
 #include <spdlog/spdlog.h>
 
 #include <memory>
-
-#include <SDL3/SDL_gpu.h>
 
 namespace Flint {
   /**

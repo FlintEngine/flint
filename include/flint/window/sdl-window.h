@@ -4,11 +4,10 @@
 
 #include "flint/core/config.h"
 
-#include <spdlog/spdlog.h>
-
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_gpu.h>
 #include <SDL3/SDL_render.h>
+#include <spdlog/spdlog.h>
 
 namespace Flint {
   /**

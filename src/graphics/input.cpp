@@ -1,10 +1,9 @@
 #include "flint/input/input.h"
 
+#include <SDL3/SDL.h>
 #include <spdlog/spdlog.h>
 
 #include <atomic>
-
-#include <SDL3/SDL.h>
 
 namespace Flint {
   namespace InputManager {

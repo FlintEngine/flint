@@ -1,13 +1,12 @@
 ﻿#pragma once
 #include "gpu-tracker.h"
 
+#include <SDL3/SDL_gpu.h>
+#include <SDL3_image/SDL_image.h>
 #include <spdlog/spdlog.h>
 
 #include <cstddef>
 #include <cstring>
-
-#include <SDL3/SDL_gpu.h>
-#include <SDL3_image/SDL_image.h>
 
 namespace Flint {
   /**

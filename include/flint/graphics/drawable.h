@@ -3,9 +3,9 @@
 #include "flint/graphics/gpu/gpu-texture.h"
 #include "flint/math/types.h"
 
-#include <memory>
-
 #include <SDL3/SDL_gpu.h>
+
+#include <memory>
 
 namespace Flint {
   class GPURenderer;

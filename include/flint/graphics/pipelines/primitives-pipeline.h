@@ -1,10 +1,9 @@
 ﻿#pragma once
 #include "../shaders.h"
 
-#include <spdlog/spdlog.h>
-
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_gpu.h>
+#include <spdlog/spdlog.h>
 
 namespace Flint {
   /**

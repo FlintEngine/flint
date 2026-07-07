@@ -1,8 +1,8 @@
 #include "flint/audio/audio.h"
 
-#include <ranges>
-
 #include <SDL3/SDL.h>
+
+#include <ranges>
 
 namespace Flint {
   bool Audio::init() {

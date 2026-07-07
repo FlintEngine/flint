@@ -5,14 +5,14 @@
 #include "flint/math/types.h"
 #include "flint/ui/ui-types.h"
 
+#include <SDL3/SDL_gpu.h>
+#include <SDL3_ttf/SDL_textengine.h>
+#include <SDL3_ttf/SDL_ttf.h>
+
 #include <memory>
 #include <string>
 #include <unordered_map>
 #include <vector>
-
-#include <SDL3/SDL_gpu.h>
-#include <SDL3_ttf/SDL_textengine.h>
-#include <SDL3_ttf/SDL_ttf.h>
 
 namespace Flint {
   struct GpuTextItem;

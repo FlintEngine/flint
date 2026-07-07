@@ -1,8 +1,8 @@
 #pragma once
+#include <SDL3/SDL_rect.h>
+
 #include <algorithm>
 #include <optional>
-
-#include <SDL3/SDL_rect.h>
 
 namespace Flint {
   /**

@@ -10,11 +10,11 @@
 #include "flint/graphics/pipelines/ui-pipeline.h"
 #include "flint/window/IWindow.h"
 
-#include <memory>
-#include <vector>
-
 #include <SDL3/SDL_gpu.h>
 #include <SDL3/SDL_render.h>
+
+#include <memory>
+#include <vector>
 
 namespace Flint {
   /**

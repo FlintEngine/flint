@@ -6,13 +6,12 @@
 #include "flint/graphics/rectangle-shape.h"
 #include "flint/graphics/shaders.h"
 
+#include <SDL3/SDL_log.h>
+#include <SDL3/SDL_video.h>
 #include <spdlog/spdlog.h>
 
 #include <algorithm>
 #include <stdexcept>
-
-#include <SDL3/SDL_log.h>
-#include <SDL3/SDL_video.h>
 
 namespace Flint {
 

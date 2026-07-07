@@ -4,15 +4,14 @@
 #include "flint/graphics/pipelines/ui-pipeline.h"
 #include "flint/graphics/renderer.h"
 
+#include <SDL3_ttf/SDL_textengine.h>
+#include <SDL3_ttf/SDL_ttf.h>
 #include <spdlog/spdlog.h>
 
 #include <algorithm>
 #include <cstring>
 #include <limits>
 #include <ranges>
-
-#include <SDL3_ttf/SDL_textengine.h>
-#include <SDL3_ttf/SDL_ttf.h>
 
 namespace Flint {
   struct GpuTextItem {
