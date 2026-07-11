@@ -1,5 +1,7 @@
 #pragma once
 
+#include "pipelines/batch-pipeline.h"
+
 #include "flint/camera/camera.h"
 #include "flint/core/asset-loader.h"
 #include "flint/graphics/color.h"
@@ -228,6 +230,7 @@ namespace Flint {
       FloatRect                m_currentCameraView = FloatRect({0, 0}, {320, 180});
 
       UIPipeline        m_uiPipeline;
+      BatchPipeline     m_batchPipeline;
       SpritePipeline    m_spritePipeline;
       ShapePipeline     m_shapePipeline;
       PrimitivePipeline m_primitivePipeline;
@@ -239,6 +242,16 @@ namespace Flint {
       SDL_GPUViewport m_defaultViewport{};
 
       IAssetLoader &m_assetLoader;
+
+      struct FrameData;
+      std::unique_ptr<FrameData> m_frame;
+
+      void uploadFrameBuffers();
+      void ensureBuffer(SDL_GPUBuffer *&buffer, Uint32 &capacity, Uint32 neededBytes,
+                        SDL_GPUBufferUsageFlags usage, const char *debugName);
+
+      void resetFrameData();
+      void destroyFrameBuffers();
 
       void createDefaultViewport(SDL_GPURenderPass *renderPass);
       void createDefaultTexture();

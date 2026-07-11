@@ -51,7 +51,7 @@ namespace Flint {
       Pipeline() = default;
 
       virtual ~Pipeline() {
-        cleanup();
+        Pipeline::cleanup();
       }
 
       /**
@@ -65,7 +65,7 @@ namespace Flint {
        * @param config Pipeline configuration parameters.
        * @return true on success, false if creation fails.
        */
-      bool initialize(Shader *shader, const PipelineConfig &config) {
+      virtual bool initialize(Shader *shader, const PipelineConfig &config) {
         if (!shader || !shader->getVertexShader() || !shader->getFragmentShader()) {
           spdlog::error("Pipeline: Invalid shader provided");
           return false;
@@ -179,7 +179,7 @@ namespace Flint {
       /**
        * @brief Release the SDL GPU pipeline object.
        */
-      void cleanup() {
+      virtual void cleanup() {
         if (m_pipeline) {
           SDL_ReleaseGPUGraphicsPipeline(m_device, m_pipeline);
           m_pipeline = nullptr;

@@ -8,6 +8,7 @@
 #include <memory>
 
 namespace Flint {
+  class RenderQueue;
   class GPURenderer;
 
   /**
@@ -58,6 +59,9 @@ namespace Flint {
       }
 
       virtual ~Drawable() = default;
+
+      virtual void emit(RenderQueue &queue, const FloatRect &cameraView) const {
+      }
 
       /**
        * @brief Set a custom GPU sampler for this drawable.
