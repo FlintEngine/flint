@@ -1,6 +1,5 @@
 ﻿#include "flint/graphics/renderer.h"
 
-#include "flint/graphics/batch-vertex.h"
 #include "flint/graphics/build-matrix.h"
 #include "flint/graphics/circle-shape.h"
 #include "flint/graphics/gpu/gpu-cast.h"
@@ -8,6 +7,7 @@
 #include "flint/graphics/rectangle-shape.h"
 #include "flint/graphics/render-queue.h"
 #include "flint/graphics/shaders.h"
+#include "flint/graphics/types/batch-vertex.h"
 
 #include <SDL3/SDL_log.h>
 #include <SDL3/SDL_video.h>

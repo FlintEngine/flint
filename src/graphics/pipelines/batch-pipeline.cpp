@@ -3,7 +3,7 @@
 #include "generated/batch_frag_spv.h"
 #include "generated/batch_vert_spv.h"
 
-#include "flint/graphics/batch-vertex.h"
+#include "flint/graphics/types/batch-vertex.h"
 #ifdef __APPLE__
   #include "generated/batch_frag_msl.h"
   #include "generated/batch_vert_msl.h"

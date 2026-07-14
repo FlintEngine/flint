@@ -1,9 +1,9 @@
 #pragma once
 
-#include "../math/types.h"
-#include "color.h"
-#include "drawable.h"
-#include "gpu/gpu-texture.h"
+#include "flint/graphics/drawable.h"
+#include "flint/graphics/gpu/gpu-texture.h"
+#include "flint/graphics/types/color.h"
+#include "flint/math/types.h"
 
 #include <SDL3/SDL_gpu.h>
 

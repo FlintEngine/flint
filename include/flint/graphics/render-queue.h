@@ -1,5 +1,5 @@
 #pragma once
-#include "primitives.h"
+#include "types/primitive-types.h"
 
 #include "flint/math/types.h"
 

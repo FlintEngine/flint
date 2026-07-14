@@ -3,8 +3,8 @@
 #include "ui-types.h"
 
 #include "flint/core/asset-loader.h"
-#include "flint/graphics/color.h"
 #include "flint/graphics/gpu/gpu-texture.h"
+#include "flint/graphics/types/color.h"
 
 #include <string>
 #include <vector>

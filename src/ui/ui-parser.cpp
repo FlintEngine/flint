@@ -1,6 +1,6 @@
 #include "flint/ui/ui-parser.h"
 
-#include "flint/graphics/color.h"
+#include "flint/graphics/types/color.h"
 #include "flint/utils/utils.h"
 
 #include <spdlog/spdlog.h>

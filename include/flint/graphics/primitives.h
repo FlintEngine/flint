@@ -1,7 +1,7 @@
 ﻿#pragma once
-#include "flint/graphics/color.h"
 #include "flint/graphics/drawable.h"
 #include "flint/graphics/renderer.h"
+#include "flint/graphics/types/color.h"
 #include "flint/math/types.h"
 
 #include <vector>

@@ -1,5 +1,5 @@
 #pragma once
-#include "flint/graphics/color.h"
+#include "flint/graphics/types/color.h"
 #include "flint/math/types.h"
 
 namespace Flint {

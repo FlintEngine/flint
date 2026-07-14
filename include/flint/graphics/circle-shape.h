@@ -1,7 +1,7 @@
 ﻿#pragma once
-#include "../math/types.h"
-#include "color.h"
-#include "shape.h"
+#include "flint/graphics/shape.h"
+#include "flint/graphics/types/color.h"
+#include "flint/math/types.h"
 
 #include <SDL3/SDL_gpu.h>
 

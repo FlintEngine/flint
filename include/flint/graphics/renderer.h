@@ -4,12 +4,12 @@
 
 #include "flint/camera/camera.h"
 #include "flint/core/asset-loader.h"
-#include "flint/graphics/color.h"
 #include "flint/graphics/drawable.h"
 #include "flint/graphics/pipelines/primitives-pipeline.h"
 #include "flint/graphics/pipelines/shape-pipeline.h"
 #include "flint/graphics/pipelines/sprite-pipeline.h"
 #include "flint/graphics/pipelines/ui-pipeline.h"
+#include "flint/graphics/types/color.h"
 #include "flint/window/IWindow.h"
 
 #include <SDL3/SDL_gpu.h>
