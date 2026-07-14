@@ -101,6 +101,8 @@ namespace Flint {
         return s_defaultSampler;
       }
 
+      void emit(RenderQueue &queue, const FloatRect &cameraView) const override;
+
     private:
       float m_radius = 0;
       float m_angle = 0;

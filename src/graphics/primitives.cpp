@@ -96,4 +96,7 @@ namespace Flint {
   void PrimitiveArray::prepareDraw(GPURenderer &renderer, SDL_GPURenderPass *renderPass) const {
     renderer.getPrimitivePipeline().bind(renderPass, getSDLPrimitiveType());
   }
+
+  void PrimitiveArray::emit(RenderQueue &, const FloatRect &) const {
+  }
 }

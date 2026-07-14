@@ -2,6 +2,7 @@
 
 #include "flint/graphics/build-matrix.h"
 #include "flint/graphics/quad-vertex-buffer.h"
+#include "flint/graphics/render-queue.h"
 #include "flint/graphics/renderer.h"
 
 #include <spdlog/spdlog.h>
@@ -129,4 +130,43 @@ namespace Flint {
     }
   }
 
+  void RectangleShape::emit(RenderQueue &queue, const FloatRect &cameraView) const {
+    const Vec2f     size{m_size.x * m_scale.x, m_size.y * m_scale.y};
+    const FloatRect body{
+        {m_position.x, m_position.y},
+        {      size.x,       size.y}
+    };
+
+    if (m_fillColor.a > 0) {
+      queue.solidQuad(body, m_fillColor, m_rotation, m_origin);
+    }
+
+    if (m_outlineThickness > 0.f && m_outlineColor.a > 0) {
+      const float t = m_outlineThickness;
+      queue.solidQuad(
+          {
+              {body.position.x - t, body.position.y - t},
+              {     size.x + 2 * t,                   t}
+      },
+          m_outlineColor);
+      queue.solidQuad(
+          {
+              {body.position.x - t, body.position.y + size.y},
+              {     size.x + 2 * t,                        t}
+      },
+          m_outlineColor);
+      queue.solidQuad(
+          {
+              {body.position.x - t, body.position.y},
+              {                  t,          size.y}
+      },
+          m_outlineColor);
+      queue.solidQuad(
+          {
+              {body.position.x + size.x, body.position.y},
+              {                       t,          size.y}
+      },
+          m_outlineColor);
+    }
+  }
 }

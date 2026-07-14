@@ -1,19 +1,24 @@
 ﻿#include "flint/graphics/renderer.h"
 
+#include "frame-data.h"
+
 #include "flint/graphics/build-matrix.h"
 #include "flint/graphics/circle-shape.h"
 #include "flint/graphics/gpu/gpu-cast.h"
+#include "flint/graphics/primitives.h"
 #include "flint/graphics/quad-vertex-buffer.h"
 #include "flint/graphics/rectangle-shape.h"
 #include "flint/graphics/render-queue.h"
 #include "flint/graphics/shaders.h"
 #include "flint/graphics/types/batch-vertex.h"
+#include "flint/math/types.h"
 
 #include <SDL3/SDL_log.h>
 #include <SDL3/SDL_video.h>
 #include <spdlog/spdlog.h>
 
 #include <algorithm>
+#include <span>
 #include <stdexcept>
 
 namespace Flint {
@@ -26,35 +31,6 @@ namespace Flint {
       return size;
     }
   }
-
-  struct GPURenderer::FrameData {
-      struct Run {
-          enum class Kind {
-            Geometry,
-            Lines,
-            Custom
-          };
-          Kind                 kind;
-          SDL_GPUTexture      *texture;
-          SDL_GPUSampler      *sampler;
-          SDL_GPUPrimitiveType primitiveType;
-
-          uint32_t firstIndex, indexCount;
-          uint32_t firstVertex, vertexCount;
-
-          CustomDrawFn customFn;
-      };
-
-      std::vector<BatchVertex>   geoVerts;
-      std::vector<uint32_t>      geoIndices;
-      std::vector<GPULineVertex> lineVerts;
-      std::vector<Run>           runs;
-
-      SDL_GPUBuffer         *geoVBO = nullptr, *geoIBO = nullptr, *lineVBO = nullptr;
-      Uint32                 geoVBOCapacity = 0, geoIBOCapacity = 0, lineVBOCapacity = 0;
-      SDL_GPUTransferBuffer *staging = nullptr;
-      Uint32                 stagingCapacity = 0;
-  };
 
   GPURenderer::GPURenderer(IWindow *window, IAssetLoader &assetLoader, ShaderFormat shaderFormat)
     : m_iWindow(window),
@@ -166,7 +142,7 @@ namespace Flint {
     std::ranges::sort(m_commands, [](const DrawCommand &a, const DrawCommand &b) {
       return static_cast<int>(a.layer) < static_cast<int>(b.layer);
     });
-    RenderQueue queue{*this};
+    RenderQueue queue{*m_frame};
     for (auto &cmd : m_commands) {
       cmd.drawable->emit(queue, m_currentCameraView);
     }
@@ -178,9 +154,9 @@ namespace Flint {
     uploadFrameBuffers();
 
     // LEGACY
-    for (auto &command : m_commands) {
-      command.drawable->preUpload(m_commandBuffer, m_currentCameraView);
-    }
+    // for (auto &command : m_commands) {
+    //   command.drawable->preUpload(m_commandBuffer, m_currentCameraView);
+    // }
 
     SDL_GPUColorTargetInfo ct{};
     ct.texture = m_swapTexture;
@@ -210,6 +186,8 @@ namespace Flint {
               SDL_GPUBufferBinding ib = {m_frame->geoIBO, 0};
               SDL_BindGPUIndexBuffer(m_renderPass, &ib, SDL_GPU_INDEXELEMENTSIZE_32BIT);
               SDL_PushGPUVertexUniformData(m_commandBuffer, 0, projection, sizeof(projection));
+              m_frame->whiteTexture = m_defaultWhiteTexture;
+              m_frame->whiteSampler = m_defaultSampler;
               geometryStateBound = true;
             }
             SDL_GPUTextureSamplerBinding tsb = {run.texture, run.sampler};
@@ -228,17 +206,17 @@ namespace Flint {
           }
         case Custom:
           {
-            run.customFn(m_renderPass, m_commandBuffer, m_currentCameraView);
+            run.customFn(*this, m_renderPass, m_commandBuffer, m_currentCameraView);
             geometryStateBound = false;
             break;
           }
       }
     }
     // LEGACY
-    for (auto &command : m_commands) {
-      command.drawable->prepareDraw(*this, m_renderPass);
-      command.drawable->draw(m_renderPass, m_commandBuffer, m_currentCameraView);
-    }
+    // for (auto &command : m_commands) {
+    //   command.drawable->prepareDraw(*this, m_renderPass);
+    //   command.drawable->draw(m_renderPass, m_commandBuffer, m_currentCameraView);
+    // }
 
     m_commands.clear();
     resetFrameData();

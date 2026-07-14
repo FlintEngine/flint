@@ -19,6 +19,8 @@
 #include <vector>
 
 namespace Flint {
+  struct FrameData;
+
   /**
    * @brief High-level SDL GPU renderer.
    *
@@ -243,7 +245,6 @@ namespace Flint {
 
       IAssetLoader &m_assetLoader;
 
-      struct FrameData;
       std::unique_ptr<FrameData> m_frame;
 
       void uploadFrameBuffers();
