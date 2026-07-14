@@ -2,27 +2,12 @@
 #include "flint/graphics/drawable.h"
 #include "flint/graphics/renderer.h"
 #include "flint/graphics/types/color.h"
+#include "flint/graphics/types/primitive-types.h"
 #include "flint/math/types.h"
 
 #include <vector>
 
 namespace Flint {
-  /**
-   * @brief Primitive topology type used by PrimitiveArray.
-   */
-  enum class PrimitiveType {
-    Points,   /**< Each vertex is an independent point. */
-    Lines,    /**< Vertices are paired as independent line segments. */
-    LineStrip /**< Vertices form a connected polyline. */
-  };
-
-  /**
-   * @brief A single vertex with a 2-D position and an RGBA color.
-   */
-  struct Vertex {
-      Vec2f position;
-      Color color;
-  };
 
   /**
    * @brief A CPU-side collection of colored 2-D vertices that can be drawn as primitives.
