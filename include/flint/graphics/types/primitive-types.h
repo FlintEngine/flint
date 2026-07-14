@@ -15,7 +15,7 @@ namespace Flint {
   /**
    * @brief A single vertex with a 2-D position and an RGBA color.
    */
-  struct Vertex {
+  struct PrimitiveVertex {
       Vec2f position;
       Color color;
   };

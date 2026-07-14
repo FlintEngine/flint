@@ -69,12 +69,12 @@ namespace Flint {
       }
 
       /** @brief Non-const element access. */
-      Vertex &operator[](std::size_t i) {
+      PrimitiveVertex &operator[](std::size_t i) {
         return m_vertices[i];
       }
 
       /** @brief Const element access. */
-      const Vertex &operator[](std::size_t i) const {
+      const PrimitiveVertex &operator[](std::size_t i) const {
         return m_vertices[i];
       }
 
@@ -98,6 +98,8 @@ namespace Flint {
        */
       void draw(SDL_GPURenderPass *renderPass, SDL_GPUCommandBuffer *commandBuffer,
                 const FloatRect &cameraView) const override;
+
+      void emit(RenderQueue &queue, const FloatRect &cameraView) const override;
 
       void prepareDraw(GPURenderer &renderer, SDL_GPURenderPass *renderPass) const override;
 
@@ -145,9 +147,9 @@ namespace Flint {
           float color[4];
       };
 
-      PrimitiveType       m_type;
-      std::vector<Vertex> m_vertices;
-      SDL_GPUDevice      *m_device = nullptr;
+      PrimitiveType                m_type;
+      std::vector<PrimitiveVertex> m_vertices;
+      SDL_GPUDevice               *m_device = nullptr;
 
       mutable std::vector<GPULineVertex> m_transformedVerts;
 
