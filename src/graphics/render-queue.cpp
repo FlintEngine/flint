@@ -15,6 +15,18 @@ namespace Flint {
         flag = true;
       }
     }
+
+    SDL_GPUPrimitiveType toSDLPrimitive(PrimitiveType t) {
+      switch (t) {
+        case PrimitiveType::Points:
+          return SDL_GPU_PRIMITIVETYPE_POINTLIST;
+        case PrimitiveType::Lines:
+          return SDL_GPU_PRIMITIVETYPE_LINELIST;
+        case PrimitiveType::LineStrip:
+          return SDL_GPU_PRIMITIVETYPE_LINESTRIP;
+      }
+      return SDL_GPU_PRIMITIVETYPE_LINELIST;
+    }
   }
 
   void RenderQueue::pushQuad(SDL_GPUTexture *texture, SDL_GPUSampler *sampler, const FloatRect &dst,
@@ -128,8 +140,40 @@ namespace Flint {
   }
 
   void RenderQueue::lines(std::span<const PrimitiveVertex> verts, PrimitiveType type) {
-    static bool warned = false;
-    warnOnce(warned, "lines");
+    if (verts.empty()) {
+      return;
+    }
+
+    const SDL_GPUPrimitiveType sdlType = toSDLPrimitive(type);
+    const uint32_t             firstVertex = static_cast<uint32_t>(m_frame.lineVerts.size());
+
+    for (const PrimitiveVertex &vert : verts) {
+      GPULineVertex lineVertex{};
+      lineVertex.pos[0] = 2.0f * (vert.position.x - m_cameraView.position.x) / m_cameraView.size.x -
+                          1.0f;
+      lineVertex.pos[1] = -2.0f * (vert.position.y - m_cameraView.position.y) /
+                              m_cameraView.size.y +
+                          1.0f;
+      lineVertex.color[0] = vert.color.r / 255.f;
+      lineVertex.color[1] = vert.color.g / 255.f;
+      lineVertex.color[2] = vert.color.b / 255.f;
+      lineVertex.color[3] = vert.color.a / 255.f;
+      m_frame.lineVerts.push_back(lineVertex);
+    }
+
+    const uint32_t count = static_cast<uint32_t>(verts.size());
+
+    if (!m_frame.runs.empty() && m_frame.runs.back().kind == FrameData::Run::Kind::Lines &&
+        m_frame.runs.back().primitiveType == sdlType && type != PrimitiveType::LineStrip) {
+      m_frame.runs.back().vertexCount += count;
+    } else {
+      FrameData::Run run{};
+      run.kind = FrameData::Run::Kind::Lines;
+      run.primitiveType = sdlType;
+      run.firstVertex = firstVertex;
+      run.vertexCount = count;
+      m_frame.runs.push_back(run);
+    }
   }
 
   void RenderQueue::custom(CustomDrawFn fn) {

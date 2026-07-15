@@ -22,9 +22,7 @@ namespace Flint {
                      Vec2f origin = {0.f, 0.f});
       void circle(GPUTexture *texture, Vec2f center, float radius, Color tint, float rotation = 0.f,
                   float innerRadius = 0.f);
-      void
-
-      lines(std::span<const PrimitiveVertex> verts, PrimitiveType type);
+      void lines(std::span<const PrimitiveVertex> verts, PrimitiveType type);
 
       void custom(CustomDrawFn fn);
 

@@ -1,5 +1,7 @@
 #include "flint/graphics/primitives.h"
 
+#include "flint/graphics/render-queue.h"
+
 namespace Flint {
   SDL_GPUPrimitiveType PrimitiveArray::getSDLPrimitiveType() const {
     switch (m_type) {
@@ -99,4 +101,11 @@ namespace Flint {
 
   void PrimitiveArray::emit(RenderQueue &, const FloatRect &) const {
   }
+
+  void PrimitiveArray::emit(RenderQueue &queue) const {
+    if (!m_vertices.empty()) {
+      queue.lines(m_vertices, m_type);
+    }
+  }
+
 }
