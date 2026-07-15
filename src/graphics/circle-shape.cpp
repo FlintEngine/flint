@@ -132,7 +132,7 @@ namespace Flint {
     }
   }
 
-  void CircleShape::emit(RenderQueue &queue, const FloatRect &cameraView) const {
+  void CircleShape::emit(RenderQueue &queue) const {
     const Vec2f center = m_position + Vec2f{m_radius, m_radius};
 
     if (m_fillColor.a > 0) {

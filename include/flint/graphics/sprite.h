@@ -43,7 +43,7 @@ namespace Flint {
                 const FloatRect &cameraView) const override;
       void prepareDraw(GPURenderer &renderer, SDL_GPURenderPass *renderPass) const override;
 
-      void emit(RenderQueue &queue, const FloatRect &cameraView) const override;
+      void emit(RenderQueue &queue) const override;
 
       /**
        * @brief Set the source rectangle (sub-region) within the texture.

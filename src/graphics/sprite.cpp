@@ -80,7 +80,7 @@ namespace Flint {
     // SDL_DrawGPUPrimitives(renderPass, 6, 1, 0, 0);
   }
 
-  void Sprite::emit(RenderQueue &queue, const FloatRect &cameraView) const {
+  void Sprite::emit(RenderQueue &queue) const {
     if (!m_texture) {
       return;
     }

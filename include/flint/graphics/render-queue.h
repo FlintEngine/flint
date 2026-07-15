@@ -11,8 +11,9 @@ namespace Flint {
 
   class RenderQueue {
     public:
-      explicit RenderQueue(FrameData &frame)
-        : m_frame(frame) {
+      explicit RenderQueue(FrameData &frame, const FloatRect &cameraView)
+        : m_frame(frame),
+          m_cameraView(cameraView) {
       }
 
       void quad(GPUTexture *texture, const FloatRect &dst, const FloatRect &srcUV, Color tint,
@@ -29,10 +30,15 @@ namespace Flint {
 
       void finish();
 
+      FloatRect getCameraView() const {
+        return m_cameraView;
+      }
+
     private:
-      FrameData &m_frame;
-      void       pushQuad(SDL_GPUTexture *texture, SDL_GPUSampler *sampler, const FloatRect &dst,
-                          const FloatRect &srcUV, Color tint, float rotation, Vec2f origin,
-                          Vec2f shapeParams = {0.f, 0.f});
+      FrameData       &m_frame;
+      const FloatRect &m_cameraView;
+      void pushQuad(SDL_GPUTexture *texture, SDL_GPUSampler *sampler, const FloatRect &dst,
+                    const FloatRect &srcUV, Color tint, float rotation, Vec2f origin,
+                    Vec2f shapeParams = {0.f, 0.f});
   };
 }

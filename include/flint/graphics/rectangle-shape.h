@@ -43,6 +43,7 @@ namespace Flint {
       void emit(RenderQueue &queue, const FloatRect &cameraView) const override;
 
       void prepareDraw(GPURenderer &renderer, SDL_GPURenderPass *renderPass) const override;
+      void emit(RenderQueue &queue) const override;
 
       /**
        * @brief Set the shared fallback white texture used by all RectangleShape instances.

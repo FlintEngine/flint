@@ -130,7 +130,7 @@ namespace Flint {
     }
   }
 
-  void RectangleShape::emit(RenderQueue &queue, const FloatRect &cameraView) const {
+  void RectangleShape::emit(RenderQueue &queue) const {
     const Vec2f     size{m_size.x * m_scale.x, m_size.y * m_scale.y};
     const FloatRect body{
         {m_position.x, m_position.y},

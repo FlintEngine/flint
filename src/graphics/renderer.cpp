@@ -142,9 +142,9 @@ namespace Flint {
     std::ranges::sort(m_commands, [](const DrawCommand &a, const DrawCommand &b) {
       return static_cast<int>(a.layer) < static_cast<int>(b.layer);
     });
-    RenderQueue queue{*m_frame};
+    RenderQueue queue{*m_frame, m_currentCameraView};
     for (auto &cmd : m_commands) {
-      cmd.drawable->emit(queue, m_currentCameraView);
+      cmd.drawable->emit(queue);
     }
     queue.finish();
 
