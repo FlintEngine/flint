@@ -1,7 +1,6 @@
 #pragma once
 
 #include "flint/graphics/gpu/gpu-texture.h"
-#include "flint/math/types.h"
 
 #include <SDL3/SDL_gpu.h>
 
@@ -21,44 +20,6 @@ namespace Flint {
    */
   class Drawable {
     public:
-      /**
-       * @brief Issue GPU draw calls for this drawable.
-       *
-       * @param renderPass  Active SDL GPU render pass.
-       * @param commandBuffer         Active command buffer.
-       * @param cameraView  World-space rectangle representing the camera's visible area.
-       */
-      virtual void draw(SDL_GPURenderPass *renderPass, SDL_GPUCommandBuffer *commandBuffer,
-                        const FloatRect &cameraView) const {
-      }
-
-      /**
-       * @brief Optional pre-draw hook for per-object GPU state setup.
-       *
-       * Called by the renderer before draw().  Override to bind pipelines,
-       * push constants, or upload per-object uniform data.
-       *
-       * @param renderer    The active GPU renderer.
-       * @param renderPass  Active SDL GPU render pass.
-       */
-      virtual void prepareDraw(GPURenderer &renderer, SDL_GPURenderPass *renderPass) const {
-      }
-
-      /**
-       * @brief Optional upload hook called before the render pass opens.
-       *
-       * The renderer calls this once per frame in a phase where no render pass
-       * is active, so it is safe to open a copy pass on the command buffer.
-       * Override in drawables that need to upload dynamic vertex/index data.
-       * The default implementation does nothing.
-       *
-       * @param commandBuffer  The frame's command buffer (no render pass open).
-       * @param cameraView     World-space rectangle for the camera's visible area.
-       */
-      virtual void preUpload(SDL_GPUCommandBuffer *commandBuffer,
-                             const FloatRect      &cameraView) const {
-      }
-
       virtual ~Drawable() = default;
 
       virtual void emit(RenderQueue &queue) const;
