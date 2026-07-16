@@ -26,12 +26,13 @@ namespace Flint {
           CustomDrawFn customFn;
       };
 
-      SDL_GPUTexture            *whiteTexture;
-      SDL_GPUSampler            *whiteSampler;
-      std::vector<BatchVertex>   geoVerts;
-      std::vector<uint32_t>      geoIndices;
-      std::vector<GPULineVertex> lineVerts;
-      std::vector<Run>           runs;
+      SDL_GPUTexture               *whiteTexture;
+      SDL_GPUSampler               *whiteSampler;
+      std::vector<BatchVertex>      geoVerts;
+      std::vector<uint32_t>         geoIndices;
+      std::vector<GPULineVertex>    lineVerts;
+      std::vector<Run>              runs;
+      std::vector<UploadCallbackFn> uploadCallbacks;
 
       SDL_GPUBuffer         *geoVBO = nullptr, *geoIBO = nullptr, *lineVBO = nullptr;
       Uint32                 geoVBOCapacity = 0, geoIBOCapacity = 0, lineVBOCapacity = 0;

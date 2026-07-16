@@ -157,6 +157,9 @@ namespace Flint {
     // for (auto &command : m_commands) {
     //   command.drawable->preUpload(m_commandBuffer, m_currentCameraView);
     // }
+    for (auto &fn : m_frame->uploadCallbacks) {
+      fn(m_commandBuffer);
+    }
 
     SDL_GPUColorTargetInfo ct{};
     ct.texture = m_swapTexture;

@@ -16,6 +16,8 @@ namespace Flint {
           m_cameraView(cameraView) {
       }
 
+      void deferUpload(UploadCallbackFn fn);
+
       void quad(GPUTexture *texture, const FloatRect &dst, const FloatRect &srcUV, Color tint,
                 float rotation = 0.f, Vec2f origin = {0.f, 0.f});
       void solidQuad(const FloatRect &dst, Color tint, float rotation = 0.f,

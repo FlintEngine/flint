@@ -95,6 +95,13 @@ namespace Flint {
     }
   }
 
+  void RenderQueue::deferUpload(UploadCallbackFn fn) {
+    if (!fn) {
+      return;
+    }
+    m_frame.uploadCallbacks.push_back(std::move(fn));
+  }
+
   void RenderQueue::quad(GPUTexture *texture, const FloatRect &dst, const FloatRect &srcUV,
                          Color tint, float rotation, Vec2f origin) {
     if (!texture || !texture->getTexture()) {
