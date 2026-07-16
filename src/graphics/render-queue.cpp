@@ -192,7 +192,4 @@ namespace Flint {
     run.customFn = std::move(fn);
     m_frame.runs.push_back(std::move(run));
   }
-
-  void RenderQueue::finish() {
-  }
 }

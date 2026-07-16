@@ -29,7 +29,8 @@ namespace Flint {
        * @param cameraView  World-space rectangle representing the camera's visible area.
        */
       virtual void draw(SDL_GPURenderPass *renderPass, SDL_GPUCommandBuffer *commandBuffer,
-                        const FloatRect &cameraView) const = 0;
+                        const FloatRect &cameraView) const {
+      }
 
       /**
        * @brief Optional pre-draw hook for per-object GPU state setup.

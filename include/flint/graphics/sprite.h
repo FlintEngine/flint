@@ -5,8 +5,6 @@
 #include "flint/graphics/types/color.h"
 #include "flint/math/types.h"
 
-#include <SDL3/SDL_gpu.h>
-
 namespace Flint {
 
   /**
@@ -38,10 +36,6 @@ namespace Flint {
        *                valid for the lifetime of this Sprite.
        */
       explicit Sprite(GPUTexture *texture);
-
-      void draw(SDL_GPURenderPass *renderPass, SDL_GPUCommandBuffer *commandBuffer,
-                const FloatRect &cameraView) const override;
-      void prepareDraw(GPURenderer &renderer, SDL_GPURenderPass *renderPass) const override;
 
       void emit(RenderQueue &queue) const override;
 

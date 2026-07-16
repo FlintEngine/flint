@@ -42,12 +42,6 @@ namespace Flint {
         return m_angle;
       }
 
-      void draw(SDL_GPURenderPass *renderPass, SDL_GPUCommandBuffer *commandBuffer,
-                const FloatRect &cameraView) const override;
-      void draw(SDL_GPURenderPass *renderPass, SDL_GPUCommandBuffer *commandBuffer) const override;
-
-      void prepareDraw(GPURenderer &renderer, SDL_GPURenderPass *renderPass) const override;
-
       /**
        * @brief Set the local pivot point used as the rotation origin.
        *

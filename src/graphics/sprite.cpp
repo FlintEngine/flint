@@ -1,13 +1,7 @@
 ﻿#include "flint/graphics/sprite.h"
 
-#include "flint/graphics/build-matrix.h"
-#include "flint/graphics/quad-vertex-buffer.h"
 #include "flint/graphics/render-queue.h"
 #include "flint/graphics/renderer.h"
-
-#include <spdlog/spdlog.h>
-
-#include <cstring>
 
 namespace Flint {
 
@@ -18,66 +12,6 @@ namespace Flint {
                    static_cast<float>(texture->getHeight())};
       m_dstRect = {0.0f, 0.0f, m_srcRect.w, m_srcRect.h};
     }
-  }
-
-  void Sprite::prepareDraw(GPURenderer &renderer, SDL_GPURenderPass *renderPass) const {
-    // renderer.getSpritePipeline().bind(renderPass);
-    // auto                &quadBuffer = QuadVertexBuffer::getInstance();
-    // SDL_GPUBufferBinding vbBinding = quadBuffer.getBinding();
-    // SDL_BindGPUVertexBuffers(renderPass, 0, &vbBinding, 1);
-  }
-
-  void Sprite::draw(SDL_GPURenderPass *renderPass, SDL_GPUCommandBuffer *commandBuffer,
-                    const FloatRect &cameraView) const {
-    // if (!m_texture || !m_texture->getTexture()) {
-    //   spdlog::error("Sprite::draw() called with null texture");
-    //   return;
-    // }
-    // if (!getSampler()) {
-    //   spdlog::error("Sprite::draw() called with null sampler");
-    //   return;
-    // }
-    // if (!renderPass || !commandBuffer) {
-    //   spdlog::error("Sprite::draw() called with null renderPass or commandBuffer");
-    //   return;
-    // }
-    //
-    // SDL_GPUTextureSamplerBinding binding = {};
-    // binding.texture = m_texture->getTexture();
-    // binding.sampler = getSampler();
-    // SDL_BindGPUFragmentSamplers(renderPass, 0, &binding, 1);
-    //
-    // float model[16];
-    // Vec2f scaledSize = {m_srcRect.w * m_scale.x, m_srcRect.h * m_scale.y};
-    // buildModelMatrix(model, m_position, scaledSize, m_rotation, m_origin);
-    //
-    // SpritePushConstants push{};
-    // std::memcpy(push.model, model, sizeof(model));
-    // push.color[0] = m_color.r / 255.f;
-    // push.color[1] = m_color.g / 255.f;
-    // push.color[2] = m_color.b / 255.f;
-    // push.color[3] = m_color.a / 255.f;
-    //
-    // float texWidth = static_cast<float>(m_texture->getWidth());
-    // float texHeight = static_cast<float>(m_texture->getHeight());
-    // push.uvOffset[0] = m_srcRect.x / texWidth;
-    // push.uvOffset[1] = m_srcRect.y / texHeight;
-    // push.uvScale[0] = m_srcRect.w / texWidth;
-    // push.uvScale[1] = m_srcRect.h / texHeight;
-    //
-    // float left = cameraView.position.x;
-    // float right = cameraView.position.x + cameraView.size.x;
-    // float top = cameraView.position.y;
-    // float bottom = cameraView.position.y + cameraView.size.y;
-    // float near_ = -1.0f;
-    // float far_ = 1.0f;
-    //
-    // float projection[16];
-    // buildProjectionMatrix(projection, cameraView);
-    // std::memcpy(push.projection, projection, sizeof(projection));
-    //
-    // SDL_PushGPUVertexUniformData(commandBuffer, 0, &push, sizeof(SpritePushConstants));
-    // SDL_DrawGPUPrimitives(renderPass, 6, 1, 0, 0);
   }
 
   void Sprite::emit(RenderQueue &queue) const {

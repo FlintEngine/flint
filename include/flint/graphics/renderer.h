@@ -1,13 +1,10 @@
 #pragma once
 
-#include "pipelines/batch-pipeline.h"
-
 #include "flint/camera/camera.h"
 #include "flint/core/asset-loader.h"
 #include "flint/graphics/drawable.h"
+#include "flint/graphics/pipelines/batch-pipeline.h"
 #include "flint/graphics/pipelines/primitives-pipeline.h"
-#include "flint/graphics/pipelines/shape-pipeline.h"
-#include "flint/graphics/pipelines/sprite-pipeline.h"
 #include "flint/graphics/pipelines/ui-pipeline.h"
 #include "flint/graphics/types/color.h"
 #include "flint/window/IWindow.h"
@@ -199,16 +196,6 @@ namespace Flint {
         return m_uiPipeline;
       }
 
-      /** @brief Return a reference to the sprite pipeline. */
-      SpritePipeline &getSpritePipeline() {
-        return m_spritePipeline;
-      }
-
-      /** @brief Return a reference to the shape pipeline. */
-      ShapePipeline &getShapePipeline() {
-        return m_shapePipeline;
-      }
-
       /** @brief Return a reference to the primitive pipeline. */
       PrimitivePipeline &getPrimitivePipeline() {
         return m_primitivePipeline;
@@ -233,8 +220,6 @@ namespace Flint {
 
       UIPipeline        m_uiPipeline;
       BatchPipeline     m_batchPipeline;
-      SpritePipeline    m_spritePipeline;
-      ShapePipeline     m_shapePipeline;
       PrimitivePipeline m_primitivePipeline;
 
       Color m_clearColor = {0, 0, 0, 255};

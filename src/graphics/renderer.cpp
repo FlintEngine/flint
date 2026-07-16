@@ -146,17 +146,12 @@ namespace Flint {
     for (auto &cmd : m_commands) {
       cmd.drawable->emit(queue);
     }
-    queue.finish();
 
     SDL_EndGPURenderPass(m_renderPass);
     m_renderPass = nullptr;
 
     uploadFrameBuffers();
 
-    // LEGACY
-    // for (auto &command : m_commands) {
-    //   command.drawable->preUpload(m_commandBuffer, m_currentCameraView);
-    // }
     for (auto &fn : m_frame->uploadCallbacks) {
       fn(m_commandBuffer);
     }
@@ -215,11 +210,6 @@ namespace Flint {
           }
       }
     }
-    // LEGACY
-    // for (auto &command : m_commands) {
-    //   command.drawable->prepareDraw(*this, m_renderPass);
-    //   command.drawable->draw(m_renderPass, m_commandBuffer, m_currentCameraView);
-    // }
 
     m_commands.clear();
     resetFrameData();
@@ -266,6 +256,9 @@ namespace Flint {
 
   void GPURenderer::ensureBuffer(SDL_GPUBuffer *&buffer, Uint32 &capacity, Uint32 neededBytes,
                                  SDL_GPUBufferUsageFlags usage, const char *debugName) {
+    if (neededBytes == 0) {
+      return;
+    }
     if (buffer && capacity >= neededBytes) {
       return;
     }
@@ -359,6 +352,7 @@ namespace Flint {
     frame.geoIndices.clear();
     frame.lineVerts.clear();
     frame.runs.clear();
+    frame.uploadCallbacks.clear();
   }
 
   void GPURenderer::destroyFrameBuffers() {
@@ -367,21 +361,33 @@ namespace Flint {
     }
 
     FrameData &frame = *m_frame;
+
     if (frame.geoVBO) {
+      spdlog::info("Releasing FrameGeoVBO");
       GPU_RELEASE_BUFFER(m_gpuDevice, frame.geoVBO);
       frame.geoVBO = nullptr;
+      frame.geoVBOCapacity = 0;
     }
+
     if (frame.geoIBO) {
+      spdlog::info("Releasing FrameGeoIBO");
       GPU_RELEASE_BUFFER(m_gpuDevice, frame.geoIBO);
       frame.geoIBO = nullptr;
+      frame.geoIBOCapacity = 0;
     }
+
     if (frame.lineVBO) {
+      spdlog::info("Releasing FrameLineVBO");
       GPU_RELEASE_BUFFER(m_gpuDevice, frame.lineVBO);
       frame.lineVBO = nullptr;
+      frame.lineVBOCapacity = 0;
     }
+
     if (frame.staging) {
+      spdlog::info("Releasing Frame staging transfer buffer");
       SDL_ReleaseGPUTransferBuffer(m_gpuDevice, frame.staging);
       frame.staging = nullptr;
+      frame.stagingCapacity = 0;
     }
   }
 
@@ -487,16 +493,6 @@ namespace Flint {
       }
       spdlog::info("Batch pipeline initialized successfully");
 
-      if (!m_spritePipeline.initialize(m_gpuDevice, getShaderFormat(), swapchainFormat)) {
-        throw std::runtime_error("Failed to initialize sprite pipeline");
-      }
-      spdlog::info("Sprite pipeline initialized successfully");
-
-      if (!m_shapePipeline.initialize(m_gpuDevice, getShaderFormat(), swapchainFormat)) {
-        throw std::runtime_error("Failed to initialize shape pipeline");
-      }
-      spdlog::info("Shape pipeline initialized successfully");
-
       if (!m_primitivePipeline.initialize(m_gpuDevice, getShaderFormat(), swapchainFormat)) {
         throw std::runtime_error("Failed to initialize primitive pipeline");
       }
@@ -527,8 +523,6 @@ namespace Flint {
 
     m_uiPipeline.cleanup();
     m_batchPipeline.cleanup();
-    m_spritePipeline.cleanup();
-    m_shapePipeline.cleanup();
     m_primitivePipeline.cleanup();
     QuadVertexBuffer::getInstance().cleanup();
   }

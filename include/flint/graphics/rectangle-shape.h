@@ -36,13 +36,6 @@ namespace Flint {
         return m_size;
       }
 
-      void draw(SDL_GPURenderPass *renderPass, SDL_GPUCommandBuffer *commandBuffer) const override;
-      void draw(SDL_GPURenderPass *renderPass, SDL_GPUCommandBuffer *commandBuffer,
-                const FloatRect &cameraView) const override;
-
-      void emit(RenderQueue &queue, const FloatRect &cameraView) const override;
-
-      void prepareDraw(GPURenderer &renderer, SDL_GPURenderPass *renderPass) const override;
       void emit(RenderQueue &queue) const override;
 
       /**

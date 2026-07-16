@@ -28,8 +28,6 @@ namespace Flint {
 
       void custom(CustomDrawFn fn);
 
-      void finish();
-
       FloatRect getCameraView() const {
         return m_cameraView;
       }
