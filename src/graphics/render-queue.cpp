@@ -9,13 +9,6 @@
 namespace Flint {
   namespace {
 
-    void warnOnce(bool &flag, const char *what) {
-      if (!flag) {
-        spdlog::warn("RenderQueue::{} called but not implemented yet (step 1)", what);
-        flag = true;
-      }
-    }
-
     SDL_GPUPrimitiveType toSDLPrimitive(PrimitiveType t) {
       switch (t) {
         case PrimitiveType::Points:
@@ -33,8 +26,6 @@ namespace Flint {
                              const FloatRect &srcUV, Color tint, float rotation, Vec2f origin,
                              Vec2f shapeParams) {
     if (!texture) {
-      static bool warned = false;
-      warnOnce(warned, "quad(null texture) — skipped");
       return;
     }
 
@@ -105,8 +96,6 @@ namespace Flint {
   void RenderQueue::quad(GPUTexture *texture, const FloatRect &dst, const FloatRect &srcUV,
                          Color tint, float rotation, Vec2f origin) {
     if (!texture || !texture->getTexture()) {
-      static bool warned = false;
-      warnOnce(warned, "quad(null texture) — skipped");
       return;
     }
     pushQuad(texture->getTexture(), texture->getSampler(), dst, srcUV, tint, rotation, origin);
