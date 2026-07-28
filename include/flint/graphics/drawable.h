@@ -11,80 +11,82 @@ namespace Flint {
   class GPURenderer;
 
   /**
-   * @brief Abstract interface for any object that can be drawn by the GPU renderer.
+   * @brief Interface for objects that contribute ordered work to a rendered frame.
    *
-   * Concrete drawables (sprites, shapes, particles, etc.) implement draw() to
-   * issue the actual GPU commands.  The optional prepareDraw() hook is called
-   * before draw() when the renderer needs per-object GPU state to be set up
-   * (e.g. binding pipelines or uploading dynamic data).
+   * Concrete drawables implement emit() to describe their geometry or custom
+   * rendering through RenderQueue.
+   *
+   * @see RenderQueue
    */
   class Drawable {
     public:
       virtual ~Drawable() = default;
 
-      virtual void emit(RenderQueue &queue) const;
+      /**
+       * @brief Emit this drawable's rendering work for the current frame.
+       *
+       * Called once after submitted drawables have been sorted by DrawLayer.
+       * Implementations must enqueue work through @p queue rather than issuing
+       * immediate GPU commands.
+       *
+       * @param queue Queue receiving this drawable's rendering work.
+       */
+      virtual void emit(RenderQueue &queue) const = 0;
 
       /**
-       * @brief Set a custom GPU sampler for this drawable.
+       * @brief Override the sampler used with this drawable's texture.
        *
-       * @param sampler The sampler to use when sampling the bound texture.
+       * @param sampler Non-owning sampler pointer. May be nullptr.
        */
       void setSampler(SDL_GPUSampler *sampler) {
         m_gpuSampler = sampler;
       }
 
-      /**
-       * @brief Set the sampler from the currently bound GPUTexture.
-       *
-       * Has no effect if no GPUTexture is set.
-       */
+      /** @brief Use the sampler owned by the currently associated GPUTexture. */
       void setSampler() {
         m_gpuSampler = m_gpuTexture ? m_gpuTexture->getSampler() : nullptr;
       }
 
-      /**
-       * @brief Clear the sampler binding, leaving it as nullptr.
-       */
+      /** @brief Clear the current sampler binding. */
       void removeSampler() {
         m_gpuSampler = nullptr;
       }
 
-      /**
-       * @brief Return the currently bound GPU sampler.
-       *
-       * @return Pointer to the sampler, or nullptr if none is set.
+      /** @brief Get the currently associated sampler.
+       * @return SDL_GPUSampler* Non-owning pointer to the sampler, or nullptr if unbound.
        */
-      SDL_GPUSampler *getSampler() const {
+      [[nodiscard]] SDL_GPUSampler *getSampler() const {
         return m_gpuSampler;
       }
 
       /**
-       * @brief Associate a GPUTexture with this drawable.
+       * @brief Associate a texture with this drawable.
        *
-       * @param texture Pointer to the texture (not owned by this drawable).
+       * @param texture Non-owning pointer. It must remain valid while the
+       *                drawable may be submitted.
        */
       void setGPUTexture(GPUTexture *texture) {
         m_gpuTexture = texture;
       }
 
-      /**
-       * @brief Return the currently associated GPUTexture.
+      /** @brief Get the associated GPU texture.
        *
-       * @return Pointer to the texture, or nullptr if none is set.
+       * @return GPUTexture* Non-owning pointer to the GPU texture, or nullptr if unbound.
        */
-      GPUTexture *getGPUTexture() const {
+      [[nodiscard]] GPUTexture *getGPUTexture() const {
         return m_gpuTexture;
       }
 
     protected:
-      SDL_GPUSampler *m_gpuSampler = nullptr;
-      GPUTexture     *m_gpuTexture = nullptr;
+      SDL_GPUSampler *m_gpuSampler =
+          nullptr;  ///< Override sampler; null defaults to texture's native sampler.
+      GPUTexture *m_gpuTexture = nullptr;  ///< Non-owning reference to the GPU texture asset.
   };
 
   /**
-   * @brief Rendering layer used to control draw order.
+   * @brief Controls the broad ordering of submitted drawables.
    *
-   * Commands on lower-valued layers are drawn first (further from the viewer).
+   * Lower-valued layers are rendered first.
    */
   enum class DrawLayer {
     Background = 0, /**< Furthest layer; drawn first. */
@@ -93,13 +95,9 @@ namespace Flint {
     UI = 3          /**< Nearest layer; drawn last (on top of everything). */
   };
 
-  /**
-   * @brief Pairs a Drawable with its intended rendering layer.
-   *
-   * Submitted to GPURenderer::submit() and sorted by layer before drawing.
-   */
+  /** @brief Associates a submitted drawable with its render layer. */
   struct DrawCommand {
-      DrawLayer                       layer;
-      std::shared_ptr<const Drawable> drawable;
+      DrawLayer                       layer;    /**< Target rendering pass layer. */
+      std::shared_ptr<const Drawable> drawable; /**< Immutable reference to the target drawable. */
   };
 }
