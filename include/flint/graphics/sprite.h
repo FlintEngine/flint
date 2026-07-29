@@ -8,20 +8,6 @@
 namespace Flint {
 
   /**
-   * @brief Vertex push-constant block for the sprite pipeline.
-   *
-   * Packages the model and projection matrices, a tint color, and UV atlas
-   * transform so a single sprite can sample a sub-region of a texture atlas.
-   */
-  struct SpritePushConstants {
-      float model[16];      /**< 4×4 column-major model matrix. */
-      float projection[16]; /**< 4×4 column-major projection matrix. */
-      float color[4];       /**< RGBA tint in [0, 1]. */
-      float uvOffset[2];    /**< U/V offset into the texture atlas. */
-      float uvScale[2];     /**< U/V scale for the atlas sub-region. */
-  };
-
-  /**
    * @brief A 2-D textured quad that references a GPUTexture.
    *
    * Supports position, scale, rotation, a local origin pivot, an RGBA tint,
