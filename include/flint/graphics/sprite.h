@@ -23,6 +23,9 @@ namespace Flint {
        */
       explicit Sprite(GPUTexture *texture);
 
+      /**
+       * @copydoc Drawable::emit
+       */
       void emit(RenderQueue &queue) const override;
 
       /**
@@ -52,7 +55,7 @@ namespace Flint {
       /**
        * @brief Set the rotation angle.
        *
-       * @param rotation Angle in radians (counter-clockwise).
+       * @param rotation Angle in radians.
        */
       void setRotation(float rotation);
       /**
@@ -67,19 +70,23 @@ namespace Flint {
        * @param offset World-space delta to add to the current position.
        */
       void move(const Vec2f &offset);
-      /** @brief Return the current source rectangle in texture space. */
+
+      // TODO::Update return type to FloatRect.
+      /** @brief Get the current source rectangle in texture space.*/
       const SDL_FRect &getSrcRect() const;
-      /** @brief Return the current destination rectangle in world space. */
+
+      // TODO::Update return type to FloatRect.
+      /** @brief Get the current destination rectangle in world space.*/
       const SDL_FRect &getDstRect() const;
-      /** @brief Return the current world-space position. */
+      /** @brief Get the current world-space position. */
       const Vec2f &getPosition() const;
-      /** @brief Return the current scale factors. */
+      /** @brief Get the current scale factors. */
       const Vec2f &getScale() const;
-      /** @brief Return the current rotation angle in radians. */
+      /** @brief Get the current rotation angle in radians.*/
       float getRotation() const;
-      /** @brief Return the current local pivot point. */
+      /** @brief Get the current local pivot point.*/
       const Vec2f &getOrigin() const;
-      /** @brief Return the current tint color. */
+      /** @brief Get the current tint color.*/
       const Color &getColor() const;
 
     private:
