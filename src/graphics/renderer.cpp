@@ -470,9 +470,6 @@ namespace Flint {
       spdlog::error("Failed to create default sampler");
       return;
     }
-
-    CircleShape::setDefaultWhiteTexture(m_defaultWhiteTexture, m_defaultSampler);
-    RectangleShape::setDefaultWhiteTexture(m_defaultWhiteTexture, m_defaultSampler);
   }
 
   void GPURenderer::initializePipelines() {
@@ -518,8 +515,6 @@ namespace Flint {
       GPU_RELEASE_SAMPLER(m_gpuDevice, m_defaultSampler);
       m_defaultSampler = nullptr;
     }
-    CircleShape::setDefaultWhiteTexture(nullptr, nullptr);
-    RectangleShape::setDefaultWhiteTexture(nullptr, nullptr);
 
     m_uiPipeline.cleanup();
     m_batchPipeline.cleanup();

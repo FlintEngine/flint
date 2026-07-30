@@ -3,8 +3,6 @@
 #include "flint/graphics/types/color.h"
 #include "flint/math/types.h"
 
-#include <SDL3/SDL_gpu.h>
-
 namespace Flint {
 
   /**
@@ -77,33 +75,12 @@ namespace Flint {
         return FloatRect({m_position.x, m_position.y}, {2 * m_radius, 2 * m_radius});
       }
 
-      /**
-       * @brief Set the shared fallback white texture used by all CircleShape instances.
-       *
-       * @param texture 1×1 white GPU texture.
-       * @param sampler    Nearest-neighbor sampler.
-       */
-      static void setDefaultWhiteTexture(SDL_GPUTexture *texture, SDL_GPUSampler *sampler);
-
-      /** @brief Return the shared fallback white texture. */
-      static SDL_GPUTexture *getDefaultWhiteTexture() {
-        return s_defaultWhiteTexture;
-      }
-
-      /** @brief Return the shared fallback sampler. */
-      static SDL_GPUSampler *getDefaultSampler() {
-        return s_defaultSampler;
-      }
-
       void emit(RenderQueue &queue) const override;
 
     private:
       float m_radius = 0;
       float m_angle = 0;
       Vec2f m_origin{0.f, 0.f};
-
-      static SDL_GPUTexture *s_defaultWhiteTexture;
-      static SDL_GPUSampler *s_defaultSampler;
   };
 
 }

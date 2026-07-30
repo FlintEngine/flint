@@ -4,9 +4,6 @@
 
 namespace Flint {
 
-  SDL_GPUTexture *RectangleShape::s_defaultWhiteTexture = nullptr;
-  SDL_GPUSampler *RectangleShape::s_defaultSampler = nullptr;
-
   RectangleShape::RectangleShape(Vec2f size, Color fill) {
     m_size = size;
     m_fillColor = fill;
@@ -15,11 +12,6 @@ namespace Flint {
   void RectangleShape::setSize(Vec2f newSize) {
     m_size = newSize;
     m_scale = {1.f, 1.f};
-  }
-
-  void RectangleShape::setDefaultWhiteTexture(SDL_GPUTexture *tex, SDL_GPUSampler *samp) {
-    s_defaultWhiteTexture = tex;
-    s_defaultSampler = samp;
   }
 
   void RectangleShape::emit(RenderQueue &queue) const {

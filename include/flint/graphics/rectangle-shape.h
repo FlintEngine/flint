@@ -3,8 +3,6 @@
 #include "flint/graphics/types/color.h"
 #include "flint/math/types.h"
 
-#include <SDL3/SDL_gpu.h>
-
 namespace Flint {
   /**
    * @brief A 2-D axis-aligned rectangle rendered as a textured quad.
@@ -39,24 +37,6 @@ namespace Flint {
       void emit(RenderQueue &queue) const override;
 
       /**
-       * @brief Set the shared fallback white texture used by all RectangleShape instances.
-       *
-       * @param tex  1×1 white GPU texture.
-       * @param samp Nearest-neighbor sampler.
-       */
-      static void setDefaultWhiteTexture(SDL_GPUTexture *tex, SDL_GPUSampler *samp);
-
-      /** @brief Return the shared fallback white texture. */
-      static SDL_GPUTexture *getDefaultWhiteTexture() {
-        return s_defaultWhiteTexture;
-      }
-
-      /** @brief Return the shared fallback sampler. */
-      static SDL_GPUSampler *getDefaultSampler() {
-        return s_defaultSampler;
-      }
-
-      /**
        * @brief Apply a per-axis scale to the rendered quad.
        *
        * @param newScale Scale factors (1, 1 = original size).
@@ -70,9 +50,6 @@ namespace Flint {
       Vec2f m_origin{0, 0};
       Vec2f m_scale{1.f, 1.f};
       float m_rotation = 0.f;
-
-      static SDL_GPUTexture *s_defaultWhiteTexture;
-      static SDL_GPUSampler *s_defaultSampler;
   };
 
 }

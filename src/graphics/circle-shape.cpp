@@ -5,9 +5,6 @@
 
 namespace Flint {
 
-  SDL_GPUTexture *CircleShape::s_defaultWhiteTexture = nullptr;
-  SDL_GPUSampler *CircleShape::s_defaultSampler = nullptr;
-
   CircleShape::CircleShape(float radius, Color fill)
     : m_radius(radius) {
     m_fillColor = fill;
@@ -17,11 +14,6 @@ namespace Flint {
   void CircleShape::setRadius(float r) {
     m_radius = r;
     m_origin = {m_radius, m_radius};
-  }
-
-  void CircleShape::setDefaultWhiteTexture(SDL_GPUTexture *texture, SDL_GPUSampler *sampler) {
-    s_defaultWhiteTexture = texture;
-    s_defaultSampler = sampler;
   }
 
   void CircleShape::emit(RenderQueue &queue) const {
