@@ -17,15 +17,18 @@ namespace Flint {
   }
 
   void CircleShape::emit(RenderQueue &queue) const {
-    const Vec2f center = m_position + Vec2f{m_radius, m_radius};
+    if (m_radius <= 0.0f) {
+      return;
+    }
+    const Vec2f center = m_position + Vec2f{m_radius, m_radius} - m_origin;
 
     if (m_fillColor.a > 0) {
       queue.circle(m_gpuTexture, center, m_radius, m_fillColor, m_angle);
     }
 
     if (m_outlineThickness > 0.f && m_outlineColor.a > 0) {
-      const float outer = m_radius + m_outlineThickness;
-      queue.circle(nullptr, center, outer, m_outlineColor, 0.f, m_radius);
+      const float outerRadius = m_radius + m_outlineThickness;
+      queue.circle(nullptr, center, outerRadius, m_outlineColor, 0.f, m_radius);
     }
   }
 }

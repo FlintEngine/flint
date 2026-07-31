@@ -30,16 +30,6 @@ namespace Flint {
        */
       void setRadius(float radius);
 
-      /** @brief Return the current radius in world-space units. */
-      float getRadius() const {
-        return m_radius;
-      }
-
-      /** @brief Return the current rotation angle in radians. */
-      float getAngle() {
-        return m_angle;
-      }
-
       /**
        * @brief Set the local pivot point used as the rotation origin.
        *
@@ -68,11 +58,25 @@ namespace Flint {
         m_angle = newAngle;
       }
 
+      /** @brief Get the current radius in world-space units. */
+      [[nodiscard]] float getRadius() const {
+        return m_radius;
+      }
+
+      [[nodiscard]] const Vec2f &getOrigin() const {
+        return m_origin;
+      }
+
+      /** @brief Return the current rotation angle in radians. */
+      [[nodiscard]] float getAngle() const {
+        return m_angle;
+      }
+
       /**
        * @brief Return the axis-aligned bounding box of the circle in world space.
        */
-      FloatRect getGlobalBounds() const override {
-        return FloatRect({m_position.x, m_position.y}, {2 * m_radius, 2 * m_radius});
+      [[nodiscard]] FloatRect getGlobalBounds() const override {
+        return FloatRect(m_position - m_origin, {2.0f * m_radius, 2.0f * m_radius});
       }
 
       void emit(RenderQueue &queue) const override;
