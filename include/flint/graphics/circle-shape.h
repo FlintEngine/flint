@@ -6,11 +6,10 @@
 namespace Flint {
 
   /**
-   * @brief A 2-D circle rendered as a textured quad with a circle SDF shader.
+   * @brief A 2D circle rendered as a textured quad with a circle SDF shader.
    *
-   * Inherits fill/outline/position properties from Shape. Radius, rotation,
-   * and a local origin pivot are added on top. A shared 1×1 white fallback
-   * texture is used when no custom texture is bound.
+   * Inherits fill, outline, and position properties from Shape. Radius, rotation,
+   * and a local origin pivot are added on top.
    */
   class CircleShape : public Shape {
     public:
@@ -31,9 +30,9 @@ namespace Flint {
       void setRadius(float radius);
 
       /**
-       * @brief Set the local pivot point used as the rotation origin.
+       * @brief Set the local pivot point used as the rotation and positioning origin.
        *
-       * @param newOrigin Pivot in local (object) space.
+       * @param newOrigin Pivot offset in the local object space.
        */
       void setOrigin(Vec2f newOrigin) {
         m_origin = newOrigin;
@@ -52,7 +51,7 @@ namespace Flint {
       /**
        * @brief Set the rotation angle.
        *
-       * @param newAngle Angle in radians (counter-clockwise).
+       * @param newAngle Angle in radians.
        */
       void setAngle(float newAngle) {
         m_angle = newAngle;
@@ -63,6 +62,7 @@ namespace Flint {
         return m_radius;
       }
 
+      /** @brief Get the local origin pivot point. */
       [[nodiscard]] const Vec2f &getOrigin() const {
         return m_origin;
       }
@@ -73,12 +73,16 @@ namespace Flint {
       }
 
       /**
-       * @brief Return the axis-aligned bounding box of the circle in world space.
+       * @brief Get the axis-aligned bounding box of the circle in world space.
+       * @return FloatRect Bounds including radius and outline thickness.
        */
       [[nodiscard]] FloatRect getGlobalBounds() const override {
         return FloatRect(m_position - m_origin, {2.0f * m_radius, 2.0f * m_radius});
       }
 
+      /**
+       * @copydoc Drawable::emit
+       */
       void emit(RenderQueue &queue) const override;
 
     private:
