@@ -138,9 +138,13 @@ namespace Flint {
                                     [](const DrawCommand &cmd) { return cmd.drawable == nullptr; }),
                      m_commands.end());
 
-    std::ranges::sort(m_commands, [](const DrawCommand &a, const DrawCommand &b) {
+    std::ranges::stable_sort(m_commands, [](const DrawCommand &a, const DrawCommand &b) {
       return static_cast<int>(a.layer) < static_cast<int>(b.layer);
     });
+
+    m_frame->whiteTexture = m_defaultWhiteTexture;
+    m_frame->whiteSampler = m_defaultSampler;
+
     RenderQueue queue{*m_frame, m_currentCameraView};
     for (auto &cmd : m_commands) {
       cmd.drawable->emit(queue);
@@ -187,8 +191,6 @@ namespace Flint {
               SDL_GPUBufferBinding ib = {m_frame->geoIBO, 0};
               SDL_BindGPUIndexBuffer(m_renderPass, &ib, SDL_GPU_INDEXELEMENTSIZE_32BIT);
               SDL_PushGPUVertexUniformData(m_commandBuffer, 0, projection, sizeof(projection));
-              m_frame->whiteTexture = m_defaultWhiteTexture;
-              m_frame->whiteSampler = m_defaultSampler;
               geometryStateBound = true;
             }
             SDL_GPUTextureSamplerBinding tsb = {run.texture, run.sampler};
@@ -497,8 +499,6 @@ namespace Flint {
         throw std::runtime_error("Failed to initialize primitive pipeline");
       }
       spdlog::info("Primitive pipeline initialized successfully");
-
-      spdlog::info("Quad vertex buffer initialized successfully");
 
     } catch (const std::exception &e) {
       spdlog::critical("Critical failure during pipeline initialization setup: {}", e.what());
