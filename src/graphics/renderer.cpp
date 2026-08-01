@@ -134,7 +134,7 @@ namespace Flint {
     }
   }
 
-  void GPURenderer::draw() {
+  void GPURenderer::draw(const std::function<void(RenderQueue &)> &overlayEmit) {
     m_commands.erase(std::remove_if(m_commands.begin(), m_commands.end(),
                                     [](const DrawCommand &cmd) { return cmd.drawable == nullptr; }),
                      m_commands.end());
@@ -145,6 +145,10 @@ namespace Flint {
     RenderQueue queue{*m_frame, m_currentCameraView};
     for (auto &cmd : m_commands) {
       cmd.drawable->emit(queue);
+    }
+
+    if (overlayEmit) {
+      overlayEmit(queue);
     }
 
     SDL_EndGPURenderPass(m_renderPass);

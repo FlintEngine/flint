@@ -13,54 +13,61 @@
 #include <SDL3/SDL_render.h>
 
 #include <memory>
+#include <string>
 #include <vector>
 
 namespace Flint {
   struct FrameData;
 
   /**
-   * @brief High-level SDL GPU renderer.
+   * @class GPURenderer
+   * @brief High-level SDL GPU renderer managing pipeline state, batching, and frame presentation.
    *
-   * Owns the SDL GPU device, swap-chain management, and the three built-in
-   * pipelines (sprite, shape, primitive).  Each frame follows the pattern:
-   *   1. beginFrame()  – acquire swap texture and open a render pass.
-   *   2. submit()      – queue draw commands sorted by DrawLayer.
-   *   3. draw()        – execute all queued commands.
-   *   4. endFrame()    – close the render pass and present.
+   * Owns the SDL GPU device, swapchain lifecycle, and built-in pipeline wrappers (Batch, Primitive,
+   * UI).
+   *
+   * **Standard Frame Execution Lifecycle:**
+   * 1. `beginFrame()` — Acquire swapchain texture and initialize GPU command pass.
+   * 2. `submit()` — Queue drawables sorted by DrawLayer.
+   * 3. `draw()` — Construct RenderQueue, emit draw geometry, drain upload callbacks, and execute
+   * batched passes.
+   * 4. `endFrame()` — Close render pass, submit command buffer to GPU, and present.
    */
   class GPURenderer {
     public:
       /**
-       * @brief Construct the renderer and initialize the GPU device for @p win.
+       * @brief Construct the renderer and initialize the underlying GPU device for the window.
        *
-       * Loads built-in shaders via @p assetLoader and initializes all pipelines.
-       *
-       * @param window         The window that receives rendered frames.
-       * @param assetLoader Asset loader used to load built-in shader files.
-       * @param shaderFormat Format used for loading shaders
+       * @param window Target window receiving rendered frames.
+       * @param assetLoader Asset loader used to load built-in shader bytecode.
+       * @param shaderFormat Active GPU shader format (SPIR-V, MSL, or DXIL).
        */
       explicit GPURenderer(IWindow *window, IAssetLoader &assetLoader, ShaderFormat shaderFormat);
       virtual ~GPURenderer();
 
       /**
-       * @brief Acquire the next swap-chain texture and begin the render pass.
+       * @brief Acquire the next swapchain texture and prepare the initial GPU command buffer.
        *
-       * Must be called once per frame before any submit() or draw() calls.
+       * Must be called once per frame prior to any submit() or draw() operations.
        *
-       * @return true if a swap texture was acquired and the pass was opened successfully.
+       * @return true if swapchain texture acquisition succeeded, false otherwise.
        */
       bool beginFrame();
 
       /**
-       * @brief Execute all queued draw commands in layer order.
+       * @brief Execute all queued draw commands in layer and submission order.
        *
-       * Iterates DrawLayer::Background through DrawLayer::UI, dispatching
-       * each submitted Drawable to its appropriate pipeline.
+       * Performs the multi-stage draw execution:
+       * 1. Sorts submitted drawables by DrawLayer.
+       * 2. Constructs a transient RenderQueue bound to FrameData and emits draw geometry.
+       * 3. Closes the initial pass and uploads geometry/line VBOs and IBOs to GPU memory.
+       * 4. Drains all deferred resource upload callbacks (`deferUpload`).
+       * 5. Re-opens the render pass and dispatches batched geometry, line, and custom draw runs.
+       * 6. Clears commands and resets transient frame data storage.
        */
-      void draw();
-
+      void draw(const std::function<void(RenderQueue &)> &overlayEmit = {});
       /**
-       * @brief Close the render pass, submit commands, and present the frame.
+       * @brief Close active render passes, submit the command buffer to the GPU, and present.
        *
        * Must be called once per frame after draw().
        */
@@ -70,70 +77,83 @@ namespace Flint {
        * @brief Queue a shared Drawable for rendering in the current frame.
        *
        * @param drawable Drawable to render (shared ownership).
-       * @param layer    Render layer; defaults to Midground.
+       * @param layer Render layer sorting priority; defaults to DrawLayer::Midground.
        */
       void submit(std::shared_ptr<const Drawable> drawable, DrawLayer layer = DrawLayer::Midground);
 
       /**
        * @brief Queue a raw Drawable pointer for rendering in the current frame.
        *
-       * @deprecated Use submit(std::shared_ptr<const Drawable>, DrawLayer) instead.
+       * @deprecated Use submit(std::shared_ptr<const Drawable>, DrawLayer) instead to prevent
+       * dangling references.
        *
-       * The caller retains ownership; the pointer must remain valid until draw() returns.
-       *
-       * @param drawable Non-owning pointer to the drawable.
-       * @param layer    Render layer; defaults to Midground.
+       * @param drawable Non-owning pointer to the drawable. Must remain valid through draw().
+       * @param layer Render layer sorting priority; defaults to DrawLayer::Midground.
        */
       [[deprecated("Use submit(std::shared_ptr<const Drawable>, DrawLayer) instead.")]]
       void submit(const Drawable *drawable, DrawLayer layer = DrawLayer::Midground);
 
       /**
-       * @brief Set the color used to clear the render target at the start of each frame.
-       *
-       * @param color RGBA clear color.
+       * @brief Set the RGBA clear color applied at the start of each frame.
+       * @param color Clear color values.
        */
       void setClearColor(Color color);
 
       /**
-       * @brief Override the default full-screen viewport.
-       *
-       * @param viewport SDL GPU viewport rect to apply at the start of each pass.
+       * @brief Set or override the default rendering viewport.
+       * @param viewport Target GPU viewport bounds.
        */
       void setViewport(const SDL_GPUViewport &viewport);
 
       /**
-       * @brief Override the default full-screen viewport.
-       *
-       * @param viewport SDL GPU viewport rect to apply at the start of each pass.
+       * @brief Update the active camera view transform used for batch coordinate projection.
+       * @param camera Active world camera.
        */
       void setCamera(const Camera &camera);
 
-      std::unique_ptr<Shader> createShader() const {
+      /**
+       * @brief Factory method creating a new Shader instance bound to this GPU device.
+       * @return std::unique_ptr<Shader> Initialized shader wrapper.
+       */
+      [[nodiscard]] std::unique_ptr<Shader> createShader() const {
         return std::make_unique<Shader>(m_gpuDevice, m_shaderFormat);
       }
 
-      std::vector<char> loadShader(const std::string &basePath) const;
+      /**
+       * @brief Load raw shader bytecode bytes from the asset loader.
+       * @param basePath Base path to shader asset without file extension.
+       * @return std::vector<char> Shader binary data buffer.
+       */
+      [[nodiscard]] std::vector<char> loadShader(const std::string &basePath) const;
 
-      std::string getShaderPath(const std::string &basePath) const;
+      /**
+       * @brief Get the full asset path for a shader base name including system format extension.
+       * @param basePath Base shader path.
+       * @return std::string Resolved shader asset path.
+       */
+      [[nodiscard]] std::string getShaderPath(const std::string &basePath) const;
 
-      ShaderFormat getShaderFormat() const {
+      /** @brief Get the active GPU shader format. */
+      [[nodiscard]] ShaderFormat getShaderFormat() const {
         return m_shaderFormat;
       }
 
       /**
-       * @brief Return the current frame's render pass.
+       * @brief Return the current frame's active SDL GPU render pass handle.
        *
-       * Valid only between beginFrame() and endFrame().
+       * @deprecated During emission (Drawable::emit), no render pass is active because geometry is
+       * batched into CPU streams first. Do not query or store this handle during submit/emit
+       * passes. Use RenderQueue::custom() to enqueue raw GPU render commands instead.
        */
-      SDL_GPURenderPass *getRenderPass() const {
+      [[deprecated("Do not query getRenderPass() during emission. Use RenderQueue::custom() for "
+                   "custom GPU draw passes.")]] [[nodiscard]] SDL_GPURenderPass *
+      getRenderPass() const {
         return m_renderPass;
       }
 
       /**
-       * @brief Sets the GPU swapchain present mode for the window.
-       * @param mode Desired present mode: VSYNC, IMMEDIATE, or MAILBOX.
-       * @note Falls back to VSYNC if the requested mode is unsupported
-       *       on the current system.
+       * @brief Configure GPU swapchain presentation mode for the window.
+       * @param mode Desired present mode (VSYNC, IMMEDIATE, or MAILBOX).
        */
       void setGPUPresentMode(SDL_GPUPresentMode mode) {
         if (mode != SDL_GPU_PRESENTMODE_VSYNC &&
@@ -149,58 +169,54 @@ namespace Flint {
       }
 
       /**
-       * @brief Return the current frame's command buffer.
+       * @brief Return the current frame's active SDL GPU command buffer handle.
        *
-       * Valid only between beginFrame() and endFrame().
+       * @deprecated During emission (Drawable::emit), command buffer access is restricted.
+       *             Use RenderQueue::deferUpload() for pre-render GPU uploads or
+       * RenderQueue::custom() for inline GPU execution callbacks.
        */
-      SDL_GPUCommandBuffer *getCommandBuffer() const {
+      [[deprecated(
+          "Do not query getCommandBuffer() during emission. Use RenderQueue::deferUpload() or "
+          "RenderQueue::custom().")]] [[nodiscard]] SDL_GPUCommandBuffer *
+      getCommandBuffer() const {
         return m_commandBuffer;
       }
 
-      /**
-       * @brief Return the camera view rect used for the current frame.
-       */
-      const FloatRect &getCurrentCameraView() const {
+      /** @brief Return the camera view rectangle used for the current frame projection. */
+      [[nodiscard]] const FloatRect &getCurrentCameraView() const {
         return m_currentCameraView;
       }
 
-      /**
-       * @brief Return the SDL GPU device owned by this renderer.
-       */
-      SDL_GPUDevice *getGPUDevice() const {
+      /** @brief Return the native SDL GPU device owned by this renderer. */
+      [[nodiscard]] SDL_GPUDevice *getGPUDevice() const {
         return m_gpuDevice;
       }
 
-      /** @brief Return the asset loader (used by UICanvas for font loading). */
-      IAssetLoader &getAssetLoader() const {
+      /** @brief Return reference to the core asset loader. */
+      [[nodiscard]] IAssetLoader &getAssetLoader() const {
         return m_assetLoader;
       }
 
-      /**
-       * @brief Return the default full-screen viewport.
-       */
-      const SDL_GPUViewport &getDefaultViewport() const {
+      /** @brief Return default full-screen viewport bounds. */
+      [[nodiscard]] const SDL_GPUViewport &getDefaultViewport() const {
         return m_defaultViewport;
       }
 
-      /**
-       * @brief Return the SDL_Renderer used for SDL2-style draw calls (if any).
-       *
-       * May be nullptr on platforms that do not use an SDL_Renderer alongside
-       * the GPU device.
-       */
-      SDL_Renderer *getSDLRenderer() const;
+      /** @brief Return legacy SDL_Renderer handle if running alongside an SDL software fallback
+       * pass. */
+      [[nodiscard]] SDL_Renderer *getSDLRenderer() const;
 
-      /** @brief Return a reference to the UI pipeline. **/
-      UIPipeline &getUIPipeline() {
+      /** @brief Return reference to the UI pipeline wrapper. */
+      [[nodiscard]] UIPipeline &getUIPipeline() {
         return m_uiPipeline;
       }
 
-      /** @brief Return a reference to the primitive pipeline. */
-      PrimitivePipeline &getPrimitivePipeline() {
+      /** @brief Return reference to the primitive point/line pipeline wrapper. */
+      [[nodiscard]] PrimitivePipeline &getPrimitivePipeline() {
         return m_primitivePipeline;
       }
 
+      /** @brief Return shared 1x1 fallback white GPU texture handle. */
       [[nodiscard]] SDL_GPUTexture *getWhiteTexture() {
         return m_defaultWhiteTexture;
       }
@@ -230,13 +246,37 @@ namespace Flint {
 
       IAssetLoader &m_assetLoader;
 
-      std::unique_ptr<FrameData> m_frame;
+      std::unique_ptr<FrameData>
+          m_frame;  ///< Transient per-frame batch storage and GPU staging handles.
 
+      /**
+       * @brief Upload accumulated vertex and index batch buffers to GPU VBO/IBO buffers via
+       * transfer staging.
+       */
       void uploadFrameBuffers();
+
+      /**
+       * @brief Ensure an SDL GPU buffer has sufficient capacity, growing the buffer allocation if
+       * needed.
+       *
+       * @param buffer Reference to the GPU buffer pointer to allocate or recreate.
+       * @param capacity Reference to the tracked byte capacity.
+       * @param neededBytes Minimum required byte capacity.
+       * @param usage GPU buffer usage flags (Vertex or Index).
+       * @param debugName Debug label for memory tracking.
+       */
       void ensureBuffer(SDL_GPUBuffer *&buffer, Uint32 &capacity, Uint32 neededBytes,
                         SDL_GPUBufferUsageFlags usage, const char *debugName);
 
+      /**
+       * @brief Reset transient CPU-side batch vectors and callbacks in FrameData at frame
+       * completion.
+       */
       void resetFrameData();
+
+      /**
+       * @brief Release owned GPU VBOs, IBOs, and staging buffers during renderer cleanup.
+       */
       void destroyFrameBuffers();
 
       void createDefaultViewport(SDL_GPURenderPass *renderPass);

@@ -18,6 +18,7 @@ namespace Flint {
   struct GpuTextItem;
 
   class GPURenderer;
+  class RenderQueue;
 
   /**
    * @struct FontKey
@@ -110,6 +111,7 @@ namespace Flint {
       UICanvas(const UICanvas &) = delete;
       UICanvas &operator=(const UICanvas &) = delete;
 
+      void emit(RenderQueue &queue);
       /**
        * @brief Pass 1 of the render loop: Synchronizes local vertex lists down to the physical GPU
        * VRAM.
@@ -117,7 +119,7 @@ namespace Flint {
        * commands are submitted. Maps memory ranges and transfers shape allocations alongside
        * generating new rasterized GpuTextItems.
        */
-      void uploadGeometry();
+      void uploadGeometry(SDL_GPUCommandBuffer *cmd);
 
       /**
        * @brief Pass 2 of the render loop: Binds graphics pipelines and triggers draw execution
@@ -125,7 +127,7 @@ namespace Flint {
        * @warning Must execute within an open active render pass window. Unreferenced text strings
        * are automatically calculated and erased from VRAM at the conclusion of this pass step.
        */
-      void flushDrawCalls();
+      void flushDrawCalls(SDL_GPURenderPass *renderPass, SDL_GPUCommandBuffer *commandBuffer);
 
       /** @brief Syncs internal display bounding metrics to transform absolute screen pixel bounds
        * cleanly. */

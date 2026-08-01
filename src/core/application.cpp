@@ -214,10 +214,8 @@ namespace Flint {
         state->render(*m_gpuRenderer, *m_window);
         const auto sz = m_window->getSize();
         m_uiCanvas->setScreenSize({static_cast<float>(sz.x), static_cast<float>(sz.y)});
-        m_gpuRenderer->draw();
         m_uiSystem.render(*m_uiCanvas);
-        m_uiCanvas->uploadGeometry();
-        m_uiCanvas->flushDrawCalls();
+        m_gpuRenderer->draw([this](RenderQueue &q) { m_uiCanvas->emit(q); });
         m_gpuRenderer->endFrame();
       } else {
         SDL_Delay(1);
