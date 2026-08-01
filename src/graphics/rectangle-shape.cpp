@@ -4,21 +4,20 @@
 
 namespace Flint {
 
-  RectangleShape::RectangleShape(Vec2f size, Color fill) {
-    m_size = size;
+  RectangleShape::RectangleShape(Vec2f size, Color fill)
+    : m_size(size) {
     m_fillColor = fill;
   }
 
   void RectangleShape::setSize(Vec2f newSize) {
     m_size = newSize;
-    m_scale = {1.f, 1.f};
   }
 
   void RectangleShape::emit(RenderQueue &queue) const {
     const Vec2f     size{m_size.x * m_scale.x, m_size.y * m_scale.y};
     const FloatRect body{
-        {m_position.x, m_position.y},
-        {      size.x,       size.y}
+        {m_position.x - m_origin.x, m_position.y - m_origin.y},
+        {                   size.x,                    size.y}
     };
 
     if (m_fillColor.a > 0) {
