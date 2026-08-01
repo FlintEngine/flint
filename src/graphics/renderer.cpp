@@ -6,7 +6,6 @@
 #include "flint/graphics/circle-shape.h"
 #include "flint/graphics/gpu/gpu-cast.h"
 #include "flint/graphics/primitives.h"
-#include "flint/graphics/quad-vertex-buffer.h"
 #include "flint/graphics/rectangle-shape.h"
 #include "flint/graphics/render-queue.h"
 #include "flint/graphics/shaders.h"
@@ -499,9 +498,6 @@ namespace Flint {
       }
       spdlog::info("Primitive pipeline initialized successfully");
 
-      if (!QuadVertexBuffer::getInstance().initialize(m_gpuDevice)) {
-        throw std::runtime_error("Failed to initialize quad vertex buffer");
-      }
       spdlog::info("Quad vertex buffer initialized successfully");
 
     } catch (const std::exception &e) {
@@ -523,6 +519,5 @@ namespace Flint {
     m_uiPipeline.cleanup();
     m_batchPipeline.cleanup();
     m_primitivePipeline.cleanup();
-    QuadVertexBuffer::getInstance().cleanup();
   }
 }
