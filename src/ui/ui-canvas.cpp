@@ -2,6 +2,7 @@
 
 #include "flint/graphics/gpu/gpu-tracker.h"
 #include "flint/graphics/pipelines/ui-pipeline.h"
+#include "flint/graphics/render-queue.h"
 #include "flint/graphics/renderer.h"
 
 #include <SDL3_ttf/SDL_textengine.h>
@@ -376,19 +377,21 @@ namespace Flint {
     return (minY + maxY) * 0.5f - (fontSize - 1.f);
   }
 
-  void UICanvas::uploadGeometry() {
+  void UICanvas::emit(RenderQueue &queue) {
+    queue.deferUpload([this](SDL_GPUCommandBuffer *cmd) { uploadGeometry(cmd); });
+    queue.custom([this](GPURenderer &, SDL_GPURenderPass *renderPass,
+                        SDL_GPUCommandBuffer *commandBuffer,
+                        const FloatRect &) { flushDrawCalls(renderPass, commandBuffer); });
+  }
+
+  void UICanvas::uploadGeometry(SDL_GPUCommandBuffer *cmd) {
     SDL_GPUDevice *dev = m_renderer.getGPUDevice();
-    if (!dev) {
-      spdlog::error("UICanvas::uploadGeometry: null device");
-      return;
-    }
-    SDL_GPUCommandBuffer *cmd = SDL_AcquireGPUCommandBuffer(dev);
-    if (!cmd) {
+    if (!dev || !cmd) {
+      spdlog::error("UICanvas::uploadGeometry: null device or command buffer");
       return;
     }
     SDL_GPUCopyPass *cpy = SDL_BeginGPUCopyPass(cmd);
     if (!cpy) {
-      SDL_CancelGPUCommandBuffer(cmd);
       return;
     }
     if (!m_rectDrawCalls.empty() && m_rectTransfer && m_rectVBO) {
@@ -430,12 +433,10 @@ namespace Flint {
     }
 
     SDL_EndGPUCopyPass(cpy);
-    SDL_SubmitGPUCommandBuffer(cmd);
   }
 
-  void UICanvas::flushDrawCalls() {
-    SDL_GPURenderPass    *renderPass = m_renderer.getRenderPass();
-    SDL_GPUCommandBuffer *commandBuffer = m_renderer.getCommandBuffer();
+  void UICanvas::flushDrawCalls(SDL_GPURenderPass    *renderPass,
+                                SDL_GPUCommandBuffer *commandBuffer) {
     if (!renderPass || !commandBuffer) {
       spdlog::error("UICanvas::flushDrawCalls: no active render pass");
       discardDrawCalls();
