@@ -5,8 +5,8 @@
 
 namespace Flint {
 
-  Sprite::Sprite(GPUTexture *texture)
-    : m_texture(texture) {
+  Sprite::Sprite(GPUTexture *texture) {
+    setGPUTexture(texture);
     if (texture) {
       m_srcRect = {0, 0, static_cast<float>(texture->getWidth()),
                    static_cast<float>(texture->getHeight())};
@@ -15,11 +15,13 @@ namespace Flint {
   }
 
   void Sprite::emit(RenderQueue &queue) const {
-    if (!m_texture) {
+    GPUTexture *texture = getGPUTexture();
+    if (!texture) {
       return;
     }
-    const float texW = static_cast<float>(m_texture->getWidth());
-    const float texH = static_cast<float>(m_texture->getHeight());
+
+    const float texW = static_cast<float>(texture->getWidth());
+    const float texH = static_cast<float>(texture->getHeight());
 
     const FloatRect srcUV{
         {m_srcRect.x / texW, m_srcRect.y / texH},
@@ -31,7 +33,7 @@ namespace Flint {
         {             m_dstRect.w,              m_dstRect.h}
     };
 
-    queue.quad(m_texture, dst, srcUV, m_color, m_rotation, m_origin);
+    queue.quad(texture, dst, srcUV, m_color, m_rotation, m_origin);
   }
 
   void Sprite::setTextureRect(const IntRect &rect) {
@@ -66,15 +68,15 @@ namespace Flint {
   void Sprite::move(const Vec2f &offset) {
     m_position.x += offset.x;
     m_position.y += offset.y;
-    m_dstRect.x = m_position.x;
-    m_dstRect.y = m_position.y;
+    m_dstRect.position.x = m_position.x;
+    m_dstRect.position.y = m_position.y;
   }
 
-  const SDL_FRect &Sprite::getSrcRect() const {
+  const FloatRect &Sprite::getSrcRect() const {
     return m_srcRect;
   }
 
-  const SDL_FRect &Sprite::getDstRect() const {
+  const FloatRect &Sprite::getDstRect() const {
     return m_dstRect;
   }
 

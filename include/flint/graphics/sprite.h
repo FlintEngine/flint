@@ -71,13 +71,11 @@ namespace Flint {
        */
       void move(const Vec2f &offset);
 
-      // TODO::Update return type to FloatRect.
       /** @brief Get the current source rectangle in texture space.*/
-      const SDL_FRect &getSrcRect() const;
+      const FloatRect &getSrcRect() const;
 
-      // TODO::Update return type to FloatRect.
       /** @brief Get the current destination rectangle in world space.*/
-      const SDL_FRect &getDstRect() const;
+      const FloatRect &getDstRect() const;
       /** @brief Get the current world-space position. */
       const Vec2f &getPosition() const;
       /** @brief Get the current scale factors. */
@@ -90,14 +88,19 @@ namespace Flint {
       const Color &getColor() const;
 
     private:
-      GPUTexture *m_texture = nullptr;
-      SDL_FRect   m_srcRect = {0, 0, 0, 0};
-      SDL_FRect   m_dstRect = {0, 0, 0, 0};
-      Vec2f       m_position = {0, 0};
-      Vec2f       m_scale = {1, 1};
-      float       m_rotation = 0.0f;
-      Vec2f       m_origin = {0, 0};
-      Color       m_color = {255, 255, 255, 255};
+      FloatRect m_srcRect = {
+          {0, 0},
+          {0, 0}
+      };
+      FloatRect m_dstRect = {
+          {0, 0},
+          {0, 0}
+      };
+      Vec2f m_position = {0, 0};
+      Vec2f m_scale = {1, 1};
+      float m_rotation = 0.0f;
+      Vec2f m_origin = {0, 0};
+      Color m_color = {255, 255, 255, 255};
   };
 
 }
