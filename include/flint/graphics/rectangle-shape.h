@@ -84,7 +84,33 @@ namespace Flint {
        */
       [[nodiscard]] FloatRect getGlobalBounds() const override {
         const Vec2f scaledSize{m_size.x * m_scale.x, m_size.y * m_scale.y};
-        return FloatRect(m_position - m_origin, scaledSize);
+        const Vec2f topLeft = m_position - m_origin;
+
+        if (m_rotation == 0.f) {
+          return FloatRect(topLeft, scaledSize);
+        }
+
+        const float c = std::cos(m_rotation);
+        const float s = std::sin(m_rotation);
+
+        const auto rotate = [&](const Vec2f &point) {
+          const Vec2f local = point - m_position;
+
+          return Vec2f{m_position.x + local.x * c - local.y * s,
+                       m_position.y + local.x * s + local.y * c};
+        };
+
+        const Vec2f p0 = rotate(topLeft);
+        const Vec2f p1 = rotate({topLeft.x + scaledSize.x, topLeft.y});
+        const Vec2f p2 = rotate({topLeft.x + scaledSize.x, topLeft.y + scaledSize.y});
+        const Vec2f p3 = rotate({topLeft.x, topLeft.y + scaledSize.y});
+
+        const float minX = std::min({p0.x, p1.x, p2.x, p3.x});
+        const float minY = std::min({p0.y, p1.y, p2.y, p3.y});
+        const float maxX = std::max({p0.x, p1.x, p2.x, p3.x});
+        const float maxY = std::max({p0.y, p1.y, p2.y, p3.y});
+
+        return FloatRect({minX, minY}, {maxX - minX, maxY - minY});
       }
 
       /**
