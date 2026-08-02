@@ -11,7 +11,6 @@
 #include "flint/graphics/types/batch-vertex.h"
 #include "flint/math/types.h"
 
-#include <SDL3/SDL_log.h>
 #include <SDL3/SDL_video.h>
 #include <spdlog/spdlog.h>
 
@@ -98,21 +97,28 @@ namespace Flint {
       return false;
     }
 
-    SDL_GPUColorTargetInfo ct{};
-    ct.texture = m_swapTexture;
-    ct.load_op = SDL_GPU_LOADOP_CLEAR;
-    ct.store_op = SDL_GPU_STOREOP_STORE;
-    ct.clear_color = {m_clearColor.r / 255.f, m_clearColor.g / 255.f, m_clearColor.b / 255.f,
-                      m_clearColor.a / 255.f};
+    SDL_GPUColorTargetInfo colorTarget{};
+    colorTarget.texture = m_swapTexture;
+    colorTarget.load_op = SDL_GPU_LOADOP_CLEAR;
+    colorTarget.store_op = SDL_GPU_STOREOP_STORE;
+    colorTarget.clear_color = {m_clearColor.r / 255.f, m_clearColor.g / 255.f,
+                               m_clearColor.b / 255.f, m_clearColor.a / 255.f};
 
-    m_renderPass = SDL_BeginGPURenderPass(m_commandBuffer, &ct, 1, nullptr);
+    m_renderPass = SDL_BeginGPURenderPass(m_commandBuffer, &colorTarget, 1, nullptr);
+
     if (!m_renderPass) {
-      SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "BeginGPURenderPass failed: %s", SDL_GetError());
+      spdlog::error("Failed to begin GPU render pass: {}", SDL_GetError());
+
       SDL_CancelGPUCommandBuffer(m_commandBuffer);
+
       m_commandBuffer = nullptr;
+      m_renderPass = nullptr;
+
       return false;
     }
-    createDefaultViewport(m_renderPass);
+
+    SDL_SetGPUViewport(m_renderPass, &m_defaultViewport);
+
     return true;
   }
 
