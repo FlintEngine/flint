@@ -23,7 +23,7 @@ namespace Flint {
       }
 
       Vec2 operator-(T scalar) {
-        return {x + scalar, y + scalar};
+        return {x - scalar, y - scalar};
       }
 
       Vec2 operator-(const Vec2 &other) const {
@@ -34,12 +34,12 @@ namespace Flint {
         return {x * scalar, y * scalar};
       }
 
-      Vec2 operator/(T scalar) const {
-        return {x / scalar, y / scalar};
-      }
-
       Vec2 operator*(const Vec2 &other) const {
         return {x * other.x, y * other.y};
+      }
+
+      Vec2 operator/(T scalar) const {
+        return {x / scalar, y / scalar};
       }
 
       Vec2 operator/(const Vec2 &other) const {
@@ -83,8 +83,16 @@ namespace Flint {
    */
   template <typename T>
   struct Rect {
-      Vec2<T> position; /**< Top-left corner of the rectangle. */
-      Vec2<T> size;     /**< Width (x) and height (y) of the rectangle. */
+      union {
+          struct {
+              Vec2<T> position; /**< Top-left corner of the rectangle. */
+              Vec2<T> size;     /**< Width (x) and height (y) of the rectangle. */
+          };
+
+          struct {
+              T x, y, w, h;
+          };
+      };
 
       Rect() = default;
 
@@ -97,6 +105,13 @@ namespace Flint {
       Rect(Vec2<T> position, Vec2<T> size)
         : position(position),
           size(size) {
+      }
+
+      Rect(T x, T y, T w, T h)
+        : x(x),
+          y(y),
+          w(w),
+          h(h) {
       }
 
       /**
@@ -150,7 +165,7 @@ namespace Flint {
        *
        * @param rect Source SDL rectangle.
        */
-      auto fromNative(const SDL_Rect &rect) {
+      static auto fromNative(const SDL_Rect &rect) {
         if constexpr (std::is_same_v<T, int>) {
           return Rect<T>{
               {rect.x, rect.y},
