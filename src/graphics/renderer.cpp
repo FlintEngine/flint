@@ -174,6 +174,18 @@ namespace Flint {
     ct.load_op = SDL_GPU_LOADOP_LOAD;
     ct.store_op = SDL_GPU_STOREOP_STORE;
     m_renderPass = SDL_BeginGPURenderPass(m_commandBuffer, &ct, 1, nullptr);
+
+    if (!m_renderPass) {
+      spdlog::error("Failed to begin GPU render pass: {}", SDL_GetError());
+
+      SDL_CancelGPUCommandBuffer(m_commandBuffer);
+
+      m_commandBuffer = nullptr;
+      m_renderPass = nullptr;
+
+      return;
+    }
+
     SDL_SetGPUViewport(m_renderPass, &m_defaultViewport);
 
     float projection[16];
@@ -342,8 +354,8 @@ namespace Flint {
     std::memcpy(mapped + offset, frame.lineVerts.data(), lineBytes);
     SDL_UnmapGPUTransferBuffer(m_gpuDevice, frame.staging);
 
-    SDL_GPUCopyPass *copy = SDL_BeginGPUCopyPass(m_commandBuffer);
-    if (!copy) {
+    SDL_GPUCopyPass *copyPass = SDL_BeginGPUCopyPass(m_commandBuffer);
+    if (!copyPass) {
       spdlog::error("Failed to begin GPU copy pass: {}", SDL_GetError());
       return;
     }
@@ -354,12 +366,12 @@ namespace Flint {
       }
       SDL_GPUTransferBufferLocation src = {frame.staging, srcOff};
       SDL_GPUBufferRegion           region = {dst, 0, bytes};
-      SDL_UploadToGPUBuffer(copy, &src, &region, true);
+      SDL_UploadToGPUBuffer(copyPass, &src, &region, true);
     };
     upload(geoVertOff, frame.geoVBO, geoVertBytes);
     upload(geoIdxOff, frame.geoIBO, geoIdxBytes);
     upload(lineOff, frame.lineVBO, lineBytes);
-    SDL_EndGPUCopyPass(copy);
+    SDL_EndGPUCopyPass(copyPass);
   }
 
   void GPURenderer::resetFrameData() {
@@ -457,7 +469,10 @@ namespace Flint {
 
     SDL_GPUCommandBuffer *uploadCmd = SDL_AcquireGPUCommandBuffer(m_gpuDevice);
     SDL_GPUCopyPass      *copyPass = SDL_BeginGPUCopyPass(uploadCmd);
-
+    if (!copyPass) {
+      spdlog::error("Failed to begin GPU copy pass: {}", SDL_GetError());
+      return;
+    }
     SDL_GPUTextureTransferInfo transferSrc = {};
     transferSrc.transfer_buffer = transferBuffer;
     transferSrc.offset = 0;

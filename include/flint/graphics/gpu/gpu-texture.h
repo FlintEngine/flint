@@ -130,6 +130,10 @@ namespace Flint {
         }
 
         SDL_GPUCopyPass *copyPass = SDL_BeginGPUCopyPass(uploadCmd);
+        if (!copyPass) {
+          spdlog::error("Failed to begin GPU copy pass: {}", SDL_GetError());
+          return false;
+        }
 
         SDL_GPUTransferBufferCreateInfo transferBufferInfo = {};
         transferBufferInfo.usage = SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD;
