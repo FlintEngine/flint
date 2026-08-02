@@ -8,9 +8,16 @@ namespace Flint {
   Sprite::Sprite(GPUTexture *texture) {
     setGPUTexture(texture);
     if (texture) {
-      m_srcRect = {0, 0, static_cast<float>(texture->getWidth()),
-                   static_cast<float>(texture->getHeight())};
-      m_dstRect = {0.0f, 0.0f, m_srcRect.w, m_srcRect.h};
+      const float w = static_cast<float>(texture->getWidth());
+      const float h = static_cast<float>(texture->getHeight());
+      m_srcRect = {
+          {0.0f, 0.0f},
+          {   w,    h}
+      };
+      m_dstRect = {
+          {0.0f, 0.0f},
+          {   w,    h}
+      };
     }
   }
 
@@ -23,34 +30,48 @@ namespace Flint {
     const float texW = static_cast<float>(texture->getWidth());
     const float texH = static_cast<float>(texture->getHeight());
 
-    const FloatRect srcUV{
-        {m_srcRect.x / texW, m_srcRect.y / texH},
-        {m_srcRect.w / texW, m_srcRect.h / texH}
+    if (texW <= 0.0f || texH <= 0.0f) {
+      return;
+    }
+
+    FloatRect srcUV{
+        {m_srcRect.position.x / texW, m_srcRect.position.y / texH},
+        {    m_srcRect.size.x / texW,     m_srcRect.size.y / texH}
     };
 
+    if (m_scale.x < 0.0f) {
+      srcUV.position.x += srcUV.size.x;
+      srcUV.size.x = -srcUV.size.x;
+    }
+    if (m_scale.y < 0.0f) {
+      srcUV.position.y += srcUV.size.y;
+      srcUV.size.y = -srcUV.size.y;
+    }
+
     const FloatRect dst{
-        {m_dstRect.x - m_origin.x, m_dstRect.y - m_origin.y},
-        {             m_dstRect.w,              m_dstRect.h}
+        {     m_dstRect.position.x - m_origin.x,      m_dstRect.position.y - m_origin.y},
+        {std::abs(m_srcRect.size.x * m_scale.x), std::abs(m_srcRect.size.y * m_scale.y)}
     };
 
     queue.quad(texture, dst, srcUV, m_color, m_rotation, m_origin);
   }
 
   void Sprite::setTextureRect(const IntRect &rect) {
-    m_srcRect = {static_cast<float>(rect.position.x), static_cast<float>(rect.position.y),
-                 static_cast<float>(rect.size.x), static_cast<float>(rect.size.y)};
+    m_srcRect = {
+        {static_cast<float>(rect.position.x), static_cast<float>(rect.position.y)},
+        {    static_cast<float>(rect.size.x),     static_cast<float>(rect.size.y)}
+    };
+    m_dstRect.size = {m_srcRect.size.x * m_scale.x, m_srcRect.size.y * m_scale.y};
   }
 
   void Sprite::setPosition(const Vec2f &pos) {
     m_position = pos;
-    m_dstRect.x = pos.x;
-    m_dstRect.y = pos.y;
+    m_dstRect.position = pos;
   }
 
   void Sprite::setScale(const Vec2f &scale) {
     m_scale = scale;
-    m_dstRect.w = m_srcRect.w * scale.x;
-    m_dstRect.h = m_srcRect.h * scale.y;
+    m_dstRect.size = {m_srcRect.size.x * scale.x, m_srcRect.size.y * scale.y};
   }
 
   void Sprite::setOrigin(const Vec2f &origin) {
