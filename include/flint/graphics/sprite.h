@@ -35,9 +35,9 @@ namespace Flint {
        */
       void setTextureRect(const IntRect &rect);
       /**
-       * @brief Set the world-space position of the sprite.
+       * @brief Set the world-space position of the sprite's local origin.
        *
-       * @param pos New position (top-left before origin offset).
+       * @param pos World-space position of the sprite origin.
        */
       void setPosition(const Vec2f &pos);
       /**
