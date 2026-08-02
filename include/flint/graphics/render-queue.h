@@ -88,8 +88,8 @@ namespace Flint {
        * @param radius Outer radius in world-space units.
        * @param tint RGBA color tint applied to the circle.
        * @param rotation Clockwise rotation in radians.
-       * @param innerRadius Inner cutout radius in range [0, 1]. Values > 0 create a hollow ring
-       * shape.
+       * @param innerRadius innerRadius Inner cutout radius in world-space units. A value of 0.f
+       * produces a filled circle; values greater than 0.f produce a hollow ring.
        *
        */
       void circle(GPUTexture *texture, Vec2f center, float radius, Color tint, float rotation = 0.f,
