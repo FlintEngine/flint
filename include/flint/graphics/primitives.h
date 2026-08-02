@@ -85,6 +85,10 @@ namespace Flint {
        */
       SDL_GPUPrimitiveType getSDLPrimitiveType() const;
 
+      /**
+       *
+       * @copydoc Drawable::emit
+       */
       void emit(RenderQueue &queue) const override;
 
       /**
