@@ -14,15 +14,16 @@ namespace Flint {
   }
 
   void RectangleShape::emit(RenderQueue &queue) const {
-    const Vec2f size{m_size.x * m_scale.x, m_size.y * m_scale.y};
+    const Vec2f scaledSize{m_size.x * m_scale.x, m_size.y * m_scale.y};
 
+    const Vec2f     scaledOrigin{m_origin.x * m_scale.x, m_origin.y * m_scale.y};
     const FloatRect body{
-        {m_position.x - m_origin.x, m_position.y - m_origin.y},
-        {                   size.x,                    size.y}
+        {m_position.x - scaledOrigin.x, m_position.y - scaledOrigin.y},
+        {                 scaledSize.x,                  scaledSize.y}
     };
 
     if (m_fillColor.a > 0) {
-      queue.solidQuad(body, m_fillColor, m_rotation, m_origin);
+      queue.solidQuad(body, m_fillColor, m_rotation, scaledOrigin);
     }
 
     if (m_outlineThickness > 0.f && m_outlineColor.a > 0) {
@@ -36,26 +37,26 @@ namespace Flint {
 
       // Top
       emitOutline({
-          {body.position.x - t, body.position.y - t},
-          {   size.x + 2.f * t,                   t}
+          {   body.position.x - t, body.position.y - t},
+          {scaledSize.x + 2.f * t,                   t}
       });
 
       // Bottom
       emitOutline({
-          {body.position.x - t, body.position.y + size.y},
-          {   size.x + 2.f * t,                        t}
+          {   body.position.x - t, body.position.y + scaledSize.y},
+          {scaledSize.x + 2.f * t,                              t}
       });
 
       // Left
       emitOutline({
           {body.position.x - t, body.position.y},
-          {                  t,          size.y}
+          {                  t,    scaledSize.y}
       });
 
       // Right
       emitOutline({
-          {body.position.x + size.x, body.position.y},
-          {                       t,          size.y}
+          {body.position.x + scaledSize.x, body.position.y},
+          {                             t,    scaledSize.y}
       });
     }
   }

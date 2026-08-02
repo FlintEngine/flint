@@ -48,12 +48,14 @@ namespace Flint {
       srcUV.size.y = -srcUV.size.y;
     }
 
+    const Vec2f scaledOrigin{m_origin.x * std::abs(m_scale.x), m_origin.y * std::abs(m_scale.y)};
+
     const FloatRect dst{
-        {     m_dstRect.position.x - m_origin.x,      m_dstRect.position.y - m_origin.y},
+        { m_dstRect.position.x - scaledOrigin.x,  m_dstRect.position.y - scaledOrigin.y},
         {std::abs(m_srcRect.size.x * m_scale.x), std::abs(m_srcRect.size.y * m_scale.y)}
     };
 
-    queue.quad(texture, dst, srcUV, m_color, m_rotation, m_origin);
+    queue.quad(texture, dst, srcUV, m_color, m_rotation, scaledOrigin);
   }
 
   void Sprite::setTextureRect(const IntRect &rect) {
