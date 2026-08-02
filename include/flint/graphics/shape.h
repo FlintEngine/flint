@@ -3,9 +3,6 @@
 #include "flint/graphics/texture.h"
 #include "flint/graphics/types/color.h"
 #include "flint/math/types.h"
-#include "flint/window/IWindow.h"
-
-#include <SDL3/SDL.h>
 
 namespace Flint {
   class Texture;

@@ -12,6 +12,7 @@
 #include <SDL3/SDL_gpu.h>
 #include <SDL3/SDL_render.h>
 
+#include <functional>
 #include <memory>
 #include <string>
 #include <vector>

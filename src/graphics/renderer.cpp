@@ -6,7 +6,6 @@
 #include "flint/graphics/circle-shape.h"
 #include "flint/graphics/gpu/gpu-cast.h"
 #include "flint/graphics/primitives.h"
-#include "flint/graphics/rectangle-shape.h"
 #include "flint/graphics/render-queue.h"
 #include "flint/graphics/shaders.h"
 #include "flint/graphics/types/batch-vertex.h"
@@ -17,6 +16,7 @@
 #include <spdlog/spdlog.h>
 
 #include <algorithm>
+#include <cstring>
 #include <span>
 #include <stdexcept>
 
@@ -337,7 +337,12 @@ namespace Flint {
     SDL_UnmapGPUTransferBuffer(m_gpuDevice, frame.staging);
 
     SDL_GPUCopyPass *copy = SDL_BeginGPUCopyPass(m_commandBuffer);
-    auto             upload = [&](Uint32 srcOff, SDL_GPUBuffer *dst, Uint32 bytes) {
+    if (!copy) {
+      spdlog::error("Failed to begin GPU copy pass: {}", SDL_GetError());
+      return;
+    }
+
+    auto upload = [&](Uint32 srcOff, SDL_GPUBuffer *dst, Uint32 bytes) {
       if (!dst || bytes == 0) {
         return;
       }
