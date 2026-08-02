@@ -14,7 +14,8 @@ namespace Flint {
   }
 
   void RectangleShape::emit(RenderQueue &queue) const {
-    const Vec2f     size{m_size.x * m_scale.x, m_size.y * m_scale.y};
+    const Vec2f size{m_size.x * m_scale.x, m_size.y * m_scale.y};
+
     const FloatRect body{
         {m_position.x - m_origin.x, m_position.y - m_origin.y},
         {                   size.x,                    size.y}
@@ -26,30 +27,36 @@ namespace Flint {
 
     if (m_outlineThickness > 0.f && m_outlineColor.a > 0) {
       const float t = m_outlineThickness;
-      queue.solidQuad(
-          {
-              {body.position.x - t, body.position.y - t},
-              {     size.x + 2 * t,                   t}
-      },
-          m_outlineColor);
-      queue.solidQuad(
-          {
-              {body.position.x - t, body.position.y + size.y},
-              {     size.x + 2 * t,                        t}
-      },
-          m_outlineColor);
-      queue.solidQuad(
-          {
-              {body.position.x - t, body.position.y},
-              {                  t,          size.y}
-      },
-          m_outlineColor);
-      queue.solidQuad(
-          {
-              {body.position.x + size.x, body.position.y},
-              {                       t,          size.y}
-      },
-          m_outlineColor);
+
+      auto emitOutline = [&](const FloatRect &rect) {
+        const Vec2f origin{m_position.x - rect.position.x, m_position.y - rect.position.y};
+
+        queue.solidQuad(rect, m_outlineColor, m_rotation, origin);
+      };
+
+      // Top
+      emitOutline({
+          {body.position.x - t, body.position.y - t},
+          {   size.x + 2.f * t,                   t}
+      });
+
+      // Bottom
+      emitOutline({
+          {body.position.x - t, body.position.y + size.y},
+          {   size.x + 2.f * t,                        t}
+      });
+
+      // Left
+      emitOutline({
+          {body.position.x - t, body.position.y},
+          {                  t,          size.y}
+      });
+
+      // Right
+      emitOutline({
+          {body.position.x + size.x, body.position.y},
+          {                       t,          size.y}
+      });
     }
   }
 }
