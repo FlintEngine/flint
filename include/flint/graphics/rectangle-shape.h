@@ -4,6 +4,9 @@
 #include "flint/graphics/types/color.h"
 #include "flint/math/types.h"
 
+#include <algorithm>
+#include <cmath>
+
 namespace Flint {
 
   /**
@@ -84,7 +87,8 @@ namespace Flint {
        */
       [[nodiscard]] FloatRect getGlobalBounds() const override {
         const Vec2f scaledSize{m_size.x * m_scale.x, m_size.y * m_scale.y};
-        const Vec2f topLeft = m_position - m_origin;
+        const Vec2f scaledOrigin{m_origin.x * m_scale.x, m_origin.y * m_scale.y};
+        const Vec2f topLeft = m_position - scaledOrigin;
 
         if (m_rotation == 0.f) {
           return FloatRect(topLeft, scaledSize);

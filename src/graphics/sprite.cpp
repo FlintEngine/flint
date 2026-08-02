@@ -3,6 +3,8 @@
 #include "flint/graphics/render-queue.h"
 #include "flint/graphics/renderer.h"
 
+#include <cmath>
+
 namespace Flint {
 
   Sprite::Sprite(GPUTexture *texture) {
