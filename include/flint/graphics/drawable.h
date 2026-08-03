@@ -2,8 +2,6 @@
 
 #include "flint/graphics/gpu/gpu-texture.h"
 
-#include <SDL3/SDL_gpu.h>
-
 #include <memory>
 
 namespace Flint {
