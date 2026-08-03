@@ -106,6 +106,8 @@ namespace Flint {
       void setupGlobalEvents();
       void updateDisplayScale();
 
+      SDL_GPUPresentMode getPresentMode(GRAPHICS_PRESENT_MODE presentMode);
+
       FlintConfig                  m_config;
       GRAPHICS_BACKEND             m_backend;
       IAssetLoader                &m_assetLoader;

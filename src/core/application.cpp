@@ -75,8 +75,7 @@ namespace Flint {
 
     updateDisplayScale();
 
-    m_gpuRenderer->setGPUPresentMode(m_config.engine.vsync ? SDL_GPU_PRESENTMODE_VSYNC
-                                                           : SDL_GPU_PRESENTMODE_IMMEDIATE);
+    m_gpuRenderer->setGPUPresentMode(getPresentMode(m_config.engine.presentMode));
 
     if (m_config.engine.enableAudio) {
       m_audioEngine.init();
@@ -179,6 +178,22 @@ namespace Flint {
   void Application::updateDisplayScale() {
     float scale = SDL_GetWindowDisplayScale(static_cast<SDL_Window *>(m_window->getNativeHandle()));
     m_uiSystem.setDisplayScale(scale);
+  }
+
+  SDL_GPUPresentMode Application::getPresentMode(GRAPHICS_PRESENT_MODE presentMode) {
+    SDL_GPUPresentMode desired = SDL_GPU_PRESENTMODE_VSYNC;
+    switch (presentMode) {
+      case GRAPHICS_PRESENT_MODE::IMMEDIATE:
+        desired = SDL_GPU_PRESENTMODE_IMMEDIATE;
+        break;
+      case GRAPHICS_PRESENT_MODE::VSYNC:
+        desired = SDL_GPU_PRESENTMODE_VSYNC;
+        break;
+      case GRAPHICS_PRESENT_MODE::MAILBOX:
+        desired = SDL_GPU_PRESENTMODE_MAILBOX;
+        break;
+    }
+    return desired;
   }
 
   void Application::run() {
