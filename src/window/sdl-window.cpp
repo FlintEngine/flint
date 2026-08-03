@@ -22,6 +22,8 @@ namespace Flint {
       flags |= SDL_WINDOW_FULLSCREEN;
     }
 
+    flags |= SDL_WINDOW_HIDDEN;
+
     m_window = SDL_CreateWindow(config.windowTitle.c_str(), config.width, config.height, flags);
 
     if (!m_window) {

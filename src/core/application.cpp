@@ -84,6 +84,10 @@ namespace Flint {
     if (m_config.engine.enableGamepads) {
       InputManager::detectController();
     }
+
+    if (m_gpuRenderer->beginFrame()) {
+      m_gpuRenderer->endFrame();
+    }
   }
 
   void Application::setupGlobalEvents() {
@@ -204,6 +208,8 @@ namespace Flint {
 
     Uint64       last = SDL_GetPerformanceCounter();
     const double freq = static_cast<double>(SDL_GetPerformanceFrequency());
+
+    SDL_ShowWindow(static_cast<SDL_Window *>(m_window->getNativeHandle()));
 
     while (m_window && m_window->isOpen()) {
       const Uint64 now = SDL_GetPerformanceCounter();
