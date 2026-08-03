@@ -457,7 +457,7 @@ namespace Flint {
     SDL_SetGPUViewport(renderPass, &viewport);
   }
 
-  void GPURenderer::createDefaultTexture() {
+  bool GPURenderer::createDefaultTexture() {
     SDL_GPUTextureCreateInfo textureInfo = {};
     textureInfo.type = SDL_GPU_TEXTURETYPE_2D;
     textureInfo.format = SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM;
@@ -470,7 +470,7 @@ namespace Flint {
     m_defaultWhiteTexture = SDL_CreateGPUTexture(m_gpuDevice, &textureInfo);
     if (!m_defaultWhiteTexture) {
       spdlog::error("Failed to create default white texture");
-      return;
+      return false;
     }
     GPU_TRACK_TEXTURE(m_defaultWhiteTexture, "Default White Texture");
 
@@ -482,7 +482,7 @@ namespace Flint {
                                                                         &transferBufferInfo);
     if (!transferBuffer) {
       spdlog::error("Failed to create transfer buffer for default texture");
-      return;
+      return false;
     }
 
     void *data = SDL_MapGPUTransferBuffer(m_gpuDevice, transferBuffer, false);
@@ -492,10 +492,19 @@ namespace Flint {
     }
 
     SDL_GPUCommandBuffer *uploadCmd = SDL_AcquireGPUCommandBuffer(m_gpuDevice);
-    SDL_GPUCopyPass      *copyPass = SDL_BeginGPUCopyPass(uploadCmd);
+    if (!uploadCmd) {
+      spdlog::error("Failed to acquire command buffer for default texture");
+      SDL_ReleaseGPUTransferBuffer(m_gpuDevice, transferBuffer);
+      return false;
+    }
+    SDL_GPUCopyPass *copyPass = SDL_BeginGPUCopyPass(uploadCmd);
     if (!copyPass) {
       spdlog::error("Failed to begin GPU copy pass: {}", SDL_GetError());
-      return;
+      SDL_CancelGPUCommandBuffer(uploadCmd);
+      SDL_ReleaseGPUTransferBuffer(m_gpuDevice, transferBuffer);
+      GPU_RELEASE_TEXTURE(m_gpuDevice, m_defaultWhiteTexture);
+      m_defaultWhiteTexture = nullptr;
+      return false;
     }
     SDL_GPUTextureTransferInfo transferSrc = {};
     transferSrc.transfer_buffer = transferBuffer;
@@ -523,14 +532,17 @@ namespace Flint {
     m_defaultSampler = SDL_CreateGPUSampler(m_gpuDevice, &samplerInfo);
     if (!m_defaultSampler) {
       spdlog::error("Failed to create default sampler");
-      return;
+      return false;
     }
+
+    return true;
   }
 
   void GPURenderer::initializePipelines() {
     spdlog::info("Initializing GPU pipelines...");
-    createDefaultTexture();
-
+    if (!createDefaultTexture()) {
+      throw std::runtime_error("Failed to create default texture/sampler");
+    }
     SDL_GPUTextureFormat swapchainFormat = SDL_GetGPUSwapchainTextureFormat(m_gpuDevice,
                                                                             m_sdlWindow);
 

@@ -281,7 +281,7 @@ namespace Flint {
       void destroyFrameBuffers();
 
       void createDefaultViewport(SDL_GPURenderPass *renderPass);
-      void createDefaultTexture();
+      bool createDefaultTexture();
       void initializePipelines();
       void cleanupPipelines();
   };
