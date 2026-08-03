@@ -1,18 +1,15 @@
 ﻿#pragma once
-#include "../math/types.h"
-#include "color.h"
-#include "shape.h"
-
-#include <SDL3/SDL_gpu.h>
+#include "flint/graphics/shape.h"
+#include "flint/graphics/types/color.h"
+#include "flint/math/types.h"
 
 namespace Flint {
 
   /**
-   * @brief A 2-D circle rendered as a textured quad with a circle SDF shader.
+   * @brief A 2D circle rendered as a textured quad with a circle SDF shader.
    *
-   * Inherits fill/outline/position properties from Shape. Radius, rotation,
-   * and a local origin pivot are added on top. A shared 1×1 white fallback
-   * texture is used when no custom texture is bound.
+   * Inherits fill, outline, and position properties from Shape. Radius, rotation,
+   * and a local origin pivot are added on top.
    */
   class CircleShape : public Shape {
     public:
@@ -32,26 +29,10 @@ namespace Flint {
        */
       void setRadius(float radius);
 
-      /** @brief Return the current radius in world-space units. */
-      float getRadius() const {
-        return m_radius;
-      }
-
-      /** @brief Return the current rotation angle in radians. */
-      float getAngle() {
-        return m_angle;
-      }
-
-      void draw(SDL_GPURenderPass *renderPass, SDL_GPUCommandBuffer *commandBuffer,
-                const FloatRect &cameraView) const override;
-      void draw(SDL_GPURenderPass *renderPass, SDL_GPUCommandBuffer *commandBuffer) const override;
-
-      void prepareDraw(GPURenderer &renderer, SDL_GPURenderPass *renderPass) const override;
-
       /**
-       * @brief Set the local pivot point used as the rotation origin.
+       * @brief Set the local pivot point used as the rotation and positioning origin.
        *
-       * @param newOrigin Pivot in local (object) space.
+       * @param newOrigin Pivot offset in the local object space.
        */
       void setOrigin(Vec2f newOrigin) {
         m_origin = newOrigin;
@@ -70,44 +51,44 @@ namespace Flint {
       /**
        * @brief Set the rotation angle.
        *
-       * @param newAngle Angle in radians (counter-clockwise).
+       * @param newAngle Angle in radians.
        */
       void setAngle(float newAngle) {
         m_angle = newAngle;
       }
 
-      /**
-       * @brief Return the axis-aligned bounding box of the circle in world space.
-       */
-      FloatRect getGlobalBounds() const override {
-        return FloatRect({m_position.x, m_position.y}, {2 * m_radius, 2 * m_radius});
+      /** @brief Get the current radius in world-space units. */
+      [[nodiscard]] float getRadius() const {
+        return m_radius;
+      }
+
+      /** @brief Get the local origin pivot point. */
+      [[nodiscard]] const Vec2f &getOrigin() const {
+        return m_origin;
+      }
+
+      /** @brief Return the current rotation angle in radians. */
+      [[nodiscard]] float getAngle() const {
+        return m_angle;
       }
 
       /**
-       * @brief Set the shared fallback white texture used by all CircleShape instances.
-       *
-       * @param texture 1×1 white GPU texture.
-       * @param sampler    Nearest-neighbor sampler.
+       * @brief Get the axis-aligned bounding box of the circle in world space.
+       * @return FloatRect Bounds including radius and outline thickness.
        */
-      static void setDefaultWhiteTexture(SDL_GPUTexture *texture, SDL_GPUSampler *sampler);
-
-      /** @brief Return the shared fallback white texture. */
-      static SDL_GPUTexture *getDefaultWhiteTexture() {
-        return s_defaultWhiteTexture;
+      [[nodiscard]] FloatRect getGlobalBounds() const override {
+        return FloatRect(m_position - m_origin, {2.0f * m_radius, 2.0f * m_radius});
       }
 
-      /** @brief Return the shared fallback sampler. */
-      static SDL_GPUSampler *getDefaultSampler() {
-        return s_defaultSampler;
-      }
+      /**
+       * @copydoc Drawable::emit
+       */
+      void emit(RenderQueue &queue) const override;
 
     private:
       float m_radius = 0;
       float m_angle = 0;
       Vec2f m_origin{0.f, 0.f};
-
-      static SDL_GPUTexture *s_defaultWhiteTexture;
-      static SDL_GPUSampler *s_defaultSampler;
   };
 
 }

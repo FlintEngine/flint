@@ -1,28 +1,13 @@
 ﻿#pragma once
-#include "flint/graphics/color.h"
 #include "flint/graphics/drawable.h"
 #include "flint/graphics/renderer.h"
+#include "flint/graphics/types/color.h"
+#include "flint/graphics/types/primitive-types.h"
 #include "flint/math/types.h"
 
 #include <vector>
 
 namespace Flint {
-  /**
-   * @brief Primitive topology type used by PrimitiveArray.
-   */
-  enum class PrimitiveType {
-    Points,   /**< Each vertex is an independent point. */
-    Lines,    /**< Vertices are paired as independent line segments. */
-    LineStrip /**< Vertices form a connected polyline. */
-  };
-
-  /**
-   * @brief A single vertex with a 2-D position and an RGBA color.
-   */
-  struct Vertex {
-      Vec2f position;
-      Color color;
-  };
 
   /**
    * @brief A CPU-side collection of colored 2-D vertices that can be drawn as primitives.
@@ -84,12 +69,12 @@ namespace Flint {
       }
 
       /** @brief Non-const element access. */
-      Vertex &operator[](std::size_t i) {
+      PrimitiveVertex &operator[](std::size_t i) {
         return m_vertices[i];
       }
 
       /** @brief Const element access. */
-      const Vertex &operator[](std::size_t i) const {
+      const PrimitiveVertex &operator[](std::size_t i) const {
         return m_vertices[i];
       }
 
@@ -101,32 +86,10 @@ namespace Flint {
       SDL_GPUPrimitiveType getSDLPrimitiveType() const;
 
       /**
-       * @brief Transform vertices to NDC and emit the draw call.
        *
-       * Vertices are converted from world space to NDC using @p cameraView, cached
-       * in the internal GPULineVertex buffer, and the GPU vertex buffer is bound
-       * before recording the draw into @p renderPass via @p commandBuffer.
-       *
-       * @param renderPass  Render pass that receives the draw commands.
-       * @param commandBuffer Command buffer used to record the draw operations.
-       * @param cameraView  World-space rectangle defining the visible area.
+       * @copydoc Drawable::emit
        */
-      void draw(SDL_GPURenderPass *renderPass, SDL_GPUCommandBuffer *commandBuffer,
-                const FloatRect &cameraView) const override;
-
-      void prepareDraw(GPURenderer &renderer, SDL_GPURenderPass *renderPass) const override;
-
-      /**
-       * @brief Transform vertices and upload them to the GPU.
-       *
-       * Called by GPURenderer::draw() before the render pass opens, so opening
-       * a copy pass here is safe.  Do not call this while a render pass is active.
-       *
-       * @param commandBuffer  The frame's command buffer (no render pass open).
-       * @param cameraView     World-space camera rect used for NDC transform.
-       */
-      void preUpload(SDL_GPUCommandBuffer *commandBuffer,
-                     const FloatRect      &cameraView) const override;
+      void emit(RenderQueue &queue) const override;
 
       /**
        * @brief Return a pointer to the most recently transformed vertex data.
@@ -160,9 +123,9 @@ namespace Flint {
           float color[4];
       };
 
-      PrimitiveType       m_type;
-      std::vector<Vertex> m_vertices;
-      SDL_GPUDevice      *m_device = nullptr;
+      PrimitiveType                m_type;
+      std::vector<PrimitiveVertex> m_vertices;
+      SDL_GPUDevice               *m_device = nullptr;
 
       mutable std::vector<GPULineVertex> m_transformedVerts;
 

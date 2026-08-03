@@ -2,6 +2,7 @@
 
 #include "flint/graphics/gpu/gpu-tracker.h"
 #include "flint/graphics/pipelines/ui-pipeline.h"
+#include "flint/graphics/render-queue.h"
 #include "flint/graphics/renderer.h"
 
 #include <SDL3_ttf/SDL_textengine.h>
@@ -376,19 +377,21 @@ namespace Flint {
     return (minY + maxY) * 0.5f - (fontSize - 1.f);
   }
 
-  void UICanvas::uploadGeometry() {
+  void UICanvas::emit(RenderQueue &queue) {
+    queue.deferUpload([this](SDL_GPUCommandBuffer *cmd) { uploadGeometry(cmd); });
+    queue.custom([this](GPURenderer &, SDL_GPURenderPass *renderPass,
+                        SDL_GPUCommandBuffer *commandBuffer,
+                        const FloatRect &) { flushDrawCalls(renderPass, commandBuffer); });
+  }
+
+  void UICanvas::uploadGeometry(SDL_GPUCommandBuffer *cmd) {
     SDL_GPUDevice *dev = m_renderer.getGPUDevice();
-    if (!dev) {
-      spdlog::error("UICanvas::uploadGeometry: null device");
+    if (!dev || !cmd) {
+      spdlog::error("UICanvas::uploadGeometry: null device or command buffer");
       return;
     }
-    SDL_GPUCommandBuffer *cmd = SDL_AcquireGPUCommandBuffer(dev);
-    if (!cmd) {
-      return;
-    }
-    SDL_GPUCopyPass *cpy = SDL_BeginGPUCopyPass(cmd);
-    if (!cpy) {
-      SDL_CancelGPUCommandBuffer(cmd);
+    SDL_GPUCopyPass *copyPass = SDL_BeginGPUCopyPass(cmd);
+    if (!copyPass) {
       return;
     }
     if (!m_rectDrawCalls.empty() && m_rectTransfer && m_rectVBO) {
@@ -398,7 +401,7 @@ namespace Flint {
         SDL_UnmapGPUTransferBuffer(dev, m_rectTransfer);
         SDL_GPUTransferBufferLocation src = {m_rectTransfer, 0};
         SDL_GPUBufferRegion           dst = {m_rectVBO, 0, byteCount};
-        SDL_UploadToGPUBuffer(cpy, &src, &dst, true);
+        SDL_UploadToGPUBuffer(copyPass, &src, &dst, true);
       } else {
         spdlog::error("UICanvas::uploadGeometry: rect map: {}", SDL_GetError());
         m_rectVertices.clear();
@@ -420,7 +423,7 @@ namespace Flint {
 
         auto item = std::make_unique<GpuTextItem>();
         if (item->prepare(dev, call.text.c_str(), m_textEngine, font, call.color)) {
-          item->upload(cpy);
+          item->upload(copyPass);
           item->m_usedThisFrame = true;
           m_textCache[key] = std::move(item);
         }
@@ -429,13 +432,11 @@ namespace Flint {
       }
     }
 
-    SDL_EndGPUCopyPass(cpy);
-    SDL_SubmitGPUCommandBuffer(cmd);
+    SDL_EndGPUCopyPass(copyPass);
   }
 
-  void UICanvas::flushDrawCalls() {
-    SDL_GPURenderPass    *renderPass = m_renderer.getRenderPass();
-    SDL_GPUCommandBuffer *commandBuffer = m_renderer.getCommandBuffer();
+  void UICanvas::flushDrawCalls(SDL_GPURenderPass    *renderPass,
+                                SDL_GPUCommandBuffer *commandBuffer) {
     if (!renderPass || !commandBuffer) {
       spdlog::error("UICanvas::flushDrawCalls: no active render pass");
       discardDrawCalls();

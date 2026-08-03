@@ -1,25 +1,41 @@
 ﻿#include "flint/graphics/renderer.h"
 
+#include "frame-data.h"
+
+#include "flint/graphics/build-matrix.h"
 #include "flint/graphics/circle-shape.h"
 #include "flint/graphics/gpu/gpu-cast.h"
-#include "flint/graphics/quad-vertex-buffer.h"
-#include "flint/graphics/rectangle-shape.h"
+#include "flint/graphics/primitives.h"
+#include "flint/graphics/render-queue.h"
 #include "flint/graphics/shaders.h"
+#include "flint/graphics/types/batch-vertex.h"
+#include "flint/math/types.h"
 
-#include <SDL3/SDL_log.h>
 #include <SDL3/SDL_video.h>
 #include <spdlog/spdlog.h>
 
 #include <algorithm>
+#include <cstring>
+#include <span>
 #include <stdexcept>
 
 namespace Flint {
+  namespace {
+    Uint32 growSize(Uint32 needed) {
+      Uint32 size = 4096;
+      while (size < needed) {
+        size *= 2;
+      }
+      return size;
+    }
+  }
 
   GPURenderer::GPURenderer(IWindow *window, IAssetLoader &assetLoader, ShaderFormat shaderFormat)
     : m_iWindow(window),
       m_assetLoader(assetLoader),
       m_sdlWindow(static_cast<SDL_Window *>(window->getNativeHandle())),
-      m_shaderFormat(shaderFormat) {
+      m_shaderFormat(shaderFormat),
+      m_frame(std::make_unique<FrameData>()) {
 #ifdef __APPLE__
     SDL_GPUShaderFormat shaderFormats = SDL_GPU_SHADERFORMAT_MSL;
 #else
@@ -52,6 +68,7 @@ namespace Flint {
   GPURenderer::~GPURenderer() {
     if (m_gpuDevice) {
       if (SDL_WaitForGPUIdle(m_gpuDevice)) {
+        destroyFrameBuffers();
         cleanupPipelines();
         SDL_ReleaseWindowFromGPUDevice(m_gpuDevice, m_sdlWindow);
         SDL_ClearError();
@@ -80,21 +97,28 @@ namespace Flint {
       return false;
     }
 
-    SDL_GPUColorTargetInfo ct{};
-    ct.texture = m_swapTexture;
-    ct.load_op = SDL_GPU_LOADOP_CLEAR;
-    ct.store_op = SDL_GPU_STOREOP_STORE;
-    ct.clear_color = {m_clearColor.r / 255.f, m_clearColor.g / 255.f, m_clearColor.b / 255.f,
-                      m_clearColor.a / 255.f};
+    SDL_GPUColorTargetInfo colorTarget{};
+    colorTarget.texture = m_swapTexture;
+    colorTarget.load_op = SDL_GPU_LOADOP_CLEAR;
+    colorTarget.store_op = SDL_GPU_STOREOP_STORE;
+    colorTarget.clear_color = {m_clearColor.r / 255.f, m_clearColor.g / 255.f,
+                               m_clearColor.b / 255.f, m_clearColor.a / 255.f};
 
-    m_renderPass = SDL_BeginGPURenderPass(m_commandBuffer, &ct, 1, nullptr);
+    m_renderPass = SDL_BeginGPURenderPass(m_commandBuffer, &colorTarget, 1, nullptr);
+
     if (!m_renderPass) {
-      SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "BeginGPURenderPass failed: %s", SDL_GetError());
+      spdlog::error("Failed to begin GPU render pass: {}", SDL_GetError());
+
       SDL_CancelGPUCommandBuffer(m_commandBuffer);
+
       m_commandBuffer = nullptr;
+      m_renderPass = nullptr;
+
       return false;
     }
+
     createDefaultViewport(m_renderPass);
+
     return true;
   }
 
@@ -115,42 +139,124 @@ namespace Flint {
     }
   }
 
-  void GPURenderer::draw() {
+  void GPURenderer::draw(const std::function<void(RenderQueue &)> &overlayEmit) {
+    if (!m_commandBuffer || !m_renderPass) {
+      return;
+    }
     m_commands.erase(std::remove_if(m_commands.begin(), m_commands.end(),
                                     [](const DrawCommand &cmd) { return cmd.drawable == nullptr; }),
                      m_commands.end());
 
-    std::ranges::sort(m_commands, [](const DrawCommand &a, const DrawCommand &b) {
+    std::ranges::stable_sort(m_commands, [](const DrawCommand &a, const DrawCommand &b) {
       return static_cast<int>(a.layer) < static_cast<int>(b.layer);
     });
+
+    m_frame->whiteTexture = m_defaultWhiteTexture;
+    m_frame->whiteSampler = m_defaultSampler;
+
+    RenderQueue queue{*m_frame, m_currentCameraView};
+    for (auto &cmd : m_commands) {
+      cmd.drawable->emit(queue);
+    }
+
+    if (overlayEmit) {
+      overlayEmit(queue);
+    }
 
     SDL_EndGPURenderPass(m_renderPass);
     m_renderPass = nullptr;
 
-    for (auto &command : m_commands) {
-      command.drawable->preUpload(m_commandBuffer, m_currentCameraView);
+    const bool uploadOk = uploadFrameBuffers();
+
+    for (auto &fn : m_frame->uploadCallbacks) {
+      fn(m_commandBuffer);
     }
 
     SDL_GPUColorTargetInfo ct{};
     ct.texture = m_swapTexture;
     ct.load_op = SDL_GPU_LOADOP_LOAD;
     ct.store_op = SDL_GPU_STOREOP_STORE;
-
     m_renderPass = SDL_BeginGPURenderPass(m_commandBuffer, &ct, 1, nullptr);
-    SDL_SetGPUViewport(m_renderPass, &m_defaultViewport);
 
-    for (auto &command : m_commands) {
-      command.drawable->prepareDraw(*this, m_renderPass);
-      command.drawable->draw(m_renderPass, m_commandBuffer, m_currentCameraView);
+    if (!m_renderPass) {
+      spdlog::error("Failed to begin GPU render pass: {}", SDL_GetError());
+
+      SDL_CancelGPUCommandBuffer(m_commandBuffer);
+
+      m_commandBuffer = nullptr;
+      m_renderPass = nullptr;
+      m_commands.clear();
+      resetFrameData();
+      return;
     }
+
+    createDefaultViewport(m_renderPass);
+
+    float projection[16];
+    buildProjectionMatrix(projection, m_currentCameraView);
+
+    bool geometryStateBound = false;
+
+    for (const auto &run : m_frame->runs) {
+      using enum FrameData::Run::Kind;
+      switch (run.kind) {
+        case Geometry:
+          {
+            if (!uploadOk) {
+              break;
+            }
+            if (!geometryStateBound) {
+              if (!m_batchPipeline.isInitialized()) {
+                spdlog::error("Batch pipeline not initialized");
+                break;
+              }
+              m_batchPipeline.bind(m_renderPass);
+              SDL_GPUBufferBinding vb = {m_frame->geoVBO, 0};
+              SDL_BindGPUVertexBuffers(m_renderPass, 0, &vb, 1);
+              SDL_GPUBufferBinding ib = {m_frame->geoIBO, 0};
+              SDL_BindGPUIndexBuffer(m_renderPass, &ib, SDL_GPU_INDEXELEMENTSIZE_32BIT);
+              SDL_PushGPUVertexUniformData(m_commandBuffer, 0, projection, sizeof(projection));
+              geometryStateBound = true;
+            }
+            SDL_GPUTextureSamplerBinding tsb = {run.texture, run.sampler};
+            SDL_BindGPUFragmentSamplers(m_renderPass, 0, &tsb, 1);
+            SDL_DrawGPUIndexedPrimitives(m_renderPass, run.indexCount, 1, run.firstIndex, 0, 0);
+            break;
+          }
+        case Lines:
+          {
+            if (!uploadOk) {
+              break;
+            }
+            m_primitivePipeline.bind(m_renderPass, run.primitiveType);
+            SDL_GPUBufferBinding vb = {m_frame->lineVBO, 0};
+            SDL_BindGPUVertexBuffers(m_renderPass, 0, &vb, 1);
+            SDL_DrawGPUPrimitives(m_renderPass, run.vertexCount, 1, run.firstVertex, 0);
+            geometryStateBound = false;
+            break;
+          }
+        case Custom:
+          {
+            run.customFn(*this, m_renderPass, m_commandBuffer, m_currentCameraView);
+            geometryStateBound = false;
+            break;
+          }
+      }
+    }
+
     m_commands.clear();
+    resetFrameData();
   }
 
   void GPURenderer::endFrame() {
-    SDL_EndGPURenderPass(m_renderPass);
-    SDL_SubmitGPUCommandBuffer(m_commandBuffer);
-    m_commandBuffer = nullptr;
-    m_renderPass = nullptr;
+    if (m_renderPass) {
+      SDL_EndGPURenderPass(m_renderPass);
+      m_renderPass = nullptr;
+    }
+    if (m_commandBuffer) {
+      SDL_SubmitGPUCommandBuffer(m_commandBuffer);
+      m_commandBuffer = nullptr;
+    }
   }
 
   void GPURenderer::setClearColor(Color color) {
@@ -185,21 +291,173 @@ namespace Flint {
     return SDL_GetRenderer(static_cast<SDL_Window *>(m_iWindow->getNativeHandle()));
   }
 
-  void GPURenderer::createDefaultViewport(SDL_GPURenderPass *renderPass) {
-    if (m_defaultViewport.w > 0 && m_defaultViewport.h > 0) {
-      SDL_SetGPUViewport(renderPass, &m_defaultViewport);
-    } else {
-      m_defaultViewport.x = 0;
-      m_defaultViewport.y = 0;
-      m_defaultViewport.w = static_cast<float>(m_swapWidth);
-      m_defaultViewport.h = static_cast<float>(m_swapHeight);
-      m_defaultViewport.min_depth = 0.0f;
-      m_defaultViewport.max_depth = 1.0f;
-      SDL_SetGPUViewport(renderPass, &m_defaultViewport);
+  void GPURenderer::ensureBuffer(SDL_GPUBuffer *&buffer, Uint32 &capacity, Uint32 neededBytes,
+                                 SDL_GPUBufferUsageFlags usage, const char *debugName) {
+    if (neededBytes == 0) {
+      return;
+    }
+    if (buffer && capacity >= neededBytes) {
+      return;
+    }
+    if (buffer) {
+      GPU_RELEASE_BUFFER(m_gpuDevice, buffer);
+      buffer = nullptr;
+    }
+    capacity = growSize(neededBytes);
+
+    SDL_GPUBufferCreateInfo info = {};
+    info.usage = usage;
+    info.size = capacity;
+    buffer = SDL_CreateGPUBuffer(m_gpuDevice, &info);
+    if (!buffer) {
+      spdlog::error("Failed to create {} ({} bytes): {}", debugName, capacity, SDL_GetError());
+      capacity = 0;
+      return;
+    }
+    GPU_TRACK_BUFFER(buffer, debugName);
+  }
+
+  bool GPURenderer::uploadFrameBuffers() {
+    FrameData &frame = *m_frame;
+
+    const Uint32 geoVertBytes = static_cast<Uint32>(frame.geoVerts.size() * sizeof(BatchVertex));
+    const Uint32 geoIdxBytes = static_cast<Uint32>(frame.geoIndices.size() * sizeof(uint32_t));
+    const Uint32 lineBytes = static_cast<Uint32>(frame.lineVerts.size() * sizeof(GPULineVertex));
+    const Uint32 totalBytes = geoVertBytes + geoIdxBytes + lineBytes;
+
+    if (totalBytes == 0) {
+      return true;
+    }
+
+    ensureBuffer(frame.geoVBO, frame.geoVBOCapacity, geoVertBytes, SDL_GPU_BUFFERUSAGE_VERTEX,
+                 "FrameGeoVBO");
+    ensureBuffer(frame.geoIBO, frame.geoIBOCapacity, geoIdxBytes, SDL_GPU_BUFFERUSAGE_INDEX,
+                 "FrameGeoIBO");
+    ensureBuffer(frame.lineVBO, frame.lineVBOCapacity, lineBytes, SDL_GPU_BUFFERUSAGE_VERTEX,
+                 "FrameLineVBO");
+
+    if ((geoVertBytes > 0 && !frame.geoVBO) || (geoIdxBytes > 0 && !frame.geoIBO) ||
+        (lineBytes > 0 && !frame.lineVBO)) {
+      spdlog::error("Frame GPU buffer allocation failed; skipping geometry this frame");
+      return false;
+    }
+
+    if (!frame.staging || frame.stagingCapacity < totalBytes) {
+      if (frame.staging) {
+        SDL_ReleaseGPUTransferBuffer(m_gpuDevice, frame.staging);
+      }
+      frame.stagingCapacity = growSize(totalBytes);
+      SDL_GPUTransferBufferCreateInfo tinfo = {};
+      tinfo.usage = SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD;
+      tinfo.size = frame.stagingCapacity;
+      frame.staging = SDL_CreateGPUTransferBuffer(m_gpuDevice, &tinfo);
+      if (!frame.staging) {
+        spdlog::error("Failed to create frame staging buffer: {}", SDL_GetError());
+        frame.stagingCapacity = 0;
+        return false;
+      }
+    }
+
+    auto *mapped = static_cast<Uint8 *>(SDL_MapGPUTransferBuffer(m_gpuDevice, frame.staging, true));
+    if (!mapped) {
+      spdlog::error("Failed to map frame staging buffer: {}", SDL_GetError());
+      return false;
+    }
+    Uint32       offset = 0;
+    const Uint32 geoVertOff = offset;
+    std::memcpy(mapped + offset, frame.geoVerts.data(), geoVertBytes);
+    offset += geoVertBytes;
+    const Uint32 geoIdxOff = offset;
+    std::memcpy(mapped + offset, frame.geoIndices.data(), geoIdxBytes);
+    offset += geoIdxBytes;
+    const Uint32 lineOff = offset;
+    std::memcpy(mapped + offset, frame.lineVerts.data(), lineBytes);
+    SDL_UnmapGPUTransferBuffer(m_gpuDevice, frame.staging);
+
+    SDL_GPUCopyPass *copyPass = SDL_BeginGPUCopyPass(m_commandBuffer);
+    if (!copyPass) {
+      spdlog::error("Failed to begin GPU copy pass: {}", SDL_GetError());
+      return false;
+    }
+
+    auto upload = [&](Uint32 srcOff, SDL_GPUBuffer *dst, Uint32 bytes) {
+      if (!dst || bytes == 0) {
+        return;
+      }
+      SDL_GPUTransferBufferLocation src = {frame.staging, srcOff};
+      SDL_GPUBufferRegion           region = {dst, 0, bytes};
+      SDL_UploadToGPUBuffer(copyPass, &src, &region, true);
+    };
+    upload(geoVertOff, frame.geoVBO, geoVertBytes);
+    upload(geoIdxOff, frame.geoIBO, geoIdxBytes);
+    upload(lineOff, frame.lineVBO, lineBytes);
+    SDL_EndGPUCopyPass(copyPass);
+
+    return true;
+  }
+
+  void GPURenderer::resetFrameData() {
+    FrameData &frame = *m_frame;
+    frame.geoVerts.clear();
+    frame.geoIndices.clear();
+    frame.lineVerts.clear();
+    frame.runs.clear();
+    frame.uploadCallbacks.clear();
+  }
+
+  void GPURenderer::destroyFrameBuffers() {
+    if (!m_frame) {
+      return;
+    }
+
+    FrameData &frame = *m_frame;
+
+    if (frame.geoVBO) {
+      spdlog::info("Releasing FrameGeoVBO");
+      GPU_RELEASE_BUFFER(m_gpuDevice, frame.geoVBO);
+      frame.geoVBO = nullptr;
+      frame.geoVBOCapacity = 0;
+    }
+
+    if (frame.geoIBO) {
+      spdlog::info("Releasing FrameGeoIBO");
+      GPU_RELEASE_BUFFER(m_gpuDevice, frame.geoIBO);
+      frame.geoIBO = nullptr;
+      frame.geoIBOCapacity = 0;
+    }
+
+    if (frame.lineVBO) {
+      spdlog::info("Releasing FrameLineVBO");
+      GPU_RELEASE_BUFFER(m_gpuDevice, frame.lineVBO);
+      frame.lineVBO = nullptr;
+      frame.lineVBOCapacity = 0;
+    }
+
+    if (frame.staging) {
+      spdlog::info("Releasing Frame staging transfer buffer");
+      SDL_ReleaseGPUTransferBuffer(m_gpuDevice, frame.staging);
+      frame.staging = nullptr;
+      frame.stagingCapacity = 0;
     }
   }
 
-  void GPURenderer::createDefaultTexture() {
+  void GPURenderer::createDefaultViewport(SDL_GPURenderPass *renderPass) {
+    if (m_defaultViewport.w > 0.f && m_defaultViewport.h > 0.f) {
+      SDL_SetGPUViewport(renderPass, &m_defaultViewport);
+      return;
+    }
+
+    SDL_GPUViewport viewport{.x = 0.f,
+                             .y = 0.f,
+                             .w = static_cast<float>(m_swapWidth),
+                             .h = static_cast<float>(m_swapHeight),
+                             .min_depth = 0.f,
+                             .max_depth = 1.f};
+
+    SDL_SetGPUViewport(renderPass, &viewport);
+  }
+
+  bool GPURenderer::createDefaultTexture() {
     SDL_GPUTextureCreateInfo textureInfo = {};
     textureInfo.type = SDL_GPU_TEXTURETYPE_2D;
     textureInfo.format = SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM;
@@ -212,7 +470,7 @@ namespace Flint {
     m_defaultWhiteTexture = SDL_CreateGPUTexture(m_gpuDevice, &textureInfo);
     if (!m_defaultWhiteTexture) {
       spdlog::error("Failed to create default white texture");
-      return;
+      return false;
     }
     GPU_TRACK_TEXTURE(m_defaultWhiteTexture, "Default White Texture");
 
@@ -224,7 +482,7 @@ namespace Flint {
                                                                         &transferBufferInfo);
     if (!transferBuffer) {
       spdlog::error("Failed to create transfer buffer for default texture");
-      return;
+      return false;
     }
 
     void *data = SDL_MapGPUTransferBuffer(m_gpuDevice, transferBuffer, false);
@@ -234,8 +492,20 @@ namespace Flint {
     }
 
     SDL_GPUCommandBuffer *uploadCmd = SDL_AcquireGPUCommandBuffer(m_gpuDevice);
-    SDL_GPUCopyPass      *copyPass = SDL_BeginGPUCopyPass(uploadCmd);
-
+    if (!uploadCmd) {
+      spdlog::error("Failed to acquire command buffer for default texture");
+      SDL_ReleaseGPUTransferBuffer(m_gpuDevice, transferBuffer);
+      return false;
+    }
+    SDL_GPUCopyPass *copyPass = SDL_BeginGPUCopyPass(uploadCmd);
+    if (!copyPass) {
+      spdlog::error("Failed to begin GPU copy pass: {}", SDL_GetError());
+      SDL_CancelGPUCommandBuffer(uploadCmd);
+      SDL_ReleaseGPUTransferBuffer(m_gpuDevice, transferBuffer);
+      GPU_RELEASE_TEXTURE(m_gpuDevice, m_defaultWhiteTexture);
+      m_defaultWhiteTexture = nullptr;
+      return false;
+    }
     SDL_GPUTextureTransferInfo transferSrc = {};
     transferSrc.transfer_buffer = transferBuffer;
     transferSrc.offset = 0;
@@ -262,17 +532,17 @@ namespace Flint {
     m_defaultSampler = SDL_CreateGPUSampler(m_gpuDevice, &samplerInfo);
     if (!m_defaultSampler) {
       spdlog::error("Failed to create default sampler");
-      return;
+      return false;
     }
 
-    CircleShape::setDefaultWhiteTexture(m_defaultWhiteTexture, m_defaultSampler);
-    RectangleShape::setDefaultWhiteTexture(m_defaultWhiteTexture, m_defaultSampler);
+    return true;
   }
 
   void GPURenderer::initializePipelines() {
     spdlog::info("Initializing GPU pipelines...");
-    createDefaultTexture();
-
+    if (!createDefaultTexture()) {
+      throw std::runtime_error("Failed to create default texture/sampler");
+    }
     SDL_GPUTextureFormat swapchainFormat = SDL_GetGPUSwapchainTextureFormat(m_gpuDevice,
                                                                             m_sdlWindow);
 
@@ -282,25 +552,15 @@ namespace Flint {
       }
       spdlog::info("UI pipeline initialized successfully");
 
-      if (!m_spritePipeline.initialize(m_gpuDevice, getShaderFormat(), swapchainFormat)) {
-        throw std::runtime_error("Failed to initialize sprite pipeline");
+      if (!m_batchPipeline.initialize(m_gpuDevice, getShaderFormat(), swapchainFormat)) {
+        throw std::runtime_error("Failed to initialize batch pipeline");
       }
-      spdlog::info("Sprite pipeline initialized successfully");
-
-      if (!m_shapePipeline.initialize(m_gpuDevice, getShaderFormat(), swapchainFormat)) {
-        throw std::runtime_error("Failed to initialize shape pipeline");
-      }
-      spdlog::info("Shape pipeline initialized successfully");
+      spdlog::info("Batch pipeline initialized successfully");
 
       if (!m_primitivePipeline.initialize(m_gpuDevice, getShaderFormat(), swapchainFormat)) {
         throw std::runtime_error("Failed to initialize primitive pipeline");
       }
       spdlog::info("Primitive pipeline initialized successfully");
-
-      if (!QuadVertexBuffer::getInstance().initialize(m_gpuDevice)) {
-        throw std::runtime_error("Failed to initialize quad vertex buffer");
-      }
-      spdlog::info("Quad vertex buffer initialized successfully");
 
     } catch (const std::exception &e) {
       spdlog::critical("Critical failure during pipeline initialization setup: {}", e.what());
@@ -317,14 +577,9 @@ namespace Flint {
       GPU_RELEASE_SAMPLER(m_gpuDevice, m_defaultSampler);
       m_defaultSampler = nullptr;
     }
-    CircleShape::setDefaultWhiteTexture(nullptr, nullptr);
-    RectangleShape::setDefaultWhiteTexture(nullptr, nullptr);
 
     m_uiPipeline.cleanup();
-    m_spritePipeline.cleanup();
-    m_shapePipeline.cleanup();
+    m_batchPipeline.cleanup();
     m_primitivePipeline.cleanup();
-    QuadVertexBuffer::getInstance().cleanup();
   }
-
 }

@@ -1,5 +1,5 @@
 ﻿#pragma once
-#include "../graphics/color.h"
+#include "../graphics/types/color.h"
 #include "../input/event.h"
 #include "../math/types.h"
 

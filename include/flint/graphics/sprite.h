@@ -1,27 +1,11 @@
 #pragma once
 
-#include "../math/types.h"
-#include "color.h"
-#include "drawable.h"
-#include "gpu/gpu-texture.h"
-
-#include <SDL3/SDL_gpu.h>
+#include "flint/graphics/drawable.h"
+#include "flint/graphics/gpu/gpu-texture.h"
+#include "flint/graphics/types/color.h"
+#include "flint/math/types.h"
 
 namespace Flint {
-
-  /**
-   * @brief Vertex push-constant block for the sprite pipeline.
-   *
-   * Packages the model and projection matrices, a tint color, and UV atlas
-   * transform so a single sprite can sample a sub-region of a texture atlas.
-   */
-  struct SpritePushConstants {
-      float model[16];      /**< 4×4 column-major model matrix. */
-      float projection[16]; /**< 4×4 column-major projection matrix. */
-      float color[4];       /**< RGBA tint in [0, 1]. */
-      float uvOffset[2];    /**< U/V offset into the texture atlas. */
-      float uvScale[2];     /**< U/V scale for the atlas sub-region. */
-  };
 
   /**
    * @brief A 2-D textured quad that references a GPUTexture.
@@ -39,9 +23,10 @@ namespace Flint {
        */
       explicit Sprite(GPUTexture *texture);
 
-      void draw(SDL_GPURenderPass *renderPass, SDL_GPUCommandBuffer *commandBuffer,
-                const FloatRect &cameraView) const override;
-      void prepareDraw(GPURenderer &renderer, SDL_GPURenderPass *renderPass) const override;
+      /**
+       * @copydoc Drawable::emit
+       */
+      void emit(RenderQueue &queue) const override;
 
       /**
        * @brief Set the source rectangle (sub-region) within the texture.
@@ -50,9 +35,9 @@ namespace Flint {
        */
       void setTextureRect(const IntRect &rect);
       /**
-       * @brief Set the world-space position of the sprite.
+       * @brief Set the world-space position of the sprite's local origin.
        *
-       * @param pos New position (top-left before origin offset).
+       * @param pos World-space position of the sprite origin.
        */
       void setPosition(const Vec2f &pos);
       /**
@@ -70,7 +55,7 @@ namespace Flint {
       /**
        * @brief Set the rotation angle.
        *
-       * @param rotation Angle in radians (counter-clockwise).
+       * @param rotation Angle in radians.
        */
       void setRotation(float rotation);
       /**
@@ -85,30 +70,37 @@ namespace Flint {
        * @param offset World-space delta to add to the current position.
        */
       void move(const Vec2f &offset);
-      /** @brief Return the current source rectangle in texture space. */
-      const SDL_FRect &getSrcRect() const;
-      /** @brief Return the current destination rectangle in world space. */
-      const SDL_FRect &getDstRect() const;
-      /** @brief Return the current world-space position. */
+
+      /** @brief Get the current source rectangle in texture space.*/
+      const FloatRect &getSrcRect() const;
+
+      /** @brief Get the current destination rectangle in world space.*/
+      const FloatRect &getDstRect() const;
+      /** @brief Get the current world-space position. */
       const Vec2f &getPosition() const;
-      /** @brief Return the current scale factors. */
+      /** @brief Get the current scale factors. */
       const Vec2f &getScale() const;
-      /** @brief Return the current rotation angle in radians. */
+      /** @brief Get the current rotation angle in radians.*/
       float getRotation() const;
-      /** @brief Return the current local pivot point. */
+      /** @brief Get the current local pivot point.*/
       const Vec2f &getOrigin() const;
-      /** @brief Return the current tint color. */
+      /** @brief Get the current tint color.*/
       const Color &getColor() const;
 
     private:
-      GPUTexture *m_texture = nullptr;
-      SDL_FRect   m_srcRect = {0, 0, 0, 0};
-      SDL_FRect   m_dstRect = {0, 0, 0, 0};
-      Vec2f       m_position = {0, 0};
-      Vec2f       m_scale = {1, 1};
-      float       m_rotation = 0.0f;
-      Vec2f       m_origin = {0, 0};
-      Color       m_color = {255, 255, 255, 255};
+      FloatRect m_srcRect = {
+          {0, 0},
+          {0, 0}
+      };
+      FloatRect m_dstRect = {
+          {0, 0},
+          {0, 0}
+      };
+      Vec2f m_position = {0, 0};
+      Vec2f m_scale = {1, 1};
+      float m_rotation = 0.0f;
+      Vec2f m_origin = {0, 0};
+      Color m_color = {255, 255, 255, 255};
   };
 
 }

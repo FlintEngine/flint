@@ -1,11 +1,8 @@
 ﻿#pragma once
-#include "flint/graphics/color.h"
 #include "flint/graphics/drawable.h"
 #include "flint/graphics/texture.h"
+#include "flint/graphics/types/color.h"
 #include "flint/math/types.h"
-#include "flint/window/IWindow.h"
-
-#include <SDL3/SDL.h>
 
 namespace Flint {
   class Texture;
@@ -23,41 +20,9 @@ namespace Flint {
       ~Shape() override = default;
 
       /**
-       * @brief Draw the shape using push constants (no camera transform).
-       *
-       * Used when the caller manages the coordinate system externally.
-       *
-       * @param renderPass    Active SDL GPU render pass.
-       * @param commandBuffer Active command buffer.
-       */
-      virtual void draw(SDL_GPURenderPass    *renderPass,
-                        SDL_GPUCommandBuffer *commandBuffer) const = 0;
-      /**
-       * @brief Draw the shape transformed by the given camera view.
-       *
-       * @param renderPass    Active SDL GPU render pass.
-       * @param commandBuffer Active command buffer.
-       * @param cameraView    World-space visible area used to build the projection.
-       */
-      void draw(SDL_GPURenderPass *renderPass, SDL_GPUCommandBuffer *commandBuffer,
-                const FloatRect &cameraView) const override = 0;
-
-      /**
-       * @brief Draw the shape using the window (falls back to the no-camera overload).
-       *
-       * @param renderPass    Active SDL GPU render pass.
-       * @param commandBuffer Active command buffer.
-       * @param window        Active window (ignored in base implementation).
-       */
-      virtual void draw(SDL_GPURenderPass *renderPass, SDL_GPUCommandBuffer *commandBuffer,
-                        IWindow &window) const {
-        draw(renderPass, commandBuffer);
-      }
-
-      /**
        * @brief Set the world-space position of the shape.
        *
-       * @param newPosition New position (top-left corner or centre, depending on the shape).
+       * @param newPosition New position (top-left corner or center, depending on the shape).
        */
       virtual void setPosition(Vec2f newPosition) {
         m_position = newPosition;

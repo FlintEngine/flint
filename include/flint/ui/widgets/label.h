@@ -1,6 +1,6 @@
 #pragma once
 
-#include "flint/graphics/color.h"
+#include "flint/graphics/types/color.h"
 #include "flint/ui/ui-canvas.h"
 #include "flint/ui/ui-node.h"
 

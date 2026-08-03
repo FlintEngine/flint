@@ -1,99 +1,81 @@
 ﻿#include "flint/graphics/sprite.h"
 
-#include "flint/graphics/build-matrix.h"
-#include "flint/graphics/quad-vertex-buffer.h"
+#include "flint/graphics/render-queue.h"
 #include "flint/graphics/renderer.h"
 
-#include <spdlog/spdlog.h>
-
-#include <cstring>
+#include <cmath>
 
 namespace Flint {
 
-  Sprite::Sprite(GPUTexture *texture)
-    : m_texture(texture) {
+  Sprite::Sprite(GPUTexture *texture) {
+    setGPUTexture(texture);
     if (texture) {
-      m_srcRect = {0, 0, static_cast<float>(texture->getWidth()),
-                   static_cast<float>(texture->getHeight())};
-      m_dstRect = {0.0f, 0.0f, m_srcRect.w, m_srcRect.h};
+      const float w = static_cast<float>(texture->getWidth());
+      const float h = static_cast<float>(texture->getHeight());
+      m_srcRect = {
+          {0.0f, 0.0f},
+          {   w,    h}
+      };
+      m_dstRect = {
+          {0.0f, 0.0f},
+          {   w,    h}
+      };
     }
   }
 
-  void Sprite::prepareDraw(GPURenderer &renderer, SDL_GPURenderPass *renderPass) const {
-    renderer.getSpritePipeline().bind(renderPass);
-    auto                &quadBuffer = QuadVertexBuffer::getInstance();
-    SDL_GPUBufferBinding vbBinding = quadBuffer.getBinding();
-    SDL_BindGPUVertexBuffers(renderPass, 0, &vbBinding, 1);
-  }
-
-  void Sprite::draw(SDL_GPURenderPass *renderPass, SDL_GPUCommandBuffer *commandBuffer,
-                    const FloatRect &cameraView) const {
-    if (!m_texture || !m_texture->getTexture()) {
-      spdlog::error("Sprite::draw() called with null texture");
-      return;
-    }
-    if (!getSampler()) {
-      spdlog::error("Sprite::draw() called with null sampler");
-      return;
-    }
-    if (!renderPass || !commandBuffer) {
-      spdlog::error("Sprite::draw() called with null renderPass or commandBuffer");
+  void Sprite::emit(RenderQueue &queue) const {
+    GPUTexture *texture = getGPUTexture();
+    if (!texture) {
       return;
     }
 
-    SDL_GPUTextureSamplerBinding binding = {};
-    binding.texture = m_texture->getTexture();
-    binding.sampler = getSampler();
-    SDL_BindGPUFragmentSamplers(renderPass, 0, &binding, 1);
+    const float texW = static_cast<float>(texture->getWidth());
+    const float texH = static_cast<float>(texture->getHeight());
 
-    float model[16];
-    Vec2f scaledSize = {m_srcRect.w * m_scale.x, m_srcRect.h * m_scale.y};
-    buildModelMatrix(model, m_position, scaledSize, m_rotation, m_origin);
+    if (texW <= 0.0f || texH <= 0.0f) {
+      return;
+    }
 
-    SpritePushConstants push{};
-    std::memcpy(push.model, model, sizeof(model));
-    push.color[0] = m_color.r / 255.f;
-    push.color[1] = m_color.g / 255.f;
-    push.color[2] = m_color.b / 255.f;
-    push.color[3] = m_color.a / 255.f;
+    FloatRect srcUV{
+        {m_srcRect.position.x / texW, m_srcRect.position.y / texH},
+        {    m_srcRect.size.x / texW,     m_srcRect.size.y / texH}
+    };
 
-    float texWidth = static_cast<float>(m_texture->getWidth());
-    float texHeight = static_cast<float>(m_texture->getHeight());
-    push.uvOffset[0] = m_srcRect.x / texWidth;
-    push.uvOffset[1] = m_srcRect.y / texHeight;
-    push.uvScale[0] = m_srcRect.w / texWidth;
-    push.uvScale[1] = m_srcRect.h / texHeight;
+    if (m_scale.x < 0.0f) {
+      srcUV.position.x += srcUV.size.x;
+      srcUV.size.x = -srcUV.size.x;
+    }
+    if (m_scale.y < 0.0f) {
+      srcUV.position.y += srcUV.size.y;
+      srcUV.size.y = -srcUV.size.y;
+    }
 
-    float left = cameraView.position.x;
-    float right = cameraView.position.x + cameraView.size.x;
-    float top = cameraView.position.y;
-    float bottom = cameraView.position.y + cameraView.size.y;
-    float near_ = -1.0f;
-    float far_ = 1.0f;
+    const Vec2f scaledOrigin{m_origin.x * std::abs(m_scale.x), m_origin.y * std::abs(m_scale.y)};
 
-    float projection[16];
-    buildProjectionMatrix(projection, cameraView);
-    std::memcpy(push.projection, projection, sizeof(projection));
+    const FloatRect dst{
+        { m_dstRect.position.x - scaledOrigin.x,  m_dstRect.position.y - scaledOrigin.y},
+        {std::abs(m_srcRect.size.x * m_scale.x), std::abs(m_srcRect.size.y * m_scale.y)}
+    };
 
-    SDL_PushGPUVertexUniformData(commandBuffer, 0, &push, sizeof(SpritePushConstants));
-    SDL_DrawGPUPrimitives(renderPass, 6, 1, 0, 0);
+    queue.quad(texture, dst, srcUV, m_color, m_rotation, scaledOrigin);
   }
 
   void Sprite::setTextureRect(const IntRect &rect) {
-    m_srcRect = {static_cast<float>(rect.position.x), static_cast<float>(rect.position.y),
-                 static_cast<float>(rect.size.x), static_cast<float>(rect.size.y)};
+    m_srcRect = {
+        {static_cast<float>(rect.position.x), static_cast<float>(rect.position.y)},
+        {    static_cast<float>(rect.size.x),     static_cast<float>(rect.size.y)}
+    };
+    m_dstRect.size = {m_srcRect.size.x * m_scale.x, m_srcRect.size.y * m_scale.y};
   }
 
   void Sprite::setPosition(const Vec2f &pos) {
     m_position = pos;
-    m_dstRect.x = pos.x;
-    m_dstRect.y = pos.y;
+    m_dstRect.position = pos;
   }
 
   void Sprite::setScale(const Vec2f &scale) {
     m_scale = scale;
-    m_dstRect.w = m_srcRect.w * scale.x;
-    m_dstRect.h = m_srcRect.h * scale.y;
+    m_dstRect.size = {m_srcRect.size.x * scale.x, m_srcRect.size.y * scale.y};
   }
 
   void Sprite::setOrigin(const Vec2f &origin) {
@@ -111,15 +93,15 @@ namespace Flint {
   void Sprite::move(const Vec2f &offset) {
     m_position.x += offset.x;
     m_position.y += offset.y;
-    m_dstRect.x = m_position.x;
-    m_dstRect.y = m_position.y;
+    m_dstRect.position.x = m_position.x;
+    m_dstRect.position.y = m_position.y;
   }
 
-  const SDL_FRect &Sprite::getSrcRect() const {
+  const FloatRect &Sprite::getSrcRect() const {
     return m_srcRect;
   }
 
-  const SDL_FRect &Sprite::getDstRect() const {
+  const FloatRect &Sprite::getDstRect() const {
     return m_dstRect;
   }
 
