@@ -34,32 +34,6 @@ namespace Flint {
       virtual void emit(RenderQueue &queue) const = 0;
 
       /**
-       * @brief Override the sampler used with this drawable's texture.
-       *
-       * @param sampler Non-owning sampler pointer. May be nullptr.
-       */
-      void setSampler(SDL_GPUSampler *sampler) {
-        m_gpuSampler = sampler;
-      }
-
-      /** @brief Use the sampler owned by the currently associated GPUTexture. */
-      void setSampler() {
-        m_gpuSampler = m_gpuTexture ? m_gpuTexture->getSampler() : nullptr;
-      }
-
-      /** @brief Clear the current sampler binding. */
-      void removeSampler() {
-        m_gpuSampler = nullptr;
-      }
-
-      /** @brief Get the currently associated sampler.
-       * @return SDL_GPUSampler* Non-owning pointer to the sampler, or nullptr if unbound.
-       */
-      [[nodiscard]] SDL_GPUSampler *getSampler() const {
-        return m_gpuSampler;
-      }
-
-      /**
        * @brief Associate a texture with this drawable.
        *
        * @param texture Non-owning pointer. It must remain valid while the
@@ -69,7 +43,8 @@ namespace Flint {
         m_gpuTexture = texture;
       }
 
-      /** @brief Get the associated GPU texture.
+      /**
+       * @brief Get the associated GPU texture.
        *
        * @return GPUTexture* Non-owning pointer to the GPU texture, or nullptr if unbound.
        */
@@ -78,8 +53,6 @@ namespace Flint {
       }
 
     protected:
-      SDL_GPUSampler *m_gpuSampler =
-          nullptr;  ///< Override sampler; null defaults to texture's native sampler.
       GPUTexture *m_gpuTexture = nullptr;  ///< Non-owning reference to the GPU texture asset.
   };
 
