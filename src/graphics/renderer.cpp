@@ -117,7 +117,7 @@ namespace Flint {
       return false;
     }
 
-    SDL_SetGPUViewport(m_renderPass, &m_defaultViewport);
+    createDefaultViewport(m_renderPass);
 
     return true;
   }
@@ -186,7 +186,7 @@ namespace Flint {
       return;
     }
 
-    SDL_SetGPUViewport(m_renderPass, &m_defaultViewport);
+    createDefaultViewport(m_renderPass);
 
     float projection[16];
     buildProjectionMatrix(projection, m_currentCameraView);
@@ -420,17 +420,19 @@ namespace Flint {
   }
 
   void GPURenderer::createDefaultViewport(SDL_GPURenderPass *renderPass) {
-    if (m_defaultViewport.w > 0 && m_defaultViewport.h > 0) {
+    if (m_defaultViewport.w > 0.f && m_defaultViewport.h > 0.f) {
       SDL_SetGPUViewport(renderPass, &m_defaultViewport);
-    } else {
-      m_defaultViewport.x = 0;
-      m_defaultViewport.y = 0;
-      m_defaultViewport.w = static_cast<float>(m_swapWidth);
-      m_defaultViewport.h = static_cast<float>(m_swapHeight);
-      m_defaultViewport.min_depth = 0.0f;
-      m_defaultViewport.max_depth = 1.0f;
-      SDL_SetGPUViewport(renderPass, &m_defaultViewport);
+      return;
     }
+
+    SDL_GPUViewport viewport{.x = 0.f,
+                             .y = 0.f,
+                             .w = static_cast<float>(m_swapWidth),
+                             .h = static_cast<float>(m_swapHeight),
+                             .min_depth = 0.f,
+                             .max_depth = 1.f};
+
+    SDL_SetGPUViewport(renderPass, &viewport);
   }
 
   void GPURenderer::createDefaultTexture() {
