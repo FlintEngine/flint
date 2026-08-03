@@ -254,7 +254,7 @@ namespace Flint {
        * @brief Upload accumulated vertex and index batch buffers to GPU VBO/IBO buffers via
        * transfer staging.
        */
-      void uploadFrameBuffers();
+      bool uploadFrameBuffers();
 
       /**
        * @brief Ensure an SDL GPU buffer has sufficient capacity, growing the buffer allocation if

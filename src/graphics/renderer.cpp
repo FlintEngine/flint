@@ -140,6 +140,9 @@ namespace Flint {
   }
 
   void GPURenderer::draw(const std::function<void(RenderQueue &)> &overlayEmit) {
+    if (!m_commandBuffer || !m_renderPass) {
+      return;
+    }
     m_commands.erase(std::remove_if(m_commands.begin(), m_commands.end(),
                                     [](const DrawCommand &cmd) { return cmd.drawable == nullptr; }),
                      m_commands.end());
@@ -163,7 +166,7 @@ namespace Flint {
     SDL_EndGPURenderPass(m_renderPass);
     m_renderPass = nullptr;
 
-    uploadFrameBuffers();
+    const bool uploadOk = uploadFrameBuffers();
 
     for (auto &fn : m_frame->uploadCallbacks) {
       fn(m_commandBuffer);
@@ -182,7 +185,8 @@ namespace Flint {
 
       m_commandBuffer = nullptr;
       m_renderPass = nullptr;
-
+      m_commands.clear();
+      resetFrameData();
       return;
     }
 
@@ -198,6 +202,9 @@ namespace Flint {
       switch (run.kind) {
         case Geometry:
           {
+            if (!uploadOk) {
+              break;
+            }
             if (!geometryStateBound) {
               if (!m_batchPipeline.isInitialized()) {
                 spdlog::error("Batch pipeline not initialized");
@@ -218,6 +225,9 @@ namespace Flint {
           }
         case Lines:
           {
+            if (!uploadOk) {
+              break;
+            }
             m_primitivePipeline.bind(m_renderPass, run.primitiveType);
             SDL_GPUBufferBinding vb = {m_frame->lineVBO, 0};
             SDL_BindGPUVertexBuffers(m_renderPass, 0, &vb, 1);
@@ -239,10 +249,14 @@ namespace Flint {
   }
 
   void GPURenderer::endFrame() {
-    SDL_EndGPURenderPass(m_renderPass);
-    SDL_SubmitGPUCommandBuffer(m_commandBuffer);
-    m_commandBuffer = nullptr;
-    m_renderPass = nullptr;
+    if (m_renderPass) {
+      SDL_EndGPURenderPass(m_renderPass);
+      m_renderPass = nullptr;
+    }
+    if (m_commandBuffer) {
+      SDL_SubmitGPUCommandBuffer(m_commandBuffer);
+      m_commandBuffer = nullptr;
+    }
   }
 
   void GPURenderer::setClearColor(Color color) {
@@ -303,7 +317,7 @@ namespace Flint {
     GPU_TRACK_BUFFER(buffer, debugName);
   }
 
-  void GPURenderer::uploadFrameBuffers() {
+  bool GPURenderer::uploadFrameBuffers() {
     FrameData &frame = *m_frame;
 
     const Uint32 geoVertBytes = static_cast<Uint32>(frame.geoVerts.size() * sizeof(BatchVertex));
@@ -312,7 +326,7 @@ namespace Flint {
     const Uint32 totalBytes = geoVertBytes + geoIdxBytes + lineBytes;
 
     if (totalBytes == 0) {
-      return;
+      return true;
     }
 
     ensureBuffer(frame.geoVBO, frame.geoVBOCapacity, geoVertBytes, SDL_GPU_BUFFERUSAGE_VERTEX,
@@ -321,6 +335,12 @@ namespace Flint {
                  "FrameGeoIBO");
     ensureBuffer(frame.lineVBO, frame.lineVBOCapacity, lineBytes, SDL_GPU_BUFFERUSAGE_VERTEX,
                  "FrameLineVBO");
+
+    if ((geoVertBytes > 0 && !frame.geoVBO) || (geoIdxBytes > 0 && !frame.geoIBO) ||
+        (lineBytes > 0 && !frame.lineVBO)) {
+      spdlog::error("Frame GPU buffer allocation failed; skipping geometry this frame");
+      return false;
+    }
 
     if (!frame.staging || frame.stagingCapacity < totalBytes) {
       if (frame.staging) {
@@ -334,14 +354,14 @@ namespace Flint {
       if (!frame.staging) {
         spdlog::error("Failed to create frame staging buffer: {}", SDL_GetError());
         frame.stagingCapacity = 0;
-        return;
+        return false;
       }
     }
 
     auto *mapped = static_cast<Uint8 *>(SDL_MapGPUTransferBuffer(m_gpuDevice, frame.staging, true));
     if (!mapped) {
       spdlog::error("Failed to map frame staging buffer: {}", SDL_GetError());
-      return;
+      return false;
     }
     Uint32       offset = 0;
     const Uint32 geoVertOff = offset;
@@ -357,7 +377,7 @@ namespace Flint {
     SDL_GPUCopyPass *copyPass = SDL_BeginGPUCopyPass(m_commandBuffer);
     if (!copyPass) {
       spdlog::error("Failed to begin GPU copy pass: {}", SDL_GetError());
-      return;
+      return false;
     }
 
     auto upload = [&](Uint32 srcOff, SDL_GPUBuffer *dst, Uint32 bytes) {
@@ -372,6 +392,8 @@ namespace Flint {
     upload(geoIdxOff, frame.geoIBO, geoIdxBytes);
     upload(lineOff, frame.lineVBO, lineBytes);
     SDL_EndGPUCopyPass(copyPass);
+
+    return true;
   }
 
   void GPURenderer::resetFrameData() {
