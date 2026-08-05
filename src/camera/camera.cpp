@@ -4,60 +4,52 @@
 
 namespace Flint {
   Camera::Camera(Vec2f viewSize, Vec2f worldSize) {
-    SDL_CAMERA_PREFIX(Camera_Init)(&m_camera, static_cast<int>(viewSize.x),
-                                   static_cast<int>(viewSize.y));
-    m_camera.bounds = {0, 0, worldSize.x, worldSize.y};
+    m_screenW = static_cast<int>(viewSize.x);
+    m_screenH = static_cast<int>(viewSize.y);
+    m_bounds = {0.f, 0.f, worldSize.x, worldSize.y};
+
     updateViewRect();
   }
 
   void Camera::setTargetCenter(Vec2f center) {
-    SDL_CAMERA_PREFIX(Camera_Follow)(&m_camera, center.x, center.y);
+    follow(center.x, center.y);
     updateViewRect();
   }
 
   void Camera::setViewSize(Vec2f size) {
-    m_camera.screen_w = static_cast<int>(size.x);
-    m_camera.screen_h = static_cast<int>(size.y);
+    m_screenW = static_cast<int>(size.x);
+    m_screenH = static_cast<int>(size.y);
     updateViewRect();
   }
 
   void Camera::setWorldSize(Vec2f size) {
-    m_camera.bounds = {0, 0, size.x, size.y};
+    m_bounds = {0.f, 0.f, size.x, size.y};
     updateViewRect();
   }
 
   void Camera::update(float smoothing) {
-    m_camera.lerp = std::clamp(smoothing, 0.f, 1.f);
+    m_lerp = std::clamp(smoothing, 0.f, 1.f);
   }
 
-  SDL_FRect Camera::getViewRect() const {
+  FloatRect Camera::getViewRect() const {
     return m_viewRect;
   }
 
   Vec2f Camera::getCenter() const {
-    return {m_camera.x + m_viewRect.w * 0.5f, m_camera.y + m_viewRect.h * 0.5f};
-  }
-
-  void Camera::apply(SDL_Renderer *ren) {
-    SDL_CAMERA_PREFIX(Camera_ApplyToRenderer)(&m_camera, ren);
+    return {m_x + m_viewRect.w * 0.5f, m_y + m_viewRect.h * 0.5f};
   }
 
   Vec2f Camera::screenToWorld(const Vec2f &sp, const Vec2i &screen) const {
-    return {m_camera.x + sp.x / m_camera.zoom, m_camera.y + sp.y / m_camera.zoom};
-  }
-
-  Vec2f Camera::worldToScreen(const Vec2f &wp, const Vec2i &screen) const {
-    SDL_FRect r = SDL_CAMERA_PREFIX(Camera_WorldToScreen)(&m_camera, {wp.x, wp.y, 0, 0});
-    return {r.x, r.y};
+    return {m_x + sp.x / m_zoom, m_y + sp.y / m_zoom};
   }
 
   void Camera::setZoom(float zoom) {
-    m_camera.zoom = std::max(0.01f, zoom);
+    m_zoom = std::max(0.01f, zoom);
     updateViewRect();
   }
 
   float Camera::getZoom() const {
-    return m_camera.zoom;
+    return m_zoom;
   }
 
   void Camera::followClamped(const Vec2f &targetPos, const Vec2i &bufferSize,
@@ -83,15 +75,47 @@ namespace Flint {
     } else {
       centre.y = std::clamp(centre.y, top, bottom);
     }
-    m_camera.lerp = std::clamp(smoothing, 0.f, 1.f);
-    SDL_CAMERA_PREFIX(Camera_Follow)(&m_camera, centre.x, centre.y);
+    m_lerp = std::clamp(smoothing, 0.f, 1.f);
+    follow(centre.x, centre.y);
     updateViewRect();
   }
 
+  void Camera::clampToBounds() {
+    if (m_bounds.w > 0 && m_bounds.h > 0) {
+      const float viewW = m_screenW / m_zoom;
+      const float viewH = m_screenH / m_zoom;
+      const float maxX = m_bounds.x + m_bounds.w - viewW;
+      const float maxY = m_bounds.y + m_bounds.h - viewH;
+
+      if (m_x < m_bounds.x) {
+        m_x = m_bounds.x;
+      }
+      if (m_y < m_bounds.y) {
+        m_y = m_bounds.y;
+      }
+      if (m_x > maxX) {
+        m_x = maxX;
+      }
+      if (m_y > maxY) {
+        m_y = maxY;
+      }
+    }
+  }
+
+  void Camera::follow(float targetX, float targetY) {
+    const float desiredX = targetX - (m_screenW / (2.f * m_zoom));
+    const float desiredY = targetY - (m_screenH / (2.f * m_zoom));
+
+    m_x += (desiredX - m_x) * m_lerp;
+    m_y += (desiredY - m_y) * m_lerp;
+
+    clampToBounds();
+  }
+
   void Camera::updateViewRect() {
-    m_viewRect.x = m_camera.x;
-    m_viewRect.y = m_camera.y;
-    m_viewRect.w = m_camera.screen_w / m_camera.zoom;
-    m_viewRect.h = m_camera.screen_h / m_camera.zoom;
+    m_viewRect.x = m_x;
+    m_viewRect.y = m_y;
+    m_viewRect.w = m_screenW / m_zoom;
+    m_viewRect.h = m_screenH / m_zoom;
   }
 }

@@ -4,9 +4,8 @@
 
 #include "flint/math/types.h"
 
-#include <SDL3/SDL.h>
-
 namespace Flint {
+
   class Camera {
     public:
       Camera() = default;
@@ -36,28 +35,10 @@ namespace Flint {
       void update(float smoothing = 0.25f);
 
       /** Current view rectangle in *world* units. */
-      SDL_FRect getViewRect() const;
+      FloatRect getViewRect() const;
 
       /** Center of the current view in *world* units. */
       Vec2f getCenter() const;
-
-      /**
-       * @brief Apply zoom to an SDL_Renderer.
-       *
-       * Equivalent to backend `Camera_ApplyToRenderer()`.
-       * **Beware of double scaling**: if you also call worldToScreen()
-       * (which multiplies by `zoom`) you’ll scale twice.
-       */
-      void apply(SDL_Renderer *ren);
-
-      /**
-       * @brief Transform world‑space point (or rectangle) to screen‑space.
-       *
-       * @param wp        world position (width/height ignored).
-       * @param screen    *unused*; present so signature matches your prior code.
-       * @return          logical renderer pixel coordinates.
-       */
-      Vec2f worldToScreen(const Vec2f &wp, const Vec2i &screen = {}) const;
 
       /**
        * @brief Transform screen‑space point back to world‑space.
@@ -85,10 +66,18 @@ namespace Flint {
                          float smoothing = 0.2f);
 
     private:
-      SDL_CAMERA_PREFIX(CameraBackend) m_camera {};
-      SDL_FRect m_viewRect{};
+      float     m_x = 0.f;     /**< World-space X of view top-left. */
+      float     m_y = 0.f;     /**< World-space Y of view top-left. */
+      float     m_zoom = 1.f;  /**< Zoom factor: 1=1:1, >1 zoom in, <1 zoom out. */
+      int       m_screenW = 0; /**< Logical screen width in pixels (pre-zoom). */
+      int       m_screenH = 0; /**< Logical screen height in pixels (pre-zoom). */
+      FloatRect m_bounds{};    /**< World rect camera is clamped to; w/h==0 disables. */
+      float     m_lerp = 1.f;  /**< Follow smoothing [0,1]; 1 snap, smaller = smoother. */
 
-      /** Re-compute viewRect after any change to x/y/zoom/screen size. */
+      FloatRect m_viewRect{};
+
+      void follow(float targetX, float targetY);
+      void clampToBounds();
       void updateViewRect();
   };
 }
