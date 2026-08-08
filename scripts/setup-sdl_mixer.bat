@@ -6,7 +6,7 @@
 setlocal
 
 set "GIT_REPOSITORY=https://github.com/libsdl-org/SDL_mixer.git"
-set "GIT_TAG=prerelease-3.1.2"
+set "GIT_TAG=release-3.2.4"
 set "SDL_MIXER_DIR=%~1"
 set "BUILD_DIR=build"
 set "INSTALL_DIR=install"

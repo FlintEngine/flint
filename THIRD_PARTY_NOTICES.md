@@ -20,10 +20,10 @@ or builds against several third-party components, each under its own license.
 
 | Component         | Version / revision                     | License                | How Flint uses it                                                       |
 |-------------------|----------------------------------------|------------------------|-------------------------------------------------------------------------|
-| SDL3              | `release-3.4.0`                        | Zlib                   | Core platform, GPU, windowing, input, timing, and related services      |
-| SDL3_image        | `release-3.2.6`                        | Zlib                   | Image decoding and texture loading                                      |
+| SDL3              | `release-3.4.12`                       | Zlib                   | Core platform, GPU, windowing, input, timing, and related services      |
+| SDL3_image        | `release-3.4.4`                        | Zlib                   | Image decoding and texture loading                                      |
 | SDL3_ttf          | `release-3.2.2`                        | Zlib                   | TrueType/OpenType font loading and text rendering                       |
-| SDL3_mixer        | `prerelease-3.1.2`                     | Zlib                   | Audio playback and mixing                                               |
+| SDL3_mixer        | `release-3.2.4`                        | Zlib                   | Audio playback and mixing                                               |
 | spdlog            | `v1.x`                                 | MIT                    | Logging                                                                 |
 | {fmt}             | Determined by selected spdlog revision | MIT WITH fmt-exception | Formatting implementation bundled by Flint's spdlog configuration       |
 | tinyxml2          | `11.0.0`                               | Zlib                   | `.flml` UI markup parsing                                               |
@@ -35,12 +35,12 @@ or builds against several third-party components, each under its own license.
 ### SDL3
 
 - **Source:** https://github.com/libsdl-org/SDL
-- **Copyright:** Copyright (C) 1997-2025 Sam Lantinga <slouken@libsdl.org>
+- **Copyright:** Copyright (C) 1997-2026 Sam Lantinga <slouken@libsdl.org>
 
 ### SDL3_image
 
 - **Source:** https://github.com/libsdl-org/SDL_image
-- **Copyright:** Copyright (C) 1997-2025 Sam Lantinga <slouken@libsdl.org>
+- **Copyright:** Copyright (C) 1997-2026 Sam Lantinga <slouken@libsdl.org>
 
 ### SDL3_ttf
 
@@ -51,7 +51,7 @@ or builds against several third-party components, each under its own license.
 ### SDL3_mixer
 
 - **Source:** https://github.com/libsdl-org/SDL_mixer
-- **Copyright:** Copyright (C) 1997-2025 Sam Lantinga <slouken@libsdl.org>
+- **Copyright:** Copyright (C) 1997-2026 Sam Lantinga <slouken@libsdl.org>
 
 ### spdlog
 

@@ -5,7 +5,7 @@
 # SPDX-License-Identifier: MIT
 
 GIT_REPOSITORY="https://github.com/libsdl-org/SDL_mixer.git"
-GIT_TAG="prerelease-3.1.2"
+GIT_TAG="release-3.2.4"
 SDL_MIXER_DIR="$1"
 BUILD_DIR="build"
 INSTALL_DIR="install"

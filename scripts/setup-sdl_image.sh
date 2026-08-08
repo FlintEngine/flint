@@ -8,7 +8,7 @@ set -e
 set -o pipefail
 
 GIT_REPOSITORY="https://github.com/libsdl-org/SDL_image.git"
-GIT_TAG="release-3.2.6"
+GIT_TAG="release-3.4.4"
 SDL_IMAGE_DIR="$1"
 BUILD_DIR="build"
 INSTALL_DIR="install"

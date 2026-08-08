@@ -6,7 +6,7 @@
 setlocal
 
 set "GIT_REPOSITORY=https://github.com/libsdl-org/SDL_image.git"
-set "GIT_TAG=release-3.2.6"
+set "GIT_TAG=release-3.4.4"
 set "SDL_IMAGE_DIR=%~1"
 set "BUILD_DIR=build"
 set "INSTALL_DIR=install"

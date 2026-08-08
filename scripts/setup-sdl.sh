@@ -5,7 +5,7 @@
 # SPDX-License-Identifier: MIT
 
 GIT_REPOSITORY="https://github.com/libsdl-org/SDL.git"
-GIT_TAG="release-3.4.0"
+GIT_TAG="release-3.4.12"
 GIT_SHALLOW=true
 BUILD_DIR="build"
 INSTALL_DIR="install"
