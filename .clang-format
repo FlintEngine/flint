@@ -7,7 +7,6 @@ IndentWidth: 2
 UseTab: Never
 TabWidth: 2
 LineEnding: LF
-UseCRLF: false
 ColumnLimit: 100
 
 # ----- Indentation -----

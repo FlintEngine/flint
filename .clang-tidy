@@ -32,12 +32,6 @@ CheckOptions:
     value: camelBack
   - key: readability-identifier-naming.ProtectedMemberPrefix
     value: m_
-  - key: readability-identifier-naming.MemberCase
-    value: camelBack
-  - key: readability-identifier-naming.MemberPrefix
-    value: m_
-  - key: readability-identifier-naming.MemberSuffix
-    value: ''
   - key: readability-identifier-naming.PrivateMemberSuffix
     value: ''
   - key: readability-identifier-naming.ProtectedMemberSuffix
@@ -89,9 +83,9 @@ CheckOptions:
   - key: readability-identifier-naming.ConstexprVariableCase
     value: UPPER_CASE
 
-  # ----- Namespaces (lower_case) -----
+  # ----- Namespaces (CamelCase: Flint, Flint::Generated, Flint::Fonts) -----
   - key: readability-identifier-naming.NamespaceCase
-    value: lower_case
+    value: CamelCase
 
   # ----- Global Variables (g_ prefix) -----
   - key: readability-identifier-naming.GlobalVariableCase
