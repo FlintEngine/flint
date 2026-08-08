@@ -1,4 +1,6 @@
-﻿#include "flint/graphics/renderer.h"
+// SPDX-License-Identifier: MIT
+// SPDX-FileCopyrightText: 2025-2026 Manuel Osorio
+#include "flint/graphics/renderer.h"
 
 #include "frame-data.h"
 

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: MIT
+// SPDX-FileCopyrightText: 2025-2026 Manuel Osorio
 #include "flint/ui/ui-builder.h"
 
 #include "flint/ui/widgets/button.h"

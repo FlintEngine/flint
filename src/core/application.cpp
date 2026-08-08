@@ -1,4 +1,6 @@
-﻿#include "flint/core/application.h"
+// SPDX-License-Identifier: MIT
+// SPDX-FileCopyrightText: 2025-2026 Manuel Osorio
+#include "flint/core/application.h"
 
 #include "flint/fonts/noto-sans-regular.h"
 #include "flint/graphics/renderer.h"

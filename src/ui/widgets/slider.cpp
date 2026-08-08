@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: MIT
+// SPDX-FileCopyrightText: 2025-2026 Manuel Osorio
 #include "flint/ui/widgets/slider.h"
 
 #include "flint/graphics/types/color.h"

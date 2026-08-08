@@ -1,4 +1,6 @@
-﻿#include "flint/window/sdl-window.h"
+// SPDX-License-Identifier: MIT
+// SPDX-FileCopyrightText: 2025-2026 Manuel Osorio
+#include "flint/window/sdl-window.h"
 
 #include "flint/input/input.h"
 

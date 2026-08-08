@@ -1,5 +1,9 @@
 #!/bin/bash
 
+# SPDX-FileCopyrightText: 2025-2026 Manuel Osorio
+#
+# SPDX-License-Identifier: MIT
+
 GIT_REPOSITORY="https://github.com/libsdl-org/SDL_ttf.git"
 GIT_TAG="release-3.2.2"
 SDL_TTF_DIR="$1"

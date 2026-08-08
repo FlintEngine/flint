@@ -1,4 +1,6 @@
-﻿#pragma once
+// SPDX-License-Identifier: MIT
+// SPDX-FileCopyrightText: 2025-2026 Manuel Osorio
+#pragma once
 #include "flint/graphics/drawable.h"
 #include "flint/graphics/renderer.h"
 #include "flint/graphics/types/color.h"

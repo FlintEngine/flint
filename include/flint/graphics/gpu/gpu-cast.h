@@ -1,4 +1,6 @@
-﻿#pragma once
+// SPDX-License-Identifier: MIT
+// SPDX-FileCopyrightText: 2025-2026 Manuel Osorio
+#pragma once
 
 #include "flint/graphics/gpu/gpu-context.h"
 #include "flint/window/IWindow.h"

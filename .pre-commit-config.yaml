@@ -1,6 +1,11 @@
-﻿repos:
+repos:
   - repo: https://github.com/pre-commit/mirrors-clang-format
     rev: v20.1.0
     hooks:
       - id: clang-format
         exclude: "^vendor/|^include/flint/fonts/|^src/generated/|.clang-tidy$|.clang-format$"
+
+  - repo: https://codeberg.org/fsfe/reuse-tool
+    rev: v6.2.0
+    hooks:
+      - id: reuse-lint-file

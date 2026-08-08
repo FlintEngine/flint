@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: MIT
+// SPDX-FileCopyrightText: 2025-2026 Manuel Osorio
 #include "flint/graphics/pipelines/primitives-pipeline.h"
 
 #include "generated/primitive_frag_spv.h"

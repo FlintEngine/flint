@@ -1,5 +1,9 @@
 #!/bin/bash
 
+# SPDX-FileCopyrightText: 2025-2026 Manuel Osorio
+#
+# SPDX-License-Identifier: MIT
+
 GIT_REPOSITORY="https://github.com/libsdl-org/SDL_mixer.git"
 GIT_TAG="prerelease-3.1.2"
 SDL_MIXER_DIR="$1"

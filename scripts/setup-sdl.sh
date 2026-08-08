@@ -1,5 +1,9 @@
 #!/bin/bash
 
+# SPDX-FileCopyrightText: 2025-2026 Manuel Osorio
+#
+# SPDX-License-Identifier: MIT
+
 GIT_REPOSITORY="https://github.com/libsdl-org/SDL.git"
 GIT_TAG="release-3.4.0"
 GIT_SHALLOW=true

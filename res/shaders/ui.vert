@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: MIT
+// SPDX-FileCopyrightText:  2025-2026 Manuel Osorio
 #version 450
 
 layout(set = 1, binding = 0) uniform PushConstants {

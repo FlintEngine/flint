@@ -1,3 +1,5 @@
+-- SPDX-FileCopyrightText: 2025-2026 Manuel Osorio
+-- SPDX-License-Identifier: MIT
 local engine_root = path.getabsolute(".")
 if not output_dir then
     output_dir = "%{cfg.buildcfg}-%{cfg.system}-%{cfg.architecture}"

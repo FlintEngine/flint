@@ -1,4 +1,6 @@
-﻿#pragma once
+// SPDX-License-Identifier: MIT
+// SPDX-FileCopyrightText: 2025-2026 Manuel Osorio
+#pragma once
 #include "../shaders.h"
 
 #include <SDL3/SDL_gpu.h>

@@ -1,3 +1,7 @@
+:: SPDX-FileCopyrightText: 2025-2026 Manuel Osorio
+::
+:: SPDX-License-Identifier: MIT
+
 @echo off
 setlocal
 

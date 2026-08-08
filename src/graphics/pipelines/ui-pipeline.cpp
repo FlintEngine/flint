@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: MIT
+// SPDX-FileCopyrightText: 2025-2026 Manuel Osorio
 #include "flint/graphics/pipelines/ui-pipeline.h"
 
 #include "generated/ui_frag_spv.h"

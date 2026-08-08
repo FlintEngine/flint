@@ -25,9 +25,42 @@ Makefile
 *.make
 
 # 3rd party dependencies
-vendor/sdl
-vendor/sdl_ttf
-vendor/sdl_image
-vendor/sdl_mixer
-vendor/spdlog
-vendor/tmxlite
+vendor/
+!vendor/bin
+!vendor/tinyxml
+
+
+
+# compressed files
+*.7z
+*.jar
+*.rar
+*.zip
+*.gz
+*.gzip
+*.tgz
+*.bzip
+*.bzip2
+*.bz2
+*.xz
+*.lzma
+*.cab
+*.xar
+*.zst
+*.tzst
+
+# Packing-only formats
+*.iso
+*.tar
+
+# Package management formats
+*.dmg
+*.xpi
+*.gem
+*.egg
+*.deb
+*.rpm
+*.msi
+*.msm
+*.msp
+*.txz

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: MIT
+// SPDX-FileCopyrightText: 2025-2026 Manuel Osorio
 #pragma once
 #include "flint/graphics/types/custom-draw-fn.h"
 #include "flint/graphics/types/primitive-types.h"
