@@ -8,7 +8,7 @@ setlocal
 :: Variables
 set "GIT_REPOSITORY=https://github.com/gabime/spdlog.git"
 set "SPDLOG_DIR=%~1"
-set "GIT_TAG=v1.x"
+set "GIT_TAG=v1.17.0"
 set "GIT_SHALLOW=true"
 set "BUILD_DIR=build"
 

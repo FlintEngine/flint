@@ -24,7 +24,7 @@ or builds against several third-party components, each under its own license.
 | SDL3_image        | `release-3.4.4`                        | Zlib                   | Image decoding and texture loading                                      |
 | SDL3_ttf          | `release-3.2.2`                        | Zlib                   | TrueType/OpenType font loading and text rendering                       |
 | SDL3_mixer        | `release-3.2.4`                        | Zlib                   | Audio playback and mixing                                               |
-| spdlog            | `v1.x`                                 | MIT                    | Logging                                                                 |
+| spdlog            | `v1.17.0`                              | MIT                    | Logging                                                                 |
 | {fmt}             | Determined by selected spdlog revision | MIT WITH fmt-exception | Formatting implementation bundled by Flint's spdlog configuration       |
 | tinyxml2          | `11.0.0`                               | Zlib                   | `.flml` UI markup parsing                                               |
 | Noto Sans Regular | `2.015`                                | OFL-1.1                | Default UI font embedded in Flint                                       |
