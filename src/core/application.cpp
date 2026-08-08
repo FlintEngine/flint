@@ -57,23 +57,24 @@ namespace Flint {
       if (!TTF_Init()) {
         throw std::runtime_error("TTF_Init failed");
       }
+      if (m_config.engine.embedDefaultFont) {
+        std::vector<char> fontData(reinterpret_cast<const char *>(Fonts::NotoSansRegular),
+                                   reinterpret_cast<const char *>(Fonts::NotoSansRegular) +
+                                       Fonts::NotoSansRegularSize);
+        m_uiCanvas->loadFont(std::move(fontData), "default", 400);
+        m_uiCanvas->setDefaultFont("default");
+      } else {
+        spdlog::warn("Application: embedDefaultFont is disabled — "
+                     "call loadFont() and setDefaultFont() in onInit() before any UI renders");
+      }
+    } else {
+      spdlog::warn("Application: TTF text rendering not enabled");
     }
 
     m_window = std::make_unique<SdlWindow>(m_config.app, m_backend);
     m_gpuRenderer = std::make_unique<GPURenderer>(m_window.get(), m_assetLoader,
                                                   getShaderFormat(m_backend));
     m_uiCanvas = std::make_unique<UICanvas>(*m_gpuRenderer);
-
-    if (m_config.engine.embedDefaultFont) {
-      std::vector<char> fontData(reinterpret_cast<const char *>(NotoSans_Regular_ttf),
-                                 reinterpret_cast<const char *>(NotoSans_Regular_ttf) +
-                                     NotoSans_Regular_ttf_len);
-      m_uiCanvas->loadFont(std::move(fontData), "default", 400);
-      m_uiCanvas->setDefaultFont("default");
-    } else {
-      spdlog::warn("Application: embedDefaultFont is disabled — "
-                   "call loadFont() and setDefaultFont() in onInit() before any UI renders");
-    }
 
     updateDisplayScale();
 

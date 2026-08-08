@@ -77,7 +77,7 @@ fmt exception.
 ### Noto Sans Regular
 
 - **Source:** https://fonts.google.com/noto/specimen/Noto+Sans
-- **Embedded at:** `include/flint/fonts/noto-sans-regular.h`
+- **Embedded at:** `src/fonts/noto-sans-regular.cpp`
 - **Copyright:** Copyright 2022 The Noto Project Authors (https://github.com/notofonts/latin-greek-cyrillic)
 - **Modification:** Unmodified
 

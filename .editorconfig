@@ -1,0 +1,45 @@
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+[*.{c,cc,cpp,cxx,h,hh,hpp,hxx,inl,ipp}]
+indent_style = space
+indent_size = 2
+max_line_length = 100
+
+# Lua (premake), XML, and Flint Markup Language
+[*.{lua,xml,flml}]
+indent_style = space
+indent_size = 2
+max_line_length = 100
+
+[*.sh]
+indent_style = space
+indent_size = 2
+max_line_length = 100
+
+# Batch scripts require CRLF; cmd.exe mishandles LF-only .bat files.
+[*.bat]
+indent_style = space
+indent_size = 2
+end_of_line = crlf
+max_line_length = 100
+
+[*.{yml,yaml}]
+indent_style = space
+indent_size = 2
+max_line_length = 100
+
+# Visual Studio solution files: leave whitespace untouched.
+[*.sln]
+trim_trailing_whitespace = false
+end_of_line = crlf
+
+# Markdown uses trailing whitespace as a hard line break.
+[*.md]
+trim_trailing_whitespace = false
+max_line_length = off
