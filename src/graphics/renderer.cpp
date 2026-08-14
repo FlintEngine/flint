@@ -273,8 +273,12 @@ namespace Flint {
   }
 
   void GPURenderer::setCamera(const Camera &camera) {
-    m_currentCameraView = FloatRect({camera.getViewRect().x, camera.getViewRect().y},
-                                    {camera.getViewRect().w, camera.getViewRect().h});
+    const float zoom = camera.getZoom();
+    FloatRect   view({camera.getViewRect().x, camera.getViewRect().y},
+                     {camera.getViewRect().w, camera.getViewRect().h});
+    view.position.x = std::round(view.position.x * zoom) / zoom;
+    view.position.y = std::round(view.position.y * zoom) / zoom;
+    m_currentCameraView = view;
   }
 
   std::string GPURenderer::getShaderPath(const std::string &basePath) const {
