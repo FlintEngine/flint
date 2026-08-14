@@ -92,14 +92,16 @@ namespace Flint {
   struct EngineConfig {
       GRAPHICS_BACKEND      backend = GRAPHICS_BACKEND::AUTO; /**< Target GPU backend. */
       GRAPHICS_PRESENT_MODE presentMode =
-          GRAPHICS_PRESENT_MODE::VSYNC; /**< Presentation swap mode (VSYNC, IMMEDIATE, or MAILBOX).
-                                         */
-      bool enableAudio = true;          /**< Initialize the audio subsystem. */
-      bool enableGamepads = true;       /**< Enable controller input support. */
-      bool enableHaptics = true;        /**< Enable SDL haptics if hardware exists. */
-      bool verboseSdlLogging = false;   /**< Forward detailed SDL logs to stdout. */
-      bool initTrueTypeFont = true;     /**< Initialize SDL_ttf for font rendering. */
-      bool embedDefaultFont = true;     /**< Load embedded default font */
+          GRAPHICS_PRESENT_MODE::VSYNC; /**< Presentation swap mode (VSYNC, IMMEDIATE, or
+                                           MAILBOX).*/
+      float maxFPS = 0;                 /**< Maximum frames per second. <= 0 disables the limit. */
+
+      bool enableAudio = true;        /**< Initialize the audio subsystem. */
+      bool enableGamepads = true;     /**< Enable controller input support. */
+      bool enableHaptics = true;      /**< Enable SDL haptics if hardware exists. */
+      bool verboseSdlLogging = false; /**< Forward detailed SDL logs to stdout. */
+      bool initTrueTypeFont = true;   /**< Initialize SDL_ttf for font rendering. */
+      bool embedDefaultFont = true;   /**< Load embedded default font */
   };
 
   /**

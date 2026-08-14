@@ -216,7 +216,7 @@ namespace Flint {
 
     while (m_window && m_window->isOpen()) {
       const Uint64 now = SDL_GetPerformanceCounter();
-      const float  dt = std::min(static_cast<float>((now - last) / freq), 0.1f);
+      const float  dt = std::min(static_cast<float>((now - last) / freq), 0.25f);
       last = now;
 
       auto *state = m_stateManager.currentState();
@@ -243,6 +243,19 @@ namespace Flint {
         m_gpuRenderer->endFrame();
       } else {
         SDL_Delay(1);
+      }
+
+      if (m_config.engine.maxFPS > 0.f) {
+        const double targetFrameTime = 1.0 / m_config.engine.maxFPS;
+
+        const Uint64 frameEnd = SDL_GetPerformanceCounter();
+        const double elapsed = static_cast<double>(frameEnd - now) / freq;
+
+        if (elapsed < targetFrameTime) {
+          const double remaining = targetFrameTime - elapsed;
+
+          SDL_DelayPrecise(static_cast<Uint64>(remaining * 1'000'000'000.0));
+        }
       }
     }
 
