@@ -5,6 +5,7 @@
 #include "flint/fonts/noto-sans-regular.h"
 #include "flint/graphics/renderer.h"
 #include "flint/input/input.h"
+#include "flint/resource/filesystem.h"
 #include "flint/ui/ui-builder.h"
 #include "flint/ui/ui-parser.h"
 #include "flint/window/sdl-window.h"
@@ -15,9 +16,11 @@
 
 namespace Flint {
 
-  Application::Application(const FlintConfig &config, IAssetLoader &assetLoader)
+  Application::Application(const FlintConfig &config, IAssetLoader *assetLoader)
     : m_config(config),
-      m_assetLoader(assetLoader) {
+      m_ownedAssetLoader(assetLoader ? nullptr
+                                     : std::make_unique<FileSystem>(config.app.assetRoot)),
+      m_assetLoader(assetLoader ? assetLoader : m_ownedAssetLoader.get()) {
     init();
     setupGlobalEvents();
   }
@@ -72,8 +75,12 @@ namespace Flint {
     }
 
     m_window = std::make_unique<SdlWindow>(m_config.app, m_backend);
-    m_gpuRenderer = std::make_unique<GPURenderer>(m_window.get(), m_assetLoader,
+    m_gpuRenderer = std::make_unique<GPURenderer>(m_window.get(), *m_assetLoader,
                                                   getShaderFormat(m_backend));
+
+    m_assetManager = std::make_unique<AssetManager>(*m_assetLoader, m_gpuRenderer->getGPUDevice(),
+                                                    m_config.engine.enableAssetHotReload);
+
     m_uiCanvas = std::make_unique<UICanvas>(*m_gpuRenderer);
 
     updateDisplayScale();
@@ -234,6 +241,10 @@ namespace Flint {
 
       state->update(dt);
 
+      if (m_assetManager) {
+        m_assetManager->update();
+      }
+
       if (!m_minimized && m_gpuRenderer && m_gpuRenderer->beginFrame()) {
         state->render(*m_gpuRenderer, *m_window);
         const auto sz = m_window->getSize();
@@ -264,7 +275,7 @@ namespace Flint {
 
   std::string Application::loadUIContent(const std::string &filePath) {
     UIParser parser;
-    if (!parser.loadFromFile(filePath, &m_assetLoader)) {
+    if (!parser.loadFromFile(filePath, m_assetLoader)) {
       spdlog::error("Failed to load and parse UI file: {}", filePath);
       return "";
     }
@@ -274,7 +285,7 @@ namespace Flint {
       return "";
     }
 
-    UIBuilder builder(m_assetLoader, m_gpuRenderer->getGPUDevice());
+    UIBuilder builder(*m_assetLoader, m_gpuRenderer->getGPUDevice());
     for (const Context &layoutData : parsedContexts) {
       UIContext *ctx = m_uiSystem.createContext(layoutData.name);
       builder.build(*ctx, layoutData);
@@ -294,6 +305,7 @@ namespace Flint {
       m_window->close();
     }
     m_uiCanvas.reset();
+    m_assetManager.reset();
     m_gpuRenderer.reset();
     m_window.reset();
 

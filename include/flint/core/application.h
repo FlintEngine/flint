@@ -6,6 +6,7 @@
 #include "flint/audio/audio.h"
 #include "flint/core/asset-loader.h"
 #include "flint/core/state.h"
+#include "flint/resource/assets-manager.h"
 #include "flint/ui/ui-canvas.h"
 #include "flint/ui/ui-system.h"
 #include "flint/window/IWindow.h"
@@ -28,9 +29,14 @@ namespace Flint {
        * manager)
        *
        * @param config Configurations
-       * @param assetLoader Asset loader used by th render and games states.
+       * @param assetLoader Asset loader used by the render and games states.
        */
-      Application(const FlintConfig &config, IAssetLoader &assetLoader);
+      Application(const FlintConfig &config, IAssetLoader *assetLoader = nullptr);
+
+      Application(const FlintConfig &config, IAssetLoader &assetLoader)
+        : Application(config, &assetLoader) {
+      }
+
       virtual ~Application();
       void run();
 
@@ -68,7 +74,15 @@ namespace Flint {
 
       /** @brief returns A reference to the asset loader **/
       IAssetLoader &getAssetLoader() {
-        return m_assetLoader;
+        return *m_assetLoader;
+      }
+
+      AssetManager &getAssetManager() {
+        return *m_assetManager;
+      }
+
+      const AssetManager &getAssetManager() const {
+        return *m_assetManager;
       }
 
       const FlintConfig &getConfig() const {
@@ -90,7 +104,7 @@ namespace Flint {
       /**
        * @brief Optional hook called after engine is fully initialized.
        *
-       * Override to perform additional one-time setup before the first frame.
+       * Override to perform an additional one-time setup before the first frame.
        */
       virtual void onInit() {
       }
@@ -110,15 +124,17 @@ namespace Flint {
 
       SDL_GPUPresentMode getPresentMode(GRAPHICS_PRESENT_MODE presentMode);
 
-      FlintConfig                  m_config;
-      GRAPHICS_BACKEND             m_backend;
-      IAssetLoader                &m_assetLoader;
-      std::unique_ptr<IWindow>     m_window;
-      Audio                        m_audioEngine;
-      std::unique_ptr<GPURenderer> m_gpuRenderer;
-      UISystem                     m_uiSystem;
-      std::unique_ptr<UICanvas>    m_uiCanvas;
-      StateManager                 m_stateManager;
-      bool                         m_minimized = false;
+      FlintConfig                   m_config;
+      GRAPHICS_BACKEND              m_backend;
+      std::unique_ptr<IAssetLoader> m_ownedAssetLoader;
+      IAssetLoader                 *m_assetLoader;
+      std::unique_ptr<IWindow>      m_window;
+      Audio                         m_audioEngine;
+      std::unique_ptr<GPURenderer>  m_gpuRenderer;
+      std::unique_ptr<AssetManager> m_assetManager;
+      UISystem                      m_uiSystem;
+      std::unique_ptr<UICanvas>     m_uiCanvas;
+      StateManager                  m_stateManager;
+      bool                          m_minimized = false;
   };
 }

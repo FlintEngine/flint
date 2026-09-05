@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: 2025-2026 Manuel Osorio
 #pragma once
+#include <filesystem>
 #include <string>
 
 namespace Flint {
@@ -84,6 +85,8 @@ namespace Flint {
 
       bool resizable = true;   /**< Allow users to resize the window. */
       bool fullscreen = false; /**< Start the window in fullscreen mode. */
+
+      std::filesystem::path assetRoot = "assets"; /**< Default root directory path. */
   };
 
   /**
@@ -102,6 +105,12 @@ namespace Flint {
       bool verboseSdlLogging = false; /**< Forward detailed SDL logs to stdout. */
       bool initTrueTypeFont = true;   /**< Initialize SDL_ttf for font rendering. */
       bool embedDefaultFont = true;   /**< Load embedded default font */
+
+#ifdef NDEBUG
+      bool enableAssetHotReload = false;
+#else
+      bool enableAssetHotReload = true;
+#endif
   };
 
   /**
