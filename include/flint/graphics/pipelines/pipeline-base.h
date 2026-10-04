@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: 2025-2026 Manuel Osorio
 #pragma once
-#include "../shaders.h"
+#include "flint/graphics/shaders.h"
 
 #include <SDL3/SDL_gpu.h>
 #include <spdlog/spdlog.h>

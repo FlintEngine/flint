@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2025-2026 Manuel Osorio
 #pragma once
 
-#include "pipeline-base.h"
+#include "flint/graphics/pipelines/pipeline-base.h"
 
 #include <SDL3/SDL_gpu.h>
 

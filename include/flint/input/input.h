@@ -2,8 +2,7 @@
 // SPDX-FileCopyrightText: 2025-2026 Manuel Osorio
 #pragma once
 
-#include "event.h"
-
+#include "flint/input/event.h"
 #include "flint/window/IWindow.h"
 
 #include <SDL3/SDL_gamepad.h>

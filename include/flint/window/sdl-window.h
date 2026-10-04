@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: 2025-2026 Manuel Osorio
 #pragma once
-#include "../graphics/gpu/gpu-context.h"
 #include "IWindow.h"
 
 #include "flint/core/config.h"
+#include "flint/graphics/gpu/gpu-context.h"
 
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_gpu.h>

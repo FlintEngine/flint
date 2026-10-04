@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: 2025-2026 Manuel Osorio
 #pragma once
-#include "config.h"
-
 #include "flint/audio/audio.h"
 #include "flint/core/asset-loader.h"
+#include "flint/core/config.h"
 #include "flint/core/state.h"
 #include "flint/resource/assets-manager.h"
 #include "flint/ui/ui-canvas.h"
