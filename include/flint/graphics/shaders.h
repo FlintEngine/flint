@@ -2,10 +2,10 @@
 // SPDX-FileCopyrightText: 2025-2026 Manuel Osorio
 #pragma once
 #include "flint/core/config.h"
+#include "flint/core/log.h"
 #include "flint/graphics/gpu/gpu-tracker.h"
 
 #include <SDL3/SDL_gpu.h>
-#include <spdlog/spdlog.h>
 
 #include <memory>
 
@@ -97,7 +97,7 @@ namespace Flint {
       }
 
       virtual ~Shader() {
-        spdlog::info("Shader class destroyed");
+        FLINT_ENGINE_INFO("Shader class destroyed");
         cleanup();
       }
 
@@ -148,7 +148,7 @@ namespace Flint {
 
         SDL_GPUShader *shader = SDL_CreateGPUShader(m_device, &createInfo);
         if (!shader) {
-          spdlog::error("Failed to create shader: {}", SDL_GetError());
+          FLINT_ENGINE_ERROR("Failed to create shader: {}", SDL_GetError());
           return false;
         }
 
@@ -190,18 +190,18 @@ namespace Flint {
        * Safe to call multiple times and invoked automatically by the destructor.
        */
       void cleanup() {
-        spdlog::info("Releasing Shader resources");
+        FLINT_ENGINE_INFO("Releasing Shader resources");
         if (m_vertexShader) {
-          spdlog::info("Releasing vertex shader");
+          FLINT_ENGINE_INFO("Releasing vertex shader");
           GPU_RELEASE_SHADER(m_device, m_vertexShader);
           m_vertexShader = nullptr;
         }
         if (m_fragmentShader) {
-          spdlog::info("Releasing fragment shader");
+          FLINT_ENGINE_INFO("Releasing fragment shader");
           GPU_RELEASE_SHADER(m_device, m_fragmentShader);
           m_fragmentShader = nullptr;
         }
-        spdlog::info("Shader resources released");
+        FLINT_ENGINE_INFO("Shader resources released");
       }
 
     protected:

@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: 2025-2026 Manuel Osorio
 #pragma once
+#include "flint/core/log.h"
 #include "flint/graphics/gpu/gpu-tracker.h"
 
 #include <SDL3/SDL_gpu.h>
 #include <SDL3_image/SDL_image.h>
-#include <spdlog/spdlog.h>
 
 #include <cstddef>
 #include <cstring>
@@ -80,13 +80,13 @@ namespace Flint {
 
         SDL_IOStream *rw = SDL_IOFromConstMem(data, static_cast<int>(size));
         if (!rw) {
-          spdlog::error("Failed to create IO stream from memory");
+          FLINT_ENGINE_ERROR("Failed to create IO stream from memory");
           return false;
         }
 
         SDL_Surface *loaded = IMG_Load_IO(rw, true);
         if (!loaded) {
-          spdlog::error("Failed to load image: {}", SDL_GetError());
+          FLINT_ENGINE_ERROR("Failed to load image: {}", SDL_GetError());
           return false;
         }
 
@@ -95,7 +95,7 @@ namespace Flint {
           surface = SDL_ConvertSurface(loaded, SDL_PIXELFORMAT_RGBA32);
           SDL_DestroySurface(loaded);
           if (!surface) {
-            spdlog::error("Failed to convert surface to RGBA32: {}", SDL_GetError());
+            FLINT_ENGINE_ERROR("Failed to convert surface to RGBA32: {}", SDL_GetError());
             return false;
           }
         }
@@ -118,14 +118,14 @@ namespace Flint {
 
         m_texture = SDL_CreateGPUTexture(m_device, &textureInfo);
         if (!m_texture) {
-          spdlog::error("Failed to create GPU texture: {}", SDL_GetError());
+          FLINT_ENGINE_ERROR("Failed to create GPU texture: {}", SDL_GetError());
           SDL_DestroySurface(surface);
           return false;
         }
 
         SDL_GPUCommandBuffer *uploadCmd = SDL_AcquireGPUCommandBuffer(m_device);
         if (!uploadCmd) {
-          spdlog::error("Failed to acquire command buffer for upload");
+          FLINT_ENGINE_ERROR("Failed to acquire command buffer for upload");
           SDL_DestroySurface(surface);
           GPU_RELEASE_TEXTURE(m_device, m_texture);
           return false;
@@ -133,7 +133,7 @@ namespace Flint {
 
         SDL_GPUCopyPass *copyPass = SDL_BeginGPUCopyPass(uploadCmd);
         if (!copyPass) {
-          spdlog::error("Failed to begin GPU copy pass: {}", SDL_GetError());
+          FLINT_ENGINE_ERROR("Failed to begin GPU copy pass: {}", SDL_GetError());
           return false;
         }
 
@@ -144,7 +144,7 @@ namespace Flint {
         SDL_GPUTransferBuffer *transferBuffer = SDL_CreateGPUTransferBuffer(m_device,
                                                                             &transferBufferInfo);
         if (!transferBuffer) {
-          spdlog::error("Failed to create transfer buffer");
+          FLINT_ENGINE_ERROR("Failed to create transfer buffer");
           SDL_DestroySurface(surface);
           SDL_EndGPUCopyPass(copyPass);
           SDL_SubmitGPUCommandBuffer(uploadCmd);
@@ -153,7 +153,7 @@ namespace Flint {
 
         void *mapped = SDL_MapGPUTransferBuffer(m_device, transferBuffer, false);
         if (!mapped) {
-          spdlog::error("Failed to map transfer buffer: {}", SDL_GetError());
+          FLINT_ENGINE_ERROR("Failed to map transfer buffer: {}", SDL_GetError());
           SDL_EndGPUCopyPass(copyPass);
           SDL_SubmitGPUCommandBuffer(uploadCmd);
           SDL_ReleaseGPUTransferBuffer(m_device, transferBuffer);
@@ -198,32 +198,32 @@ namespace Flint {
 
         m_sampler = SDL_CreateGPUSampler(m_device, &samplerInfo);
         if (!m_sampler) {
-          spdlog::error("Failed to create GPU sampler: {}", SDL_GetError());
+          FLINT_ENGINE_ERROR("Failed to create GPU sampler: {}", SDL_GetError());
           GPU_RELEASE_TEXTURE(m_device, m_texture);
           return false;
         }
 
-        spdlog::info("GPU texture loaded successfully ({}x{})", m_width, m_height);
+        FLINT_ENGINE_INFO("GPU texture loaded successfully ({}x{})", m_width, m_height);
         return true;
       }
 
       void free() {
-        spdlog::debug("Releasing GPUTexture resources");
-        spdlog::debug("Device pointer: {}", std::uintptr_t(m_device));
+        FLINT_ENGINE_DEBUG("Releasing GPUTexture resources");
+        FLINT_ENGINE_DEBUG("Device pointer: {}", std::uintptr_t(m_device));
         if (m_sampler) {
           SDL_ReleaseGPUSampler(m_device, m_sampler);
           m_sampler = nullptr;
         }
-        spdlog::debug("Sampler released");
-        spdlog::debug("Texture pointer: {}", std::uintptr_t(m_texture));
+        FLINT_ENGINE_DEBUG("Sampler released");
+        FLINT_ENGINE_DEBUG("Texture pointer: {}", std::uintptr_t(m_texture));
         if (m_texture) {
           GPU_RELEASE_TEXTURE(m_device, m_texture);
           m_texture = nullptr;
         }
-        spdlog::debug("Texture released");
+        FLINT_ENGINE_DEBUG("Texture released");
         m_width = 0;
         m_height = 0;
-        spdlog::debug("GPUTexture resources released");
+        FLINT_ENGINE_DEBUG("GPUTexture resources released");
       }
 
       /** @brief Return the underlying SDL GPU texture handle. */

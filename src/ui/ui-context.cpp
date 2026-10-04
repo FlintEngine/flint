@@ -7,8 +7,6 @@
 #include "flint/ui/ui-node.h"
 #include "flint/ui/widgets/button.h"
 
-#include <spdlog/spdlog.h>
-
 #include <algorithm>
 
 namespace Flint {

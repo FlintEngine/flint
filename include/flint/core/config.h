@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: 2025-2026 Manuel Osorio
 #pragma once
+#include "log.h"
+
 #include <filesystem>
 #include <string>
 
@@ -113,11 +115,22 @@ namespace Flint {
 #endif
   };
 
+  struct LoggingConfig {
+#ifdef NDEBUG
+      LOG_LEVEL engineLevel = LOG_LEVEL::Warn;
+      LOG_LEVEL applicationLevel = LOG_LEVEL::Info;
+#else
+      LOG_LEVEL engineLevel = LOG_LEVEL::Debug;
+      LOG_LEVEL applicationLevel = LOG_LEVEL::Debug;
+#endif
+  };
+
   /**
    * @brief Aggregate configuration passed to the engine bootstrap code.
    */
   struct FlintConfig {
       ApplicationConfig app{};    /**< Application-level metadata/window defaults. */
       EngineConfig      engine{}; /**< Engine runtime toggles and backend selection. */
+      LoggingConfig     logging{};
   };
 }

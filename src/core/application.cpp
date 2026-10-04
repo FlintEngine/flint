@@ -30,6 +30,11 @@ namespace Flint {
   }
 
   void Application::init() {
+    if (!Log::isInitialized()) {
+      Log::init(m_config.app.appName, m_config.logging.engineLevel,
+                m_config.logging.applicationLevel);
+    }
+
     SDL_SetAppMetadata(m_config.app.appName.c_str(), m_config.app.appVersion.c_str(),
                        m_config.app.appIdentifier.c_str());
 
@@ -51,7 +56,7 @@ namespace Flint {
     }
     if (m_config.engine.enableAudio) {
       if (!SDL_InitSubSystem(SDL_INIT_AUDIO)) {
-        spdlog::warn("Audio unavailable: {} - continuing without audio", SDL_GetError());
+        FLINT_ENGINE_WARN("Audio unavailable: {} - continuing without audio", SDL_GetError());
         m_config.engine.enableAudio = false;
       }
     }
@@ -80,8 +85,8 @@ namespace Flint {
         m_uiCanvas->loadFont(std::move(fontData), "default", 400);
         m_uiCanvas->setDefaultFont("default");
       } else {
-        spdlog::warn("Application: embedDefaultFont is disabled — "
-                     "call loadFont() and setDefaultFont() in onInit() before any UI renders");
+        FLINT_ENGINE_WARN("Application: embedDefaultFont is disabled — "
+                          "call loadFont() and setDefaultFont() in onInit() before any UI renders");
       }
     }
 
@@ -121,26 +126,26 @@ namespace Flint {
           }
         case EventType::GamepadConnected:
           {
-            spdlog::info("Global: Gamepad connected");
+            FLINT_ENGINE_INFO("Global: Gamepad connected");
             InputManager::detectController();
             break;
           }
         case EventType::GamepadDisconnected:
           {
-            spdlog::info("Global: Gamepad disconnected");
+            FLINT_ENGINE_INFO("Global: Gamepad disconnected");
             InputManager::shutdown();
             break;
           }
         case EventType::WindowFocusLost:
           {
-            spdlog::info("Global: Window focus lost");
+            FLINT_ENGINE_INFO("Global: Window focus lost");
             InputManager::shutdown();
             InputManager::resetKeyboardState();
             break;
           }
         case EventType::WindowFocusGained:
           {
-            spdlog::info("Global: Window focus gained");
+            FLINT_ENGINE_INFO("Global: Window focus gained");
             InputManager::detectController();
             InputManager::requestKeyboardRestore();
             m_minimized = false;
@@ -148,7 +153,7 @@ namespace Flint {
           }
         case EventType::WindowMinimized:
           {
-            spdlog::info("Global: Window minimized");
+            FLINT_ENGINE_INFO("Global: Window minimized");
             m_minimized = true;
             break;
           }
@@ -178,7 +183,7 @@ namespace Flint {
           }
         case EventType::Quit:
           {
-            spdlog::info("Global: Quit requested");
+            FLINT_ENGINE_INFO("Global: Quit requested");
             m_window->close();
             break;
           }
@@ -278,12 +283,12 @@ namespace Flint {
   std::string Application::loadUIContent(const std::string &filePath) {
     UIParser parser;
     if (!parser.loadFromFile(filePath, m_assetLoader)) {
-      spdlog::error("Failed to load and parse UI file: {}", filePath);
+      FLINT_ENGINE_ERROR("Failed to load and parse UI file: {}", filePath);
       return "";
     }
     const auto &parsedContexts = parser.getContexts();
     if (parsedContexts.empty()) {
-      spdlog::error("UI file loaded, but contained zero <context> layouts: {}", filePath);
+      FLINT_ENGINE_ERROR("UI file loaded, but contained zero <context> layouts: {}", filePath);
       return "";
     }
 

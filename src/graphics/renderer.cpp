@@ -4,6 +4,7 @@
 
 #include "frame-data.h"
 
+#include "flint/core/log.h"
 #include "flint/graphics/build-matrix.h"
 #include "flint/graphics/circle-shape.h"
 #include "flint/graphics/gpu/gpu-cast.h"
@@ -14,7 +15,6 @@
 #include "flint/math/types.h"
 
 #include <SDL3/SDL_video.h>
-#include <spdlog/spdlog.h>
 
 #include <algorithm>
 #include <cstring>
@@ -45,22 +45,22 @@ namespace Flint {
                                         SDL_GPU_SHADERFORMAT_DXIL;
 #endif
 
-#ifdef DEBUG
+#ifdef FLINT_DEBUG
     m_gpuDevice = SDL_CreateGPUDevice(shaderFormats, true, nullptr);
 #else
     m_gpuDevice = SDL_CreateGPUDevice(shaderFormats, false, nullptr);
 #endif
 
     if (!m_sdlWindow) {
-      spdlog::error("Failed to get SDL_Window from IWindow", SDL_GetError());
+      FLINT_ENGINE_ERROR("Failed to get SDL_Window from IWindow", SDL_GetError());
       throw std::runtime_error("Invalid window handle");
     }
     if (!m_gpuDevice) {
-      spdlog::error("Failed to create GPU device", SDL_GetError());
+      FLINT_ENGINE_ERROR("Failed to create GPU device", SDL_GetError());
       throw std::runtime_error(SDL_GetError());
     }
     if (!SDL_ClaimWindowForGPUDevice(m_gpuDevice, m_sdlWindow)) {
-      spdlog::error("Failed to claim window for GPU device: {}", SDL_GetError());
+      FLINT_ENGINE_ERROR("Failed to claim window for GPU device: {}", SDL_GetError());
       throw std::runtime_error(SDL_GetError());
     }
     GPUWindowCast::setGPUDevice(m_iWindow, m_gpuDevice);
@@ -76,7 +76,7 @@ namespace Flint {
         SDL_ClearError();
         SDL_DestroyGPUDevice(m_gpuDevice);
         if (SDL_GetError()[0] != '\0') {
-          spdlog::error("Error destroying GPU device: {}", SDL_GetError());
+          FLINT_ENGINE_ERROR("Error destroying GPU device: {}", SDL_GetError());
         }
       }
     }
@@ -109,7 +109,7 @@ namespace Flint {
     m_renderPass = SDL_BeginGPURenderPass(m_commandBuffer, &colorTarget, 1, nullptr);
 
     if (!m_renderPass) {
-      spdlog::error("Failed to begin GPU render pass: {}", SDL_GetError());
+      FLINT_ENGINE_ERROR("Failed to begin GPU render pass: {}", SDL_GetError());
 
       SDL_CancelGPUCommandBuffer(m_commandBuffer);
 
@@ -131,7 +131,7 @@ namespace Flint {
   void GPURenderer::submit(const Drawable *drawable, DrawLayer layer) {
     static bool warningLogged = false;
     if (!warningLogged) {
-      spdlog::warn("Using deprecated raw pointer submit() method - this can lead to crashes");
+      FLINT_ENGINE_WARN("Using deprecated raw pointer submit() method - this can lead to crashes");
       warningLogged = true;
     }
     if (drawable) {
@@ -181,7 +181,7 @@ namespace Flint {
     m_renderPass = SDL_BeginGPURenderPass(m_commandBuffer, &ct, 1, nullptr);
 
     if (!m_renderPass) {
-      spdlog::error("Failed to begin GPU render pass: {}", SDL_GetError());
+      FLINT_ENGINE_ERROR("Failed to begin GPU render pass: {}", SDL_GetError());
 
       SDL_CancelGPUCommandBuffer(m_commandBuffer);
 
@@ -209,7 +209,7 @@ namespace Flint {
             }
             if (!geometryStateBound) {
               if (!m_batchPipeline.isInitialized()) {
-                spdlog::error("Batch pipeline not initialized");
+                FLINT_ENGINE_ERROR("Batch pipeline not initialized");
                 break;
               }
               m_batchPipeline.bind(m_renderPass);
@@ -316,7 +316,7 @@ namespace Flint {
     info.size = capacity;
     buffer = SDL_CreateGPUBuffer(m_gpuDevice, &info);
     if (!buffer) {
-      spdlog::error("Failed to create {} ({} bytes): {}", debugName, capacity, SDL_GetError());
+      FLINT_ENGINE_ERROR("Failed to create {} ({} bytes): {}", debugName, capacity, SDL_GetError());
       capacity = 0;
       return;
     }
@@ -344,7 +344,7 @@ namespace Flint {
 
     if ((geoVertBytes > 0 && !frame.geoVBO) || (geoIdxBytes > 0 && !frame.geoIBO) ||
         (lineBytes > 0 && !frame.lineVBO)) {
-      spdlog::error("Frame GPU buffer allocation failed; skipping geometry this frame");
+      FLINT_ENGINE_ERROR("Frame GPU buffer allocation failed; skipping geometry this frame");
       return false;
     }
 
@@ -358,7 +358,7 @@ namespace Flint {
       tinfo.size = frame.stagingCapacity;
       frame.staging = SDL_CreateGPUTransferBuffer(m_gpuDevice, &tinfo);
       if (!frame.staging) {
-        spdlog::error("Failed to create frame staging buffer: {}", SDL_GetError());
+        FLINT_ENGINE_ERROR("Failed to create frame staging buffer: {}", SDL_GetError());
         frame.stagingCapacity = 0;
         return false;
       }
@@ -366,7 +366,7 @@ namespace Flint {
 
     auto *mapped = static_cast<Uint8 *>(SDL_MapGPUTransferBuffer(m_gpuDevice, frame.staging, true));
     if (!mapped) {
-      spdlog::error("Failed to map frame staging buffer: {}", SDL_GetError());
+      FLINT_ENGINE_ERROR("Failed to map frame staging buffer: {}", SDL_GetError());
       return false;
     }
     Uint32       offset = 0;
@@ -382,7 +382,7 @@ namespace Flint {
 
     SDL_GPUCopyPass *copyPass = SDL_BeginGPUCopyPass(m_commandBuffer);
     if (!copyPass) {
-      spdlog::error("Failed to begin GPU copy pass: {}", SDL_GetError());
+      FLINT_ENGINE_ERROR("Failed to begin GPU copy pass: {}", SDL_GetError());
       return false;
     }
 
@@ -419,28 +419,28 @@ namespace Flint {
     FrameData &frame = *m_frame;
 
     if (frame.geoVBO) {
-      spdlog::info("Releasing FrameGeoVBO");
+      FLINT_ENGINE_INFO("Releasing FrameGeoVBO");
       GPU_RELEASE_BUFFER(m_gpuDevice, frame.geoVBO);
       frame.geoVBO = nullptr;
       frame.geoVBOCapacity = 0;
     }
 
     if (frame.geoIBO) {
-      spdlog::info("Releasing FrameGeoIBO");
+      FLINT_ENGINE_INFO("Releasing FrameGeoIBO");
       GPU_RELEASE_BUFFER(m_gpuDevice, frame.geoIBO);
       frame.geoIBO = nullptr;
       frame.geoIBOCapacity = 0;
     }
 
     if (frame.lineVBO) {
-      spdlog::info("Releasing FrameLineVBO");
+      FLINT_ENGINE_INFO("Releasing FrameLineVBO");
       GPU_RELEASE_BUFFER(m_gpuDevice, frame.lineVBO);
       frame.lineVBO = nullptr;
       frame.lineVBOCapacity = 0;
     }
 
     if (frame.staging) {
-      spdlog::info("Releasing Frame staging transfer buffer");
+      FLINT_ENGINE_INFO("Releasing Frame staging transfer buffer");
       SDL_ReleaseGPUTransferBuffer(m_gpuDevice, frame.staging);
       frame.staging = nullptr;
       frame.stagingCapacity = 0;
@@ -475,7 +475,7 @@ namespace Flint {
 
     m_defaultWhiteTexture = SDL_CreateGPUTexture(m_gpuDevice, &textureInfo);
     if (!m_defaultWhiteTexture) {
-      spdlog::error("Failed to create default white texture");
+      FLINT_ENGINE_ERROR("Failed to create default white texture");
       return false;
     }
     GPU_TRACK_TEXTURE(m_defaultWhiteTexture, "Default White Texture");
@@ -487,7 +487,7 @@ namespace Flint {
     SDL_GPUTransferBuffer *transferBuffer = SDL_CreateGPUTransferBuffer(m_gpuDevice,
                                                                         &transferBufferInfo);
     if (!transferBuffer) {
-      spdlog::error("Failed to create transfer buffer for default texture");
+      FLINT_ENGINE_ERROR("Failed to create transfer buffer for default texture");
       return false;
     }
 
@@ -499,13 +499,13 @@ namespace Flint {
 
     SDL_GPUCommandBuffer *uploadCmd = SDL_AcquireGPUCommandBuffer(m_gpuDevice);
     if (!uploadCmd) {
-      spdlog::error("Failed to acquire command buffer for default texture");
+      FLINT_ENGINE_ERROR("Failed to acquire command buffer for default texture");
       SDL_ReleaseGPUTransferBuffer(m_gpuDevice, transferBuffer);
       return false;
     }
     SDL_GPUCopyPass *copyPass = SDL_BeginGPUCopyPass(uploadCmd);
     if (!copyPass) {
-      spdlog::error("Failed to begin GPU copy pass: {}", SDL_GetError());
+      FLINT_ENGINE_ERROR("Failed to begin GPU copy pass: {}", SDL_GetError());
       SDL_CancelGPUCommandBuffer(uploadCmd);
       SDL_ReleaseGPUTransferBuffer(m_gpuDevice, transferBuffer);
       GPU_RELEASE_TEXTURE(m_gpuDevice, m_defaultWhiteTexture);
@@ -537,7 +537,7 @@ namespace Flint {
 
     m_defaultSampler = SDL_CreateGPUSampler(m_gpuDevice, &samplerInfo);
     if (!m_defaultSampler) {
-      spdlog::error("Failed to create default sampler");
+      FLINT_ENGINE_ERROR("Failed to create default sampler");
       return false;
     }
 
@@ -545,7 +545,7 @@ namespace Flint {
   }
 
   void GPURenderer::initializePipelines() {
-    spdlog::info("Initializing GPU pipelines...");
+    FLINT_ENGINE_INFO("Initializing GPU pipelines...");
     if (!createDefaultTexture()) {
       throw std::runtime_error("Failed to create default texture/sampler");
     }
@@ -556,20 +556,20 @@ namespace Flint {
       if (!m_uiPipeline.initialize(m_gpuDevice, getShaderFormat(), swapchainFormat)) {
         throw std::runtime_error("Failed to initialize UI pipeline");
       }
-      spdlog::info("UI pipeline initialized successfully");
+      FLINT_ENGINE_INFO("UI pipeline initialized successfully");
 
       if (!m_batchPipeline.initialize(m_gpuDevice, getShaderFormat(), swapchainFormat)) {
         throw std::runtime_error("Failed to initialize batch pipeline");
       }
-      spdlog::info("Batch pipeline initialized successfully");
+      FLINT_ENGINE_INFO("Batch pipeline initialized successfully");
 
       if (!m_primitivePipeline.initialize(m_gpuDevice, getShaderFormat(), swapchainFormat)) {
         throw std::runtime_error("Failed to initialize primitive pipeline");
       }
-      spdlog::info("Primitive pipeline initialized successfully");
+      FLINT_ENGINE_INFO("Primitive pipeline initialized successfully");
 
     } catch (const std::exception &e) {
-      spdlog::critical("Critical failure during pipeline initialization setup: {}", e.what());
+      FLINT_ENGINE_CRITICAL("Critical failure during pipeline initialization setup: {}", e.what());
       throw;
     }
   }

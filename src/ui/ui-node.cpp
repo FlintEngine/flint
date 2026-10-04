@@ -2,10 +2,9 @@
 // SPDX-FileCopyrightText: 2025-2026 Manuel Osorio
 #include "flint/ui/ui-node.h"
 
+#include "flint/core/log.h"
 #include "flint/graphics/types/color.h"
 #include "flint/ui/ui-context.h"
-
-#include <spdlog/spdlog.h>
 
 #include <algorithm>
 
@@ -16,9 +15,9 @@ namespace Flint {
 
     if (m_context && !m_id.empty()) {
       if (idExists(m_id)) {
-        spdlog::error("UI Tree Collision: Duplicate ID '{}' found during context ({}) mount. "
-                      "Clearing duplicate ID.",
-                      m_id, m_context->getName());
+        FLINT_ENGINE_ERROR("UI Tree Collision: Duplicate ID '{}' found during context ({}) mount. "
+                           "Clearing duplicate ID.",
+                           m_id, m_context->getName());
         m_id = "";
       }
     }
@@ -59,8 +58,8 @@ namespace Flint {
 
   void UINode::setID(std::string id) {
     if (idExists(id)) {
-      spdlog::warn("UI Assignment Rejected: ID '{}' already exists in this context ({}).", id,
-                   m_context->getName());
+      FLINT_ENGINE_WARN("UI Assignment Rejected: ID '{}' already exists in this context ({}).", id,
+                        m_context->getName());
       return;
     }
     m_id = std::move(id);

@@ -4,12 +4,12 @@
 #include "IWindow.h"
 
 #include "flint/core/config.h"
+#include "flint/core/log.h"
 #include "flint/graphics/gpu/gpu-context.h"
 
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_gpu.h>
 #include <SDL3/SDL_render.h>
-#include <spdlog/spdlog.h>
 
 namespace Flint {
   /**

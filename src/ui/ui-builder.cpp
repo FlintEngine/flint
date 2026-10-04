@@ -30,7 +30,7 @@ namespace Flint {
         }
       }
       if (src.empty()) {
-        spdlog::warn("[UIBuilder] <sprite> missing 'src'");
+        FLINT_ENGINE_WARN("[UIBuilder] <sprite> missing 'src'");
         return nullptr;
       }
 
@@ -38,14 +38,14 @@ namespace Flint {
       if (!texture) {
         return nullptr;
       }
-      spdlog::info("[UIBuilder] Created sprite with texture: {}", src);
+      FLINT_ENGINE_INFO("[UIBuilder] Created sprite with texture: {}", src);
       return std::make_unique<UISprite>(*texture);
     });
   }
 
   void UIBuilder::build(UIContext &context, const Context &parsedData) {
     m_usedTextures.clear();
-    spdlog::debug("Building UI context: {}", parsedData.name);
+    FLINT_ENGINE_DEBUG("Building UI context: {}", parsedData.name);
     if (auto root = buildNode(parsedData.rootNode)) {
       context.setRoot(std::move(root));
     }
@@ -70,7 +70,7 @@ namespace Flint {
 
     auto it = m_registry.find(dataNode.type);
     if (it == m_registry.end()) {
-      spdlog::warn("Unrecognized layout token node: '{}'. Element skipped.", dataNode.type);
+      FLINT_ENGINE_WARN("Unrecognized layout token node: '{}'. Element skipped.", dataNode.type);
       return nullptr;
     }
 
@@ -290,13 +290,13 @@ namespace Flint {
 
     auto data = m_assetLoader.getAsset(src);
     if (data.empty()) {
-      spdlog::warn("[UIBuilder]: texture not found: {}", src);
+      FLINT_ENGINE_WARN("[UIBuilder]: texture not found: {}", src);
       return nullptr;
     }
 
     auto texture = std::make_shared<GPUTexture>();
     if (!texture->loadFromMemory(device, data.data(), data.size())) {
-      spdlog::error("[UIBuilder]: failed to load texture: {}", src);
+      FLINT_ENGINE_ERROR("[UIBuilder]: failed to load texture: {}", src);
       return nullptr;
     }
 

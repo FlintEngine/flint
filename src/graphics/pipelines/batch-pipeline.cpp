@@ -17,7 +17,7 @@ namespace Flint {
   bool BatchPipeline::initialize(SDL_GPUDevice *device, ShaderFormat shaderFormat,
                                  SDL_GPUTextureFormat swapchainFormat) {
     if (!device) {
-      spdlog::error("BatchPipeline: Null device provided");
+      FLINT_ENGINE_ERROR("BatchPipeline: Null device provided");
       return false;
     }
     m_device = device;
@@ -35,7 +35,7 @@ namespace Flint {
       fragData = Generated::batch_frag_msl;
       fragSize = strlen(Generated::batch_frag_msl);
 #else
-      spdlog::error("BatchPipeline: MSL requested but not on Apple platform");
+      FLINT_ENGINE_ERROR("BatchPipeline: MSL requested but not on Apple platform");
       return false;
 #endif
     } else {
@@ -48,11 +48,11 @@ namespace Flint {
     m_batchShader = std::make_unique<Shader>(device, shaderFormat);
 
     if (!m_batchShader->loadFromMemory(ShaderStage::Vertex, vertData, vertSize, 0, 0, 0, 1)) {
-      spdlog::error("BatchPipeline: Failed to load vertex shader");
+      FLINT_ENGINE_ERROR("BatchPipeline: Failed to load vertex shader");
       return false;
     }
     if (!m_batchShader->loadFromMemory(ShaderStage::Fragment, fragData, fragSize, 1, 0, 0, 0)) {
-      spdlog::error("BatchPipeline: Failed to load fragment shader");
+      FLINT_ENGINE_ERROR("BatchPipeline: Failed to load fragment shader");
       return false;
     }
 
@@ -67,11 +67,11 @@ namespace Flint {
     config.dstAlphaBlend = SDL_GPU_BLENDFACTOR_ONE_MINUS_SRC_ALPHA;
 
     if (!Pipeline::initialize(m_batchShader.get(), config)) {
-      spdlog::error("BatchPipeline: Failed to create graphics pipeline");
+      FLINT_ENGINE_ERROR("BatchPipeline: Failed to create graphics pipeline");
       return false;
     }
 
-    spdlog::info("BatchPipeline: Initialized successfully");
+    FLINT_ENGINE_INFO("BatchPipeline: Initialized successfully");
     return true;
   }
 

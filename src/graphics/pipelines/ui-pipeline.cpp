@@ -16,7 +16,7 @@ namespace Flint {
   bool UIPipeline::initialize(SDL_GPUDevice *device, ShaderFormat shaderFormat,
                               SDL_GPUTextureFormat swapchainFormat) {
     if (!device) {
-      spdlog::error("UIPipeline: Null device provided");
+      FLINT_ENGINE_ERROR("UIPipeline: Null device provided");
       return false;
     }
     m_device = device;
@@ -34,7 +34,7 @@ namespace Flint {
       fragData = Generated::ui_frag_msl;
       fragSize = strlen(Generated::ui_frag_msl);
 #else
-      spdlog::error("UIPipeline: MSL requested but not on Apple platform");
+      FLINT_ENGINE_ERROR("UIPipeline: MSL requested but not on Apple platform");
       return false;
 #endif
     } else {
@@ -47,11 +47,11 @@ namespace Flint {
     m_shader = std::make_unique<Shader>(device, shaderFormat);
 
     if (!m_shader->loadFromMemory(ShaderStage::Vertex, vertData, vertSize, 0, 0, 0, 1)) {
-      spdlog::error("UIPipeline: Failed to load vertex shader");
+      FLINT_ENGINE_ERROR("UIPipeline: Failed to load vertex shader");
       return false;
     }
     if (!m_shader->loadFromMemory(ShaderStage::Fragment, fragData, fragSize, 1, 0, 0, 1)) {
-      spdlog::error("UIPipeline: Failed to load fragment shader");
+      FLINT_ENGINE_ERROR("UIPipeline: Failed to load fragment shader");
       return false;
     }
 
@@ -64,11 +64,11 @@ namespace Flint {
     config.dstAlphaBlend = SDL_GPU_BLENDFACTOR_ZERO;
 
     if (!Pipeline::initialize(m_shader.get(), config)) {
-      spdlog::error("UIPipeline: Failed to create graphics pipeline");
+      FLINT_ENGINE_ERROR("UIPipeline: Failed to create graphics pipeline");
       return false;
     }
 
-    spdlog::info("UIPipeline: Initialized successfully");
+    FLINT_ENGINE_INFO("UIPipeline: Initialized successfully");
     return true;
   }
 

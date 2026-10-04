@@ -2,8 +2,9 @@
 // SPDX-FileCopyrightText: 2025-2026 Manuel Osorio
 #include "flint/resource/assets-manager.h"
 
+#include "flint/core/log.h"
+
 #include <SDL3/SDL.h>
-#include <spdlog/spdlog.h>
 
 #include <stdexcept>
 #include <utility>
@@ -46,13 +47,13 @@ namespace Flint {
       const uint64_t revision = m_loader.getAssetRevision(path);
       if (revision == 0) {
         if (!cached.missing) {
-          spdlog::warn("Asset missing, keeping cached copy: {}", path);
+          FLINT_ENGINE_WARN("Asset missing, keeping cached copy: {}", path);
           cached.missing = true;
         }
         continue;
       }
       if (cached.missing) {
-        spdlog::info("Asset returned: {}", path);
+        FLINT_ENGINE_INFO("Asset returned: {}", path);
         cached.missing = false;
       }
       if (revision == cached.revision) {
@@ -68,14 +69,14 @@ namespace Flint {
         if (texture.loadFromMemory(m_gpuDevice, data.data(), data.size())) {
           cached.texture = std::move(texture);
           cached.revision = revision;
-          spdlog::debug("Reloaded texture: {}", path);
+          FLINT_ENGINE_DEBUG("Reloaded texture: {}", path);
         } else {
           cached.revision = revision;
-          spdlog::warn("Reload failed to decode, keeping old texture: {}", path);
+          FLINT_ENGINE_WARN("Reload failed to decode, keeping old texture: {}", path);
         }
       } catch (const std::exception &e) {
         cached.revision = revision;
-        spdlog::warn("Reload could not read '{}' ({}), keeping old texture", path, e.what());
+        FLINT_ENGINE_WARN("Reload could not read '{}' ({}), keeping old texture", path, e.what());
       }
     }
 
@@ -85,7 +86,7 @@ namespace Flint {
       const uint64_t revision = m_loader.getAssetRevision(watchedAsset.path);
       if (revision == 0) {
         if (!watchedAsset.missing) {
-          spdlog::warn("Watched asset missing: {}", watchedAsset.path);
+          FLINT_ENGINE_WARN("Watched asset missing: {}", watchedAsset.path);
           watchedAsset.missing = true;
         }
         watchedAsset.pendingRevision = 0;
@@ -93,7 +94,7 @@ namespace Flint {
         continue;
       }
       if (watchedAsset.missing) {
-        spdlog::info("Watched asset returned: {}", watchedAsset.path);
+        FLINT_ENGINE_INFO("Watched asset returned: {}", watchedAsset.path);
         watchedAsset.missing = false;
       }
       if (revision == watchedAsset.revision) {
@@ -103,7 +104,7 @@ namespace Flint {
       }
 
       if (revision != watchedAsset.pendingRevision) {
-        spdlog::info("Watched asset changed: {}", watchedAsset.path);
+        FLINT_ENGINE_INFO("Watched asset changed: {}", watchedAsset.path);
         watchedAsset.pendingRevision = revision;
         watchedAsset.pendingSince = SDL_GetTicks();
         continue;
@@ -131,12 +132,12 @@ namespace Flint {
       try {
         callback(path);
       } catch (const std::exception &e) {
-        spdlog::warn("Reload callback for '{}' failed ({}). Waiting for the next file change.",
-                     path, e.what());
+        FLINT_ENGINE_WARN("Reload callback for '{}' failed ({}). Waiting for the next file change.",
+                          path, e.what());
       } catch (...) {
-        spdlog::warn("Reload callback for '{}' failed (unknown exception). "
-                     "Waiting for the next file change.",
-                     path);
+        FLINT_ENGINE_WARN("Reload callback for '{}' failed (unknown exception). "
+                          "Waiting for the next file change.",
+                          path);
       }
     }
   }

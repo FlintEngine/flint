@@ -2,12 +2,11 @@
 // SPDX-FileCopyrightText: 2025-2026 Manuel Osorio
 #include "flint/ui/ui-system.h"
 
+#include "flint/core/log.h"
 #include "flint/input/event.h"
 #include "flint/ui/ui-builder.h"
 #include "flint/ui/ui-canvas.h"
 #include "flint/ui/ui-parser.h"
-
-#include <spdlog/spdlog.h>
 
 #include <cmath>
 #include <ranges>
@@ -18,8 +17,8 @@ namespace Flint {
     auto contextPtr = std::make_unique<UIContext>(name);
     auto [it, inserted] = m_contexts.emplace(name, std::move(contextPtr));
     if (!inserted) {
-      spdlog::warn("UISystem::createContext: context '{}' already exists, returning existing",
-                   it->first);
+      FLINT_ENGINE_WARN("UISystem::createContext: context '{}' already exists, returning existing",
+                        it->first);
     }
     UIContext *context = it->second.get();
     context->setDisplayScale(m_displayScale);
@@ -29,7 +28,7 @@ namespace Flint {
   void UISystem::destroyContext(std::string name) {
     auto it = m_contexts.find(name);
     if (it == m_contexts.end()) {
-      spdlog::warn("UISystem::destroyContext: context '{}' not found", name);
+      FLINT_ENGINE_WARN("UISystem::destroyContext: context '{}' not found", name);
       return;
     }
     if (m_activeContext == it->second.get()) {
@@ -57,7 +56,7 @@ namespace Flint {
   void UISystem::setActiveContext(const std::string &name) {
     UIContext *ctx = getContext(name);
     if (!ctx) {
-      spdlog::error("UISystem::setActiveContext: context '{}' not found", name);
+      FLINT_ENGINE_ERROR("UISystem::setActiveContext: context '{}' not found", name);
       return;
     }
     m_activeContext = ctx;

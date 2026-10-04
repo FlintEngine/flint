@@ -2,10 +2,9 @@
 // SPDX-FileCopyrightText: 2025-2026 Manuel Osorio
 #pragma once
 
+#include "flint/core/log.h"
 #include "flint/graphics/gpu/gpu-context.h"
 #include "flint/window/IWindow.h"
-
-#include <spdlog/spdlog.h>
 
 namespace Flint {
 
@@ -29,14 +28,14 @@ namespace Flint {
        */
       static IGPUContext *getGPUContext(Flint::IWindow *window) {
         if (!window) {
-          spdlog::error("Cannot get GPU context from null window");
+          FLINT_ENGINE_ERROR("Cannot get GPU context from null window");
           return nullptr;
         }
 
         auto gpuContext = dynamic_cast<IGPUContext *>(window);
 
         if (!gpuContext) {
-          spdlog::error("Window does not support GPU context interface");
+          FLINT_ENGINE_ERROR("Window does not support GPU context interface");
         }
 
         return gpuContext;

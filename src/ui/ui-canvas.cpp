@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2025-2026 Manuel Osorio
 #include "flint/ui/ui-canvas.h"
 
+#include "flint/core/log.h"
 #include "flint/graphics/gpu/gpu-tracker.h"
 #include "flint/graphics/pipelines/ui-pipeline.h"
 #include "flint/graphics/render-queue.h"
@@ -9,7 +10,6 @@
 
 #include <SDL3_ttf/SDL_textengine.h>
 #include <SDL3_ttf/SDL_ttf.h>
-#include <spdlog/spdlog.h>
 
 #include <algorithm>
 #include <cstring>
@@ -56,17 +56,17 @@ namespace Flint {
         m_device = dev;
 
         if (!engine) {
-          spdlog::error("GpuTextItem: TTF_CreateGPUTextEngine: {}", SDL_GetError());
+          FLINT_ENGINE_ERROR("GpuTextItem: TTF_CreateGPUTextEngine: {}", SDL_GetError());
           return false;
         }
 
         m_text = TTF_CreateText(engine, font, utf8, 0);
         if (!m_text) {
-          spdlog::error("GpuTextItem: TTF_CreateText: {}", SDL_GetError());
+          FLINT_ENGINE_ERROR("GpuTextItem: TTF_CreateText: {}", SDL_GetError());
           return false;
         }
         if (!TTF_SetTextColor(m_text, color.r, color.g, color.b, color.a)) {
-          spdlog::error("GpuTextItem: TTF_SetTextColor: {}", SDL_GetError());
+          FLINT_ENGINE_ERROR("GpuTextItem: TTF_SetTextColor: {}", SDL_GetError());
           return false;
         }
         size_t totalVertices = 0;
@@ -93,7 +93,7 @@ namespace Flint {
         m_staging = SDL_CreateGPUTransferBuffer(m_device, &stgInfo);
 
         if (!m_vbo || !m_ibo || !m_staging) {
-          spdlog::error("GpuTextItem: buffer allocation: {}", SDL_GetError());
+          FLINT_ENGINE_ERROR("GpuTextItem: buffer allocation: {}", SDL_GetError());
           return false;
         }
 
@@ -102,7 +102,7 @@ namespace Flint {
 
         void *mapped = SDL_MapGPUTransferBuffer(m_device, m_staging, false);
         if (!mapped) {
-          spdlog::error("GpuTextItem: map: {}", SDL_GetError());
+          FLINT_ENGINE_ERROR("GpuTextItem: map: {}", SDL_GetError());
           return false;
         }
 
@@ -223,7 +223,7 @@ namespace Flint {
   void UICanvas::initRectBuffers() {
     SDL_GPUDevice *dev = m_renderer.getGPUDevice();
     if (!dev) {
-      spdlog::error("UICanvas: null device");
+      FLINT_ENGINE_ERROR("UICanvas: null device");
       return;
     }
 
@@ -235,7 +235,7 @@ namespace Flint {
     };
     m_rectVBO = SDL_CreateGPUBuffer(dev, &vboInfo);
     if (!m_rectVBO) {
-      spdlog::error("UICanvas: rect VBO: {}", SDL_GetError());
+      FLINT_ENGINE_ERROR("UICanvas: rect VBO: {}", SDL_GetError());
       return;
     }
     GPU_TRACK_BUFFER(m_rectVBO, "UICanvas rect VBO");
@@ -246,7 +246,7 @@ namespace Flint {
     };
     m_rectTransfer = SDL_CreateGPUTransferBuffer(dev, &stgInfo);
     if (!m_rectTransfer) {
-      spdlog::error("UICanvas: rect transfer: {}", SDL_GetError());
+      FLINT_ENGINE_ERROR("UICanvas: rect transfer: {}", SDL_GetError());
       GPU_RELEASE_BUFFER(dev, m_rectVBO);
       m_rectVBO = nullptr;
       return;
@@ -260,7 +260,7 @@ namespace Flint {
     }
     m_textEngine = TTF_CreateGPUTextEngine(dev);
     if (!m_textEngine) {
-      spdlog::error("UICanvas: TTF_CreateGPUTextEngine: {}", SDL_GetError());
+      FLINT_ENGINE_ERROR("UICanvas: TTF_CreateGPUTextEngine: {}", SDL_GetError());
     }
 
     SDL_GPUSamplerCreateInfo si = {
@@ -273,7 +273,7 @@ namespace Flint {
     };
     m_sampler = SDL_CreateGPUSampler(dev, &si);
     if (!m_sampler) {
-      spdlog::error("UICanvas: sampler: {}", SDL_GetError());
+      FLINT_ENGINE_ERROR("UICanvas: sampler: {}", SDL_GetError());
       return;
     }
 
@@ -299,7 +299,7 @@ namespace Flint {
 
   void UICanvas::drawRect(Rect<float> rect, Color color) {
     if (m_rectVertices.size() + 6 > MAX_RECT_VERTICES) {
-      spdlog::warn("UICanvas::drawRect: batch full, call flush more often");
+      FLINT_ENGINE_WARN("UICanvas::drawRect: batch full, call flush more often");
       return;
     }
     const std::size_t offset = m_rectVertices.size();
@@ -322,7 +322,7 @@ namespace Flint {
 
   void UICanvas::drawTexture(const GPUTexture &texture, Rect<float> rect, Color tint) {
     if (m_rectVertices.size() + 6 > MAX_RECT_VERTICES) {
-      spdlog::warn("UICanvas::drawTexture: batch full");
+      FLINT_ENGINE_WARN("UICanvas::drawTexture: batch full");
       return;
     }
     const std::size_t offset = m_rectVertices.size();
@@ -389,7 +389,7 @@ namespace Flint {
   void UICanvas::uploadGeometry(SDL_GPUCommandBuffer *cmd) {
     SDL_GPUDevice *dev = m_renderer.getGPUDevice();
     if (!dev || !cmd) {
-      spdlog::error("UICanvas::uploadGeometry: null device or command buffer");
+      FLINT_ENGINE_ERROR("UICanvas::uploadGeometry: null device or command buffer");
       return;
     }
     SDL_GPUCopyPass *copyPass = SDL_BeginGPUCopyPass(cmd);
@@ -405,7 +405,7 @@ namespace Flint {
         SDL_GPUBufferRegion           dst = {m_rectVBO, 0, byteCount};
         SDL_UploadToGPUBuffer(copyPass, &src, &dst, true);
       } else {
-        spdlog::error("UICanvas::uploadGeometry: rect map: {}", SDL_GetError());
+        FLINT_ENGINE_ERROR("UICanvas::uploadGeometry: rect map: {}", SDL_GetError());
         m_rectVertices.clear();
         m_rectDrawCalls.clear();
       }
@@ -440,13 +440,13 @@ namespace Flint {
   void UICanvas::flushDrawCalls(SDL_GPURenderPass    *renderPass,
                                 SDL_GPUCommandBuffer *commandBuffer) {
     if (!renderPass || !commandBuffer) {
-      spdlog::error("UICanvas::flushDrawCalls: no active render pass");
+      FLINT_ENGINE_ERROR("UICanvas::flushDrawCalls: no active render pass");
       discardDrawCalls();
       return;
     }
 
     if (!m_sampler || !m_whiteTexture) {
-      spdlog::error("UICanvas::flushDrawCalls: GPU objects not initialized");
+      FLINT_ENGINE_ERROR("UICanvas::flushDrawCalls: GPU objects not initialized");
       discardDrawCalls();
       return;
     }
@@ -562,10 +562,11 @@ namespace Flint {
 
     if (!fontData || fontData->empty()) {
       if (name != m_defaultFont) {
-        spdlog::warn("UICanvas: font '{}' not found, falling back to '{}'", name, m_defaultFont);
+        FLINT_ENGINE_WARN("UICanvas: font '{}' not found, falling back to '{}'", name,
+                          m_defaultFont);
         return getFont(m_defaultFont, fontSize, weight);
       }
-      spdlog::error("UICanvas: default font '{}' has no data loaded", name);
+      FLINT_ENGINE_ERROR("UICanvas: default font '{}' has no data loaded", name);
       return nullptr;
     }
 
@@ -573,7 +574,7 @@ namespace Flint {
         SDL_IOFromConstMem(fontData->data(), static_cast<int>(fontData->size())), true, fontSize);
 
     if (!font) {
-      spdlog::error("UICanvas: TTF_OpenFontIO '{}': {}", name, SDL_GetError());
+      FLINT_ENGINE_ERROR("UICanvas: TTF_OpenFontIO '{}': {}", name, SDL_GetError());
       return nullptr;
     }
 

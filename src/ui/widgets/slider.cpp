@@ -5,8 +5,6 @@
 #include "flint/graphics/types/color.h"
 #include "flint/ui/ui-canvas.h"
 
-#include <spdlog/spdlog.h>
-
 #include <algorithm>
 #include <cmath>
 

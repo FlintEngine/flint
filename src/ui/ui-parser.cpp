@@ -2,33 +2,32 @@
 // SPDX-FileCopyrightText: 2025-2026 Manuel Osorio
 #include "flint/ui/ui-parser.h"
 
+#include "flint/core/log.h"
 #include "flint/graphics/types/color.h"
 #include "flint/utils/utils.h"
-
-#include <spdlog/spdlog.h>
 
 #include <filesystem>
 
 namespace Flint {
   bool UIParser::loadFromFile(const std::string &filePath, IAssetLoader *assetLoader) {
     if (!assetLoader) {
-      spdlog::error("UI asset loader is null");
+      FLINT_ENGINE_ERROR("UI asset loader is null");
       return false;
     }
     tinyxml2::XMLDocument doc;
     if (!assetLoader->hasAsset(filePath)) {
-      spdlog::error("File not found: {}", filePath);
+      FLINT_ENGINE_ERROR("File not found: {}", filePath);
       return false;
     }
     const auto &data = assetLoader->getAsset(filePath);
     if (doc.Parse(data.data(), static_cast<int>(data.size())) != tinyxml2::XML_SUCCESS) {
-      spdlog::error("Failed to parse UI data: {}", doc.ErrorStr());
+      FLINT_ENGINE_ERROR("Failed to parse UI data: {}", doc.ErrorStr());
       return false;
     }
 
     auto rootElement = doc.RootElement();
     if (!rootElement) {
-      spdlog::error("Failed to get root element");
+      FLINT_ENGINE_ERROR("Failed to get root element");
       return false;
     }
     if (std::string(rootElement->Name()) == "context") {
@@ -52,9 +51,9 @@ namespace Flint {
                                     ? 0
                                     : countNodes(countNodes, m_contexts.back().rootNode);
 
-    spdlog::debug("UI data loaded from {}", filePath);
-    spdlog::debug("Contexts parsed: {}", m_contexts.size());
-    spdlog::debug("Total UI Nodes Found inside Context: {}", totalInternalNodes);
+    FLINT_ENGINE_DEBUG("UI data loaded from {}", filePath);
+    FLINT_ENGINE_DEBUG("Contexts parsed: {}", m_contexts.size());
+    FLINT_ENGINE_DEBUG("Total UI Nodes Found inside Context: {}", totalInternalNodes);
 
     return true;
   }
@@ -116,7 +115,7 @@ namespace Flint {
         }
       default:
         {
-          spdlog::warn("Invalid padding value: '{}'", value);
+          FLINT_ENGINE_WARN("Invalid padding value: '{}'", value);
           return {};
         }
     }
@@ -133,12 +132,12 @@ namespace Flint {
         size_t parsed = 0;
         colorVal = std::stoul(hex, &parsed, 16);
         if (parsed != hex.size()) {
-          spdlog::warn("Invalid hex color: '{}'", trimmed);
+          FLINT_ENGINE_WARN("Invalid hex color: '{}'", trimmed);
           return {};
         }
 
       } catch (...) {
-        spdlog::warn("Invalid hex color: '{}'", trimmed);
+        FLINT_ENGINE_WARN("Invalid hex color: '{}'", trimmed);
         return {};
       }
 
@@ -159,7 +158,7 @@ namespace Flint {
                 static_cast<uint8_t>((colorVal >> 8) & 0xFF),
                 static_cast<uint8_t>((colorVal >> 0) & 0xFF)};
       }
-      spdlog::warn("Invalid hex color length: '{}'", trimmed);
+      FLINT_ENGINE_WARN("Invalid hex color length: '{}'", trimmed);
       return {};
     }
 
@@ -176,14 +175,14 @@ namespace Flint {
       }
     }
 
-    spdlog::warn("Unrecognized color format: '{}'", trimmed);
+    FLINT_ENGINE_WARN("Unrecognized color format: '{}'", trimmed);
     return {};
   }
 
   Color UIParser::parseRGBColor(const std::string &value) {
     std::string inner = value.substr(4);
     if (inner.empty() || inner.back() != ')') {
-      spdlog::warn("Malformed rgb color (missing ')'): '{}'", value);
+      FLINT_ENGINE_WARN("Malformed rgb color (missing ')'): '{}'", value);
       return {};
     }
     inner.pop_back();
@@ -193,7 +192,7 @@ namespace Flint {
 
     float r, g, b;
     if (!(ss >> r >> g >> b)) {
-      spdlog::warn("Invalid rgb color: '{}'", value);
+      FLINT_ENGINE_WARN("Invalid rgb color: '{}'", value);
       return {};
     }
 
@@ -205,7 +204,7 @@ namespace Flint {
   Color UIParser::parseRGBAColor(const std::string &value) {
     std::string inner = value.substr(5);
     if (inner.empty() || inner.back() != ')') {
-      spdlog::warn("Malformed rgb color (missing ')'): '{}'", value);
+      FLINT_ENGINE_WARN("Malformed rgb color (missing ')'): '{}'", value);
       return {};
     }
     inner.pop_back();
@@ -215,7 +214,7 @@ namespace Flint {
 
     float r, g, b, a;
     if (!(ss >> r >> g >> b >> a)) {
-      spdlog::warn("Invalid rgba color: '{}'", value);
+      FLINT_ENGINE_WARN("Invalid rgba color: '{}'", value);
       return {};
     }
 
@@ -238,7 +237,7 @@ namespace Flint {
     try {
       return std::stoi(trimmed) != 0;
     } catch (...) {
-      spdlog::warn("[UIParser] Invalid bool value: '{}'", value);
+      FLINT_ENGINE_WARN("[UIParser] Invalid bool value: '{}'", value);
       return false;
     }
   }
@@ -248,7 +247,7 @@ namespace Flint {
       outValue = std::stof(inValue);
       return true;
     } catch (...) {
-      spdlog::error("[UIParser] Failed to parse float: {} is not a number", inValue);
+      FLINT_ENGINE_ERROR("[UIParser] Failed to parse float: {} is not a number", inValue);
       return false;
     }
   }
@@ -258,7 +257,7 @@ namespace Flint {
       outValue = std::stoi(inValue);
       return true;
     } catch (...) {
-      spdlog::error("[UIParser] Failed to parse integer: {} is not a number", inValue);
+      FLINT_ENGINE_ERROR("[UIParser] Failed to parse integer: {} is not a number", inValue);
       return false;
     }
   }

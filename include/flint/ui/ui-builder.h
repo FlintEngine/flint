@@ -1,11 +1,10 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: 2025-2026 Manuel Osorio
 #pragma once
+#include "flint/core/log.h"
 #include "flint/ui/ui-context.h"
 #include "flint/ui/ui-node.h"
 #include "flint/ui/ui-parser.h"
-
-#include <spdlog/spdlog.h>
 
 #include <functional>
 #include <memory>

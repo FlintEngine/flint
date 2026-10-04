@@ -13,7 +13,7 @@
 bool Flint::PrimitivePipeline::initialize(SDL_GPUDevice *device, ShaderFormat shaderFormat,
                                           SDL_GPUTextureFormat swapchainFormat) {
   if (!device) {
-    spdlog::error("PrimitivePipeline: Null device provided");
+    FLINT_ENGINE_ERROR("PrimitivePipeline: Null device provided");
     return false;
   }
   this->m_device = device;
@@ -31,7 +31,7 @@ bool Flint::PrimitivePipeline::initialize(SDL_GPUDevice *device, ShaderFormat sh
     fragData = Generated::primitive_frag_msl;
     fragSize = strlen(Generated::primitive_frag_msl);
 #else
-    spdlog::error("PrimitivesPipeline: MSL requested but not on Apple platform");
+    FLINT_ENGINE_ERROR("PrimitivesPipeline: MSL requested but not on Apple platform");
     return false;
 #endif
   } else {
@@ -44,11 +44,11 @@ bool Flint::PrimitivePipeline::initialize(SDL_GPUDevice *device, ShaderFormat sh
   m_shader = std::make_unique<Shader>(device, shaderFormat);
 
   if (!m_shader->loadFromMemory(ShaderStage::Vertex, vertData, vertSize)) {
-    spdlog::error("PrimitivesPipeline: Failed to load vertex shader");
+    FLINT_ENGINE_ERROR("PrimitivesPipeline: Failed to load vertex shader");
     return false;
   }
   if (!m_shader->loadFromMemory(ShaderStage::Fragment, fragData, fragSize)) {
-    spdlog::error("PrimitivesPipeline: Failed to load fragment shader");
+    FLINT_ENGINE_ERROR("PrimitivesPipeline: Failed to load fragment shader");
     return false;
   }
 
@@ -95,14 +95,15 @@ bool Flint::PrimitivePipeline::initialize(SDL_GPUDevice *device, ShaderFormat sh
   pipelineInfo.primitive_type = SDL_GPU_PRIMITIVETYPE_LINELIST;
   linePipeline = SDL_CreateGPUGraphicsPipeline(device, &pipelineInfo);
   if (!linePipeline) {
-    spdlog::error("PrimitivePipeline: Failed to create line pipeline: {}", SDL_GetError());
+    FLINT_ENGINE_ERROR("PrimitivePipeline: Failed to create line pipeline: {}", SDL_GetError());
     return false;
   }
 
   pipelineInfo.primitive_type = SDL_GPU_PRIMITIVETYPE_LINESTRIP;
   lineStripPipeline = SDL_CreateGPUGraphicsPipeline(device, &pipelineInfo);
   if (!lineStripPipeline) {
-    spdlog::error("PrimitivePipeline: Failed to create line strip pipeline: {}", SDL_GetError());
+    FLINT_ENGINE_ERROR("PrimitivePipeline: Failed to create line strip pipeline: {}",
+                       SDL_GetError());
     cleanup();
     return false;
   }
@@ -110,11 +111,11 @@ bool Flint::PrimitivePipeline::initialize(SDL_GPUDevice *device, ShaderFormat sh
   pipelineInfo.primitive_type = SDL_GPU_PRIMITIVETYPE_POINTLIST;
   pointPipeline = SDL_CreateGPUGraphicsPipeline(device, &pipelineInfo);
   if (!pointPipeline) {
-    spdlog::error("PrimitivePipeline: Failed to create point pipeline: {}", SDL_GetError());
+    FLINT_ENGINE_ERROR("PrimitivePipeline: Failed to create point pipeline: {}", SDL_GetError());
     cleanup();
     return false;
   }
 
-  spdlog::info("PrimitivePipeline: Initialized (lines, line strips, points)");
+  FLINT_ENGINE_INFO("PrimitivePipeline: Initialized (lines, line strips, points)");
   return true;
 }

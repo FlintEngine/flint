@@ -4,9 +4,8 @@
 
 #include "frame-data.h"
 
+#include "flint/core/log.h"
 #include "flint/graphics/gpu/gpu-texture.h"
-
-#include <spdlog/spdlog.h>
 
 #include <algorithm>
 #include <cmath>

@@ -29,7 +29,7 @@ namespace Flint {
     m_window = SDL_CreateWindow(config.windowTitle.c_str(), config.width, config.height, flags);
 
     if (!m_window) {
-      spdlog::error("SDL_CreateWindow failed: {}", SDL_GetError());
+      FLINT_ENGINE_ERROR("SDL_CreateWindow failed: {}", SDL_GetError());
       m_running = false;
       throw std::runtime_error(SDL_GetError());
     }

@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: 2025-2026 Manuel Osorio
 #pragma once
+#include "flint/core/log.h"
+
 #include <SDL3/SDL_gpu.h>
-#include <spdlog/spdlog.h>
 
 #include <string>
 #include <unordered_map>
 
-#ifdef DEBUG
+#ifdef FLINT_ENABLE_GPU_TRACKER
 /**
  * @brief Debug-only GPU resource tracker.
  *
@@ -39,7 +40,8 @@ class GPUResourceTracker {
         return;
       }
       m_buffers[buffer] = location;
-      spdlog::info("[GPU TRACK] Buffer {} CREATED at {}", static_cast<void *>(buffer), location);
+      FLINT_ENGINE_INFO("[GPU TRACK] Buffer {} CREATED at {}", static_cast<void *>(buffer),
+                        location);
     }
 
     /**
@@ -56,12 +58,13 @@ class GPUResourceTracker {
       }
       auto it = m_buffers.find(buffer);
       if (it != m_buffers.end()) {
-        spdlog::debug("[GPU TRACK] Buffer {} RELEASED at {} (was created at {})",
-                      static_cast<void *>(buffer), location, it->second);
+        FLINT_ENGINE_DEBUG("[GPU TRACK] Buffer {} RELEASED at {} (was created at {})",
+                           static_cast<void *>(buffer), location, it->second);
         m_buffers.erase(it);
       } else {
-        spdlog::debug("[GPU TRACK] Buffer {} RELEASED at {} but was NOT TRACKED (SDL internal?)",
-                      static_cast<void *>(buffer), location);
+        FLINT_ENGINE_DEBUG(
+            "[GPU TRACK] Buffer {} RELEASED at {} but was NOT TRACKED (SDL internal?)",
+            static_cast<void *>(buffer), location);
       }
     }
 
@@ -76,7 +79,8 @@ class GPUResourceTracker {
         return;
       }
       m_textures[texture] = location;
-      spdlog::info("[GPU TRACK] Texture {} CREATED at {}", static_cast<void *>(texture), location);
+      FLINT_ENGINE_INFO("[GPU TRACK] Texture {} CREATED at {}", static_cast<void *>(texture),
+                        location);
     }
 
     /**
@@ -91,12 +95,12 @@ class GPUResourceTracker {
       }
       auto it = m_textures.find(texture);
       if (it != m_textures.end()) {
-        spdlog::debug("[GPU TRACK] Texture {} RELEASED at {} (was created at {})",
-                      static_cast<void *>(texture), location, it->second);
+        FLINT_ENGINE_DEBUG("[GPU TRACK] Texture {} RELEASED at {} (was created at {})",
+                           static_cast<void *>(texture), location, it->second);
         m_textures.erase(it);
       } else {
-        spdlog::debug("[GPU TRACK] Texture {} RELEASED at {} but was NOT TRACKED",
-                      static_cast<void *>(texture), location);
+        FLINT_ENGINE_DEBUG("[GPU TRACK] Texture {} RELEASED at {} but was NOT TRACKED",
+                           static_cast<void *>(texture), location);
       }
     }
 
@@ -111,7 +115,8 @@ class GPUResourceTracker {
         return;
       }
       m_samplers[sampler] = location;
-      spdlog::debug("[GPU TRACK] Sampler {} CREATED at {}", static_cast<void *>(sampler), location);
+      FLINT_ENGINE_DEBUG("[GPU TRACK] Sampler {} CREATED at {}", static_cast<void *>(sampler),
+                         location);
     }
 
     /**
@@ -126,12 +131,12 @@ class GPUResourceTracker {
       }
       auto it = m_samplers.find(sampler);
       if (it != m_samplers.end()) {
-        spdlog::debug("[GPU TRACK] Sampler {} RELEASED at {} (was created at {})",
-                      static_cast<void *>(sampler), location, it->second);
+        FLINT_ENGINE_DEBUG("[GPU TRACK] Sampler {} RELEASED at {} (was created at {})",
+                           static_cast<void *>(sampler), location, it->second);
         m_samplers.erase(it);
       } else {
-        spdlog::debug("[GPU TRACK] Sampler {} RELEASED at {} but was NOT TRACKED",
-                      static_cast<void *>(sampler), location);
+        FLINT_ENGINE_DEBUG("[GPU TRACK] Sampler {} RELEASED at {} but was NOT TRACKED",
+                           static_cast<void *>(sampler), location);
       }
     }
 
@@ -146,7 +151,8 @@ class GPUResourceTracker {
         return;
       }
       m_shaders[shader] = location;
-      spdlog::debug("[GPU TRACK] Shader {} CREATED at {}", static_cast<void *>(shader), location);
+      FLINT_ENGINE_DEBUG("[GPU TRACK] Shader {} CREATED at {}", static_cast<void *>(shader),
+                         location);
     }
 
     /**
@@ -161,12 +167,12 @@ class GPUResourceTracker {
       }
       auto it = m_shaders.find(shader);
       if (it != m_shaders.end()) {
-        spdlog::debug("[GPU TRACK] Shader {} RELEASED at {} (was created at {})",
-                      static_cast<void *>(shader), location, it->second);
+        FLINT_ENGINE_DEBUG("[GPU TRACK] Shader {} RELEASED at {} (was created at {})",
+                           static_cast<void *>(shader), location, it->second);
         m_shaders.erase(it);
       } else {
-        spdlog::debug("[GPU TRACK] Shader {} RELEASED at {} but was NOT TRACKED",
-                      static_cast<void *>(shader), location);
+        FLINT_ENGINE_DEBUG("[GPU TRACK] Shader {} RELEASED at {} but was NOT TRACKED",
+                           static_cast<void *>(shader), location);
       }
     }
 
@@ -185,52 +191,54 @@ class GPUResourceTracker {
 
       if (!m_buffers.empty()) {
         hasLeaks = true;
-        spdlog::error("╔═══════════════════════════════════════════╗");
-        spdlog::error("║   GPU BUFFER LEAKS DETECTED: {}           ║", m_buffers.size());
-        spdlog::error("╚═══════════════════════════════════════════╝");
+        FLINT_ENGINE_ERROR("╔═══════════════════════════════════════════╗");
+        FLINT_ENGINE_ERROR("║   GPU BUFFER LEAKS DETECTED: {}           ║", m_buffers.size());
+        FLINT_ENGINE_ERROR("╚═══════════════════════════════════════════╝");
         for (const auto &[buffer, location] : m_buffers) {
-          spdlog::error("  → Buffer {} created at {}", static_cast<void *>(buffer), location);
+          FLINT_ENGINE_ERROR("  → Buffer {} created at {}", static_cast<void *>(buffer), location);
         }
       }
 
       if (!m_textures.empty()) {
         hasLeaks = true;
-        spdlog::error("╔═══════════════════════════════════════════╗");
-        spdlog::error("║   GPU TEXTURE LEAKS DETECTED: {}          ║", m_textures.size());
-        spdlog::error("╚═══════════════════════════════════════════╝");
+        FLINT_ENGINE_ERROR("╔═══════════════════════════════════════════╗");
+        FLINT_ENGINE_ERROR("║   GPU TEXTURE LEAKS DETECTED: {}          ║", m_textures.size());
+        FLINT_ENGINE_ERROR("╚═══════════════════════════════════════════╝");
         for (const auto &[texture, location] : m_textures) {
-          spdlog::error("  → Texture {} created at {}", static_cast<void *>(texture), location);
+          FLINT_ENGINE_ERROR("  → Texture {} created at {}", static_cast<void *>(texture),
+                             location);
         }
       }
 
       if (!m_samplers.empty()) {
         hasLeaks = true;
-        spdlog::error("╔═══════════════════════════════════════════╗");
-        spdlog::error("║   GPU SAMPLER LEAKS DETECTED: {}          ║", m_samplers.size());
-        spdlog::error("╚═══════════════════════════════════════════╝");
+        FLINT_ENGINE_ERROR("╔═══════════════════════════════════════════╗");
+        FLINT_ENGINE_ERROR("║   GPU SAMPLER LEAKS DETECTED: {}          ║", m_samplers.size());
+        FLINT_ENGINE_ERROR("╚═══════════════════════════════════════════╝");
         for (const auto &[sampler, location] : m_samplers) {
-          spdlog::error("  → Sampler {} created at {}", static_cast<void *>(sampler), location);
+          FLINT_ENGINE_ERROR("  → Sampler {} created at {}", static_cast<void *>(sampler),
+                             location);
         }
       }
 
       if (!m_shaders.empty()) {
         hasLeaks = true;
-        spdlog::error("╔═══════════════════════════════════════════╗");
-        spdlog::error("║   GPU SHADER LEAKS DETECTED: {}           ║", m_shaders.size());
-        spdlog::error("╚═══════════════════════════════════════════╝");
+        FLINT_ENGINE_ERROR("╔═══════════════════════════════════════════╗");
+        FLINT_ENGINE_ERROR("║   GPU SHADER LEAKS DETECTED: {}           ║", m_shaders.size());
+        FLINT_ENGINE_ERROR("╚═══════════════════════════════════════════╝");
         for (const auto &[shader, location] : m_shaders) {
-          spdlog::error("  → Shader {} created at {}", static_cast<void *>(shader), location);
+          FLINT_ENGINE_ERROR("  → Shader {} created at {}", static_cast<void *>(shader), location);
         }
       }
 
       if (!hasLeaks) {
-        spdlog::info("╔═══════════════════════════════════════════╗");
-        spdlog::info("║   ✓ NO GPU RESOURCE LEAKS DETECTED!       ║");
-        spdlog::info("╚═══════════════════════════════════════════╝");
+        FLINT_ENGINE_INFO("╔═══════════════════════════════════════════╗");
+        FLINT_ENGINE_INFO("║   ✓ NO GPU RESOURCE LEAKS DETECTED!       ║");
+        FLINT_ENGINE_INFO("╚═══════════════════════════════════════════╝");
       } else {
-        spdlog::error("");
-        spdlog::error("NOTE: If Vulkan validation shows leaks but tracker doesn't,");
-        spdlog::error("      those are SDL3/driver internal resources, not your code!");
+        FLINT_ENGINE_ERROR("");
+        FLINT_ENGINE_ERROR("NOTE: If Vulkan validation shows leaks but tracker doesn't,");
+        FLINT_ENGINE_ERROR("      those are SDL3/driver internal resources, not your code!");
       }
     }
 

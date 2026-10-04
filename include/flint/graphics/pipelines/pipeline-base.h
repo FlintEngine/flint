@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: 2025-2026 Manuel Osorio
 #pragma once
+#include "flint/core/log.h"
 #include "flint/graphics/shaders.h"
 
 #include <SDL3/SDL_gpu.h>
-#include <spdlog/spdlog.h>
 
 namespace Flint {
   /**
@@ -69,7 +69,7 @@ namespace Flint {
        */
       virtual bool initialize(Shader *shader, const PipelineConfig &config) {
         if (!shader || !shader->getVertexShader() || !shader->getFragmentShader()) {
-          spdlog::error("Pipeline: Invalid shader provided");
+          FLINT_ENGINE_ERROR("Pipeline: Invalid shader provided");
           return false;
         }
 
@@ -131,7 +131,7 @@ namespace Flint {
 
         m_pipeline = SDL_CreateGPUGraphicsPipeline(m_device, &pipelineInfo);
         if (!m_pipeline) {
-          spdlog::error("Failed to create graphics pipeline: {}", SDL_GetError());
+          FLINT_ENGINE_ERROR("Failed to create graphics pipeline: {}", SDL_GetError());
           return false;
         }
 

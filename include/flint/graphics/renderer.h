@@ -161,13 +161,13 @@ namespace Flint {
       void setGPUPresentMode(SDL_GPUPresentMode mode) {
         if (mode != SDL_GPU_PRESENTMODE_VSYNC &&
             !SDL_WindowSupportsGPUPresentMode(m_gpuDevice, m_sdlWindow, mode)) {
-          spdlog::warn("Present mode {} unsupported, falling back to VSYNC",
-                       static_cast<int>(mode));
+          FLINT_ENGINE_WARN("Present mode {} unsupported, falling back to VSYNC",
+                            static_cast<int>(mode));
           mode = SDL_GPU_PRESENTMODE_VSYNC;
         }
         if (!SDL_SetGPUSwapchainParameters(m_gpuDevice, m_sdlWindow,
                                            SDL_GPU_SWAPCHAINCOMPOSITION_SDR, mode)) {
-          spdlog::error("SDL_SetGPUSwapchainParameters failed: {}", SDL_GetError());
+          FLINT_ENGINE_ERROR("SDL_SetGPUSwapchainParameters failed: {}", SDL_GetError());
         }
       }
 

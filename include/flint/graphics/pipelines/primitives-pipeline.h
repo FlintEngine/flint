@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: 2025-2026 Manuel Osorio
 #pragma once
+#include "flint/core/log.h"
 #include "flint/graphics/shaders.h"
 
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_gpu.h>
-#include <spdlog/spdlog.h>
 
 namespace Flint {
   /**
@@ -37,7 +37,7 @@ namespace Flint {
        */
       void bind(SDL_GPURenderPass *renderPass, SDL_GPUPrimitiveType primitiveType) const {
         if (!renderPass) {
-          spdlog::error("PrimitivePipeline: Cannot bind to null render pass");
+          FLINT_ENGINE_ERROR("PrimitivePipeline: Cannot bind to null render pass");
           return;
         }
 
@@ -53,7 +53,7 @@ namespace Flint {
             pipeline = pointPipeline;
             break;
           default:
-            spdlog::warn("PrimitivePipeline: Unsupported primitive type");
+            FLINT_ENGINE_WARN("PrimitivePipeline: Unsupported primitive type");
             return;
         }
 

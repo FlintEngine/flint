@@ -82,7 +82,7 @@ project "Flint"
         externalincludedirs(vendor_includes_xcode)
 
     filter { "configurations:Debug" }
-        defines { "DEBUG", "SDL_STATIC" }
+        defines { "FLINT_DEBUG", "FLINT_ENABLE_GPU_TRACKER", "SDL_STATIC" }
         symbols "On"
 
     filter { "configurations:Release" }

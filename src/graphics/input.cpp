@@ -2,8 +2,9 @@
 // SPDX-FileCopyrightText: 2025-2026 Manuel Osorio
 #include "flint/input/input.h"
 
+#include "flint/core/log.h"
+
 #include <SDL3/SDL.h>
-#include <spdlog/spdlog.h>
 
 #include <atomic>
 
@@ -74,7 +75,7 @@ namespace Flint {
       int             count = 0;
       SDL_JoystickID *joysticks = SDL_GetJoysticks(&count);
       if (!joysticks) {
-        spdlog::warn("No joysticks found: {}", SDL_GetError());
+        FLINT_ENGINE_WARN("No joysticks found: {}", SDL_GetError());
         return;
       }
 
@@ -83,10 +84,10 @@ namespace Flint {
         if (SDL_IsGamepad(id)) {
           g_gamepad = SDL_OpenGamepad(id);
           if (g_gamepad) {
-            spdlog::info("Opened gamepad: {}", SDL_GetJoystickNameForID(id));
+            FLINT_ENGINE_INFO("Opened gamepad: {}", SDL_GetJoystickNameForID(id));
             isControllerActive = true;
           } else {
-            spdlog::warn("Failed to open gamepad: {}", SDL_GetError());
+            FLINT_ENGINE_WARN("Failed to open gamepad: {}", SDL_GetError());
           }
           break;
         }
@@ -160,7 +161,7 @@ namespace Flint {
         Uint16 highFreq = static_cast<Uint16>(highFrequencyStrength * 0xFFFF);
 
         if (SDL_RumbleGamepad(g_gamepad, lowFreq, highFreq, durationMs) != 0) {
-          spdlog::warn("Failed to rumble: {}", SDL_GetError());
+          FLINT_ENGINE_WARN("Failed to rumble: {}", SDL_GetError());
         }
       }
     }
