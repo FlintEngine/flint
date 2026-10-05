@@ -42,6 +42,7 @@ project "Flint"
         engine_root .. "/src/**.h",
         engine_root .. "/src/**.cpp",
         engine_root .. "/src/generated/**.h",
+        engine_root .. "/vendor/tinyxml/tinyxml2.cpp",
     }
 
     includedirs {
@@ -81,10 +82,44 @@ project "Flint"
         }
         externalincludedirs(vendor_includes_xcode)
 
-    filter { "configurations:Debug" }
-        defines { "FLINT_DEBUG", "FLINT_ENABLE_GPU_TRACKER", "SDL_STATIC" }
-        symbols "On"
+filter { "system:windows", "configurations:Debug" }
+    kind "SharedLib"
 
+    defines {
+        "FLINT_DEBUG",
+        "FLINT_ENABLE_GPU_TRACKER",
+    }
+
+    symbols "On"
+    optimize "Off"
+    editandcontinue "Off"
+
+    libdirs {
+        engine_root .. "/vendor/sdl/build/Debug",
+        engine_root .. "/vendor/sdl_image/build/Debug",
+        engine_root .. "/vendor/sdl_ttf/build/Debug",
+        engine_root .. "/vendor/sdl_mixer/build/Debug",
+        engine_root .. "/vendor/spdlog/build/Debug",
+    }
+
+    links {
+        "SDL3",
+        "SDL3_image",
+        "SDL3_ttf",
+        "SDL3_mixer",
+        "spdlogd",
+    }
+
+    prelinkcommands {
+        'call "' .. engine_root .. '/scripts/generate-exports.bat" ' ..
+        '"%{cfg.objdir}" ' ..
+        '"%{cfg.objdir}\\Flint.exports.def" ' ..
+        '"$(VCToolsInstallDir)bin\\Hostx64\\x64\\dumpbin.exe"'
+    }
+
+    linkoptions {
+        '/DEF:"%{cfg.objdir}/Flint.exports.def"'
+    }
     filter { "configurations:Release" }
         defines { "NDEBUG", "SDL_STATIC" }
         optimize "On"
