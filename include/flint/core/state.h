@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: 2025-2026 Manuel Osorio
 #pragma once
+#include "flint/core/state-ops.h"
 #include "flint/graphics/renderer.h"
 #include "flint/window/IWindow.h"
 
 #include <deque>
 #include <memory>
+#include <unordered_map>
 #include <vector>
 
 namespace Flint {
@@ -73,6 +75,16 @@ namespace Flint {
     public:
       StateManager() = default;
       virtual ~StateManager() = default;
+
+      template <typename T>
+      void registerStateType() {
+        m_stateOpsRegistry.registerOps(makeStateOps<T>());
+      }
+
+      void handleInput(IWindow &window);
+      void update(float deltaTime);
+      void render(GPURenderer &renderer, IWindow &window);
+
       /**
        * @brief Describes the kind of stack operation to perform on transition.
        */
@@ -179,8 +191,22 @@ namespace Flint {
        */
       State *peekBelow(const State *top) const;
 
+      bool canInstallStateOps(const StateOps *operations, std::size_t count) const;
+
+      void installStateOps(const StateOps *operations, std::size_t count);
+
     private:
       std::vector<std::unique_ptr<State>> m_states;
       std::deque<PendingTransition>       m_transitionQueue;
+
+      [[nodiscard]] const StateOps *getStateOps(const State *state) const;
+
+      void dispatchOnEnter(State *state);
+      void dispatchOnExit(State *state);
+      void dispatchRender(State *state, GPURenderer &renderer, IWindow &window) const;
+
+      StateOpsRegistry m_stateOpsRegistry;
+
+      std::unordered_map<const State *, StateTypeId> m_stateTypes;
   };
 }

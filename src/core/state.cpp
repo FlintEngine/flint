@@ -7,32 +7,103 @@
 
 namespace Flint {
 
+  const StateOps *StateManager::getStateOps(const State *state) const {
+    const auto typeIt = m_stateTypes.find(state);
+
+    if (typeIt == m_stateTypes.end()) {
+      return nullptr;
+    }
+
+    return m_stateOpsRegistry.get(typeIt->second);
+  }
+
+  void StateManager::handleInput(IWindow &window) {
+    State *state = currentState();
+
+    if (!state) {
+      return;
+    }
+
+    if (const auto *ops = getStateOps(state)) {
+      ops->handleInput(state, window);
+      return;
+    }
+
+    state->handleInput(window);
+  }
+
+  void StateManager::update(float deltaTime) {
+    State *state = currentState();
+
+    if (!state) {
+      return;
+    }
+
+    if (const auto *ops = getStateOps(state)) {
+      ops->update(state, deltaTime);
+      return;
+    }
+
+    state->update(deltaTime);
+  }
+
+  void StateManager::render(GPURenderer &renderer, IWindow &window) {
+    State *state = currentState();
+
+    if (!state) {
+      return;
+    }
+
+    dispatchRender(state, renderer, window);
+  }
+
   void StateManager::pushState(std::unique_ptr<State> state) {
     if (currentState()) {
-      currentState()->onExit();
+      dispatchOnExit(currentState());
     }
+
+    State *rawState = state.get();
+
+    m_stateTypes[rawState] = hashStateTypeName(typeid(*rawState).name());
+
     m_states.push_back(std::move(state));
-    m_states.back()->onEnter();
+
+    dispatchOnEnter(rawState);
   }
 
   void StateManager::popState() {
     if (!m_states.empty()) {
-      currentState()->onExit();
+      State *oldState = currentState();
+
+      dispatchOnExit(oldState);
+
+      m_stateTypes.erase(oldState);
       m_states.pop_back();
     }
+
     if (currentState()) {
-      currentState()->onEnter();
+      dispatchOnEnter(currentState());
     }
   }
 
   void StateManager::replaceState(std::unique_ptr<State> state) {
     if (!m_states.empty()) {
-      currentState()->onExit();
+      State *oldState = currentState();
+
+      dispatchOnExit(oldState);
+
+      m_stateTypes.erase(oldState);
       m_states.pop_back();
     }
+
     if (state) {
+      State *rawState = state.get();
+
+      m_stateTypes[rawState] = hashStateTypeName(typeid(*rawState).name());
+
       m_states.push_back(std::move(state));
-      m_states.back()->onEnter();
+
+      dispatchOnEnter(rawState);
     }
   }
 
@@ -82,7 +153,11 @@ namespace Flint {
 
   void StateManager::clearStates() {
     while (!m_states.empty()) {
-      currentState()->onExit();
+      State *state = currentState();
+
+      dispatchOnExit(state);
+
+      m_stateTypes.erase(state);
       m_states.pop_back();
     }
   }
@@ -107,7 +182,7 @@ namespace Flint {
 
     for (auto stateIt = m_states.begin(); stateIt != it; ++stateIt) {
       if (*stateIt) {
-        (*stateIt)->render(gpuRenderer, window);
+        dispatchRender(stateIt->get(), gpuRenderer, window);
       }
     }
   }
@@ -123,4 +198,56 @@ namespace Flint {
     }
     return nullptr;
   }
+
+  bool StateManager::canInstallStateOps(const StateOps *operations, std::size_t count) const {
+    for (std::size_t i = 0; i < count; ++i) {
+      const auto &newOps = operations[i];
+
+      const auto *currentOps = m_stateOpsRegistry.get(newOps.typeId);
+
+      if (!currentOps) {
+        continue;
+      }
+
+      if (currentOps->size != newOps.size || currentOps->alignment != newOps.alignment) {
+        return false;
+      }
+    }
+
+    return true;
+  }
+
+  void StateManager::installStateOps(const StateOps *operations, std::size_t count) {
+    for (std::size_t i = 0; i < count; ++i) {
+      m_stateOpsRegistry.registerOps(operations[i]);
+    }
+  }
+
+  void StateManager::dispatchOnEnter(State *state) {
+    if (const auto *ops = getStateOps(state)) {
+      ops->onEnter(state);
+      return;
+    }
+
+    state->onEnter();
+  }
+
+  void StateManager::dispatchOnExit(State *state) {
+    if (const auto *ops = getStateOps(state)) {
+      ops->onExit(state);
+      return;
+    }
+
+    state->onExit();
+  }
+
+  void StateManager::dispatchRender(State *state, GPURenderer &renderer, IWindow &window) const {
+    if (const auto *ops = getStateOps(state)) {
+      ops->render(state, renderer, window);
+      return;
+    }
+
+    state->render(renderer, window);
+  }
+
 }

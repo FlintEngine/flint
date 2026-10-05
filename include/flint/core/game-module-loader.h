@@ -6,6 +6,7 @@
 
 #include <cstdint>
 #include <filesystem>
+#include <vector>
 
 namespace Flint {
 
@@ -60,6 +61,11 @@ namespace Flint {
       }
 
     private:
+      struct RetiredGeneration {
+          DynamicLibrary        library;
+          std::filesystem::path shadowPath;
+      };
+
       bool loadGeneration(std::filesystem::file_time_type writeTime);
 
       [[nodiscard]] std::filesystem::path createShadowPath();
@@ -77,6 +83,8 @@ namespace Flint {
 
       std::optional<std::filesystem::file_time_type> m_pendingWriteTime;
       std::chrono::steady_clock::time_point          m_pendingSince;
+
+      std::vector<RetiredGeneration> m_retiredGenerations;
   };
 
 }

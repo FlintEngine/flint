@@ -2,6 +2,8 @@
 // SPDX-FileCopyrightText: 2025-2026 Manuel Osorio
 #include "flint/core/game-module-loader.h"
 
+#include "flint/core/log.h"
+
 #include <filesystem>
 #include <system_error>
 #include <utility>
@@ -25,6 +27,8 @@ namespace Flint {
     const auto      writeTime = std::filesystem::last_write_time(m_modulePath, error);
 
     if (error) {
+      FLINT_ENGINE_ERROR("Failed to inspect game module '{}': {}", m_modulePath.string(),
+                         error.message());
       return false;
     }
 
@@ -45,12 +49,16 @@ namespace Flint {
                                std::filesystem::copy_options::overwrite_existing, error);
 
     if (error) {
+      FLINT_ENGINE_ERROR("Failed to copy game module '{}' to '{}': {}", m_modulePath.string(),
+                         shadowPath.string(), error.message());
       return false;
     }
 
     DynamicLibrary pendingLibrary;
 
     if (!pendingLibrary.load(shadowPath)) {
+      FLINT_ENGINE_ERROR("Failed to load pending game module '{}'", shadowPath.string());
+
       std::filesystem::remove(shadowPath, error);
       return false;
     }
@@ -67,19 +75,19 @@ namespace Flint {
       return;
     }
 
-    const auto oldShadowPath = m_shadowPath;
+    if (m_library.isLoaded()) {
+      m_retiredGenerations.push_back({
+          .library = std::move(m_library),
+          .shadowPath = std::move(m_shadowPath),
+      });
+    }
 
     m_library = std::move(m_pendingLibrary);
-
     m_shadowPath = std::move(m_pendingShadowPath);
     m_lastWriteTime = m_pendingLibraryWriteTime;
 
+    m_pendingShadowPath.clear();
     m_pendingWriteTime.reset();
-
-    if (!oldShadowPath.empty()) {
-      std::error_code error;
-      std::filesystem::remove(oldShadowPath, error);
-    }
   }
 
   void GameModuleLoader::rejectReload() {
@@ -103,6 +111,8 @@ namespace Flint {
     const auto writeTime = std::filesystem::last_write_time(m_modulePath, error);
 
     if (error) {
+      FLINT_ENGINE_ERROR("Failed to inspect game module '{}': {}", m_modulePath.string(),
+                         error.message());
       return MODULE_UPDATE_RESULT::Failed;
     }
 
@@ -128,16 +138,32 @@ namespace Flint {
   }
 
   void GameModuleLoader::unload() {
-    m_library.unload();
+    std::error_code error;
 
-    if (m_shadowPath.empty()) {
-      return;
+    m_pendingLibrary.unload();
+
+    if (!m_pendingShadowPath.empty()) {
+      std::filesystem::remove(m_pendingShadowPath, error);
+      m_pendingShadowPath.clear();
     }
 
-    std::error_code error;
-    std::filesystem::remove(m_shadowPath, error);
+    m_library.unload();
 
-    m_shadowPath.clear();
+    if (!m_shadowPath.empty()) {
+      std::filesystem::remove(m_shadowPath, error);
+      m_shadowPath.clear();
+    }
+
+    for (auto &generation : m_retiredGenerations) {
+      generation.library.unload();
+
+      if (!generation.shadowPath.empty()) {
+        std::filesystem::remove(generation.shadowPath, error);
+      }
+    }
+
+    m_retiredGenerations.clear();
+    m_pendingWriteTime.reset();
   }
 
   bool GameModuleLoader::loadGeneration(std::filesystem::file_time_type writeTime) {
@@ -149,25 +175,25 @@ namespace Flint {
                                std::filesystem::copy_options::overwrite_existing, error);
 
     if (error) {
+      FLINT_ENGINE_ERROR("Failed to copy game module '{}' to '{}': {}", m_modulePath.string(),
+                         shadowPath.string(), error.message());
       return false;
     }
 
     DynamicLibrary newLibrary;
 
     if (!newLibrary.load(shadowPath)) {
+      FLINT_ENGINE_ERROR("Failed to load game module generation '{}'", shadowPath.string());
+
       std::filesystem::remove(shadowPath, error);
       return false;
     }
-
-    const auto oldShadowPath = m_shadowPath;
 
     m_library = std::move(newLibrary);
     m_shadowPath = shadowPath;
     m_lastWriteTime = writeTime;
 
-    if (!oldShadowPath.empty()) {
-      std::filesystem::remove(oldShadowPath, error);
-    }
+    FLINT_ENGINE_DEBUG("Loaded game module generation '{}'", shadowPath.string());
 
     return true;
   }

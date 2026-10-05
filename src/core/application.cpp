@@ -238,7 +238,7 @@ namespace Flint {
         break;
       }
 
-      state->handleInput(*m_window);
+      m_stateManager.handleInput(*m_window);
 
       m_stateManager.applyTransitions();
       state = m_stateManager.currentState();
@@ -248,14 +248,14 @@ namespace Flint {
 
       onUpdate(dt);
 
-      state->update(dt);
+      m_stateManager.update(dt);
 
       if (m_assetManager) {
         m_assetManager->update();
       }
 
       if (!m_minimized && m_gpuRenderer && m_gpuRenderer->beginFrame()) {
-        state->render(*m_gpuRenderer, *m_window);
+        m_stateManager.render(*m_gpuRenderer, *m_window);
         const auto sz = m_window->getSize();
         m_uiCanvas->setScreenSize({static_cast<float>(sz.x), static_cast<float>(sz.y)});
         m_uiSystem.render(*m_uiCanvas);
