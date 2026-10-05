@@ -246,6 +246,8 @@ namespace Flint {
         break;
       }
 
+      onUpdate(dt);
+
       state->update(dt);
 
       if (m_assetManager) {

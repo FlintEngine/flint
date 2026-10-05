@@ -108,6 +108,10 @@ namespace Flint {
       virtual void onInit() {
       }
 
+      virtual void onUpdate(float deltaTime) {
+        (void)deltaTime;
+      }
+
       /**
        * @brief Optional hook called just before the engine shuts down.
        *
