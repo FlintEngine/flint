@@ -14,6 +14,7 @@
 #include <string>
 
 namespace Flint {
+  class CodeHotReloadHost;
   class GPURenderer;
 
   /**
@@ -125,6 +126,10 @@ namespace Flint {
       void setupGlobalEvents();
       void updateDisplayScale();
 
+      void initializeCodeHotReload();
+      void updateCodeHotReload(float deltaTime);
+      void shutdownCodeHotReload();
+
       SDL_GPUPresentMode getPresentMode(GRAPHICS_PRESENT_MODE presentMode);
 
       FlintConfig                   m_config;
@@ -139,5 +144,7 @@ namespace Flint {
       std::unique_ptr<UICanvas>     m_uiCanvas;
       StateManager                  m_stateManager;
       bool                          m_minimized = false;
+
+      std::unique_ptr<CodeHotReloadHost> m_codeHotReloadHost;
   };
 }

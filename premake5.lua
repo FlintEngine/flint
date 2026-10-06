@@ -88,6 +88,7 @@ filter { "system:windows", "configurations:Debug" }
     defines {
         "FLINT_DEBUG",
         "FLINT_ENABLE_GPU_TRACKER",
+        "FLINT_ENABLE_CODE_HOT_RELOAD"
     }
 
     symbols "On"

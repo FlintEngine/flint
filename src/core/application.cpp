@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2025-2026 Manuel Osorio
 #include "flint/core/application.h"
 
+#include "flint/core/internal/code-hot-reload-host.h"
 #include "flint/fonts/noto-sans-regular.h"
 #include "flint/graphics/renderer.h"
 #include "flint/input/input.h"
@@ -201,6 +202,37 @@ namespace Flint {
     m_uiSystem.setDisplayScale(scale);
   }
 
+  void Application::initializeCodeHotReload() {
+#if defined(FLINT_ENABLE_CODE_HOT_RELOAD)
+    m_codeHotReloadHost = std::make_unique<CodeHotReloadHost>();
+
+    if (!m_codeHotReloadHost->initialize(*this, m_stateManager)) {
+      FLINT_ENGINE_ERROR("Failed to initialize code hot reload");
+
+      m_codeHotReloadHost.reset();
+    }
+#endif
+  }
+
+  void Application::updateCodeHotReload(float deltaTime) {
+#if defined(FLINT_ENABLE_CODE_HOT_RELOAD)
+    if (m_codeHotReloadHost) {
+      m_codeHotReloadHost->update(deltaTime);
+    }
+#else
+    (void)deltaTime;
+#endif
+  }
+
+  void Application::shutdownCodeHotReload() {
+#if defined(FLINT_ENABLE_CODE_HOT_RELOAD)
+    if (m_codeHotReloadHost) {
+      m_codeHotReloadHost->shutdown();
+      m_codeHotReloadHost.reset();
+    }
+#endif
+  }
+
   SDL_GPUPresentMode Application::getPresentMode(GRAPHICS_PRESENT_MODE presentMode) {
     SDL_GPUPresentMode desired = SDL_GPU_PRESENTMODE_VSYNC;
     switch (presentMode) {
@@ -219,6 +251,8 @@ namespace Flint {
 
   void Application::run() {
     onInit();
+
+    initializeCodeHotReload();
 
     m_stateManager.queueTransition(StateManager::TransitionType::REPLACE, createInitialState());
     m_stateManager.applyTransitions();
@@ -247,6 +281,8 @@ namespace Flint {
       }
 
       onUpdate(dt);
+
+      updateCodeHotReload(dt);
 
       m_stateManager.update(dt);
 
@@ -280,6 +316,8 @@ namespace Flint {
     }
 
     onShutdown();
+
+    shutdownCodeHotReload();
   }
 
   std::string Application::loadUIContent(const std::string &filePath) {
