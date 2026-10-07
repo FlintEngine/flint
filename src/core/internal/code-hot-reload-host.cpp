@@ -6,30 +6,10 @@
 #include "flint/core/log.h"
 #include "flint/core/state.h"
 
+#include <SDL3/SDL_filesystem.h>
+
 #include <filesystem>
 #include <new>
-
-#ifdef _WIN32
-  #include <Windows.h>
-#endif
-
-namespace {
-
-#ifdef _WIN32
-  std::filesystem::path getExecutableDirectory() {
-    wchar_t path[MAX_PATH];
-
-    const DWORD length = GetModuleFileNameW(nullptr, path, MAX_PATH);
-
-    if (length == 0) {
-      return {};
-    }
-
-    return std::filesystem::path(path).parent_path();
-  }
-#endif
-
-}
 
 namespace Flint {
 
@@ -38,16 +18,30 @@ namespace Flint {
   }
 
   bool CodeHotReloadHost::initialize(Application &application, StateManager &stateManager) {
-#ifdef _WIN32
-    const auto executableDirectory = getExecutableDirectory();
+    const char *basePath = SDL_GetBasePath();
+
+    if (!basePath) {
+      FLINT_ENGINE_ERROR("Code hot reload: failed to determine application directory: {}",
+                         SDL_GetError());
+
+      return false;
+    }
+
+    const std::filesystem::path executableDirectory{basePath};
 
     if (executableDirectory.empty()) {
       FLINT_ENGINE_ERROR("Code hot reload: failed to determine executable directory");
       return false;
     }
+#ifdef _WIN32
+    const auto moduleFilename = application.getConfig().app.appName + "Module.dll";
+#elif defined(__APPLE__)
+    const auto moduleFilename = application.getConfig().app.appName + "Module.dylib";
+#else
+    const auto moduleFilename = application.getConfig().app.appName + "Module.so";
+#endif
 
-    const auto modulePath = executableDirectory /
-                            (application.getConfig().app.appName + "Module.dll");
+    const auto modulePath = executableDirectory / moduleFilename;
 
     m_loader = std::make_unique<GameModuleLoader>(modulePath);
 
@@ -90,19 +84,12 @@ namespace Flint {
 
     stateManager.installStateOps(m_gameModule->stateOps, m_gameModule->stateOpsCount);
 
-    m_application = &application;
     m_stateManager = &stateManager;
 
     FLINT_ENGINE_INFO("Code hot reload initialized");
     FLINT_ENGINE_DEBUG("Watching game module '{}'", modulePath.string());
 
     return true;
-#else
-    (void)application;
-    (void)stateManager;
-
-    return false;
-#endif
   }
 
   void CodeHotReloadHost::update(float deltaTime) {
@@ -193,7 +180,6 @@ namespace Flint {
     m_gameModule = nullptr;
     m_getGameModule = nullptr;
 
-    m_application = nullptr;
     m_stateManager = nullptr;
 
     if (m_loader) {

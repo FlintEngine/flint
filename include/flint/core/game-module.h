@@ -39,6 +39,8 @@ namespace Flint {
 
 #ifdef _WIN32
   #define FLINT_GAME_MODULE_EXPORT __declspec(dllexport)
+#elif defined(__GNUC__) || defined(__clang__)
+  #define FLINT_GAME_MODULE_EXPORT __attribute__((visibility("default")))
 #else
   #define FLINT_GAME_MODULE_EXPORT
 #endif

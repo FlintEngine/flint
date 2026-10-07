@@ -4,8 +4,12 @@
 
 #include "flint/core/log.h"
 
+#include <utility>
+
 #ifdef _WIN32
   #include <Windows.h>
+#else
+  #include <dlfcn.h>
 #endif
 
 namespace Flint {
@@ -38,31 +42,52 @@ namespace Flint {
       FLINT_ENGINE_ERROR("LoadLibrary failed for '{}': Windows error {}", path.string(), error);
       return false;
     }
+#else
+    m_handle = dlopen(path.c_str(), RTLD_NOW | RTLD_LOCAL);
+
+    if (!m_handle) {
+      const char *error = dlerror();
+
+      FLINT_ENGINE_ERROR("dlopen failed for '{}': {}", path.string(),
+                         error ? error : "unknown error");
+
+      return false;
+    }
 #endif
 
-    return true;
+    return m_handle != nullptr;
   }
 
   void DynamicLibrary::unload() {
-#ifdef _WIN32
     if (!m_handle) {
       return;
     }
-
+#ifdef _WIN32
     FreeLibrary(reinterpret_cast<HMODULE>(m_handle));
-    m_handle = nullptr;
+#else
+    dlclose(m_handle);
 #endif
+    m_handle = nullptr;
   }
 
   void *DynamicLibrary::getSymbolAddress(const char *name) const {
-#ifdef _WIN32
     if (!m_handle) {
       return nullptr;
     }
-
+#ifdef _WIN32
     return reinterpret_cast<void *>(GetProcAddress(reinterpret_cast<HMODULE>(m_handle), name));
 #else
-    return nullptr;
+    dlerror();
+
+    void *symbol = dlsym(m_handle, name);
+
+    if (const char *error = dlerror()) {
+      FLINT_ENGINE_ERROR("dlsym failed for '{}': {}", name, error);
+
+      return nullptr;
+    }
+
+    return symbol;
 #endif
   }
 
