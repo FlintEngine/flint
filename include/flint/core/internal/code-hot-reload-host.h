@@ -11,30 +11,32 @@
 namespace Flint {
 
   class Application;
+  class SourceBuildWatcher;
   class StateManager;
 
   class CodeHotReloadHost {
     public:
-      CodeHotReloadHost() = default;
+      CodeHotReloadHost();
       ~CodeHotReloadHost();
 
       CodeHotReloadHost(const CodeHotReloadHost &) = delete;
       CodeHotReloadHost &operator=(const CodeHotReloadHost &) = delete;
 
       bool initialize(Application &application, StateManager &stateManager);
-      void update(float deltaTime);
+      void update();
       void shutdown();
 
     private:
       using GetGameModuleFn = const GameModule *(*)();
 
-      Application  *m_application = nullptr;
       StateManager *m_stateManager = nullptr;
 
       std::unique_ptr<GameModuleLoader> m_loader;
 
       GetGameModuleFn   m_getGameModule = nullptr;
       const GameModule *m_gameModule = nullptr;
+
+      std::unique_ptr<SourceBuildWatcher> m_sourceBuildWatcher;
   };
 
 }

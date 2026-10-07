@@ -3,6 +3,7 @@
 #include "flint/core/internal/code-hot-reload-host.h"
 
 #include "flint/core/application.h"
+#include "flint/core/internal/source-build-watcher.h"
 #include "flint/core/log.h"
 #include "flint/core/state.h"
 
@@ -10,8 +11,10 @@
 
 #include <filesystem>
 #include <new>
+#include <utility>
 
 namespace Flint {
+  CodeHotReloadHost::CodeHotReloadHost() = default;
 
   CodeHotReloadHost::~CodeHotReloadHost() {
     shutdown();
@@ -29,10 +32,6 @@ namespace Flint {
 
     const std::filesystem::path executableDirectory{basePath};
 
-    if (executableDirectory.empty()) {
-      FLINT_ENGINE_ERROR("Code hot reload: failed to determine executable directory");
-      return false;
-    }
 #ifdef _WIN32
     const auto moduleFilename = application.getConfig().app.appName + "Module.dll";
 #elif defined(__APPLE__)
@@ -89,10 +88,35 @@ namespace Flint {
     FLINT_ENGINE_INFO("Code hot reload initialized");
     FLINT_ENGINE_DEBUG("Watching game module '{}'", modulePath.string());
 
+    const auto &hotReloadConfig = application.getConfig().codeHotReload;
+
+    if (!hotReloadConfig.watchDirectories.empty() &&
+        !hotReloadConfig.buildCommand.executable.empty()) {
+      m_sourceBuildWatcher = std::make_unique<SourceBuildWatcher>(hotReloadConfig.watchDirectories,
+                                                                  hotReloadConfig.excludePaths,
+                                                                  hotReloadConfig.buildCommand);
+
+      for (const auto &directory : hotReloadConfig.watchDirectories) {
+        FLINT_ENGINE_DEBUG("Watching game source '{}'", directory.string());
+      }
+    }
+
     return true;
   }
 
-  void CodeHotReloadHost::update(float deltaTime) {
+  void CodeHotReloadHost::update() {
+    if (m_sourceBuildWatcher) {
+      m_sourceBuildWatcher->update();
+
+      if (m_sourceBuildWatcher->getStatus() == BUILD_STATUS::Building) {
+        return;
+      }
+
+      if (m_sourceBuildWatcher->getStatus() == BUILD_STATUS::Failed) {
+        return;
+      }
+    }
+
     if (!m_loader || !m_gameModule || !m_stateManager) {
       return;
     }
@@ -173,6 +197,8 @@ namespace Flint {
   }
 
   void CodeHotReloadHost::shutdown() {
+    m_sourceBuildWatcher.reset();
+
     if (m_stateManager) {
       m_stateManager->clearStates();
     }

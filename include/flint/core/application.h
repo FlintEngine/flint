@@ -127,7 +127,7 @@ namespace Flint {
       void updateDisplayScale();
 
       void initializeCodeHotReload();
-      void updateCodeHotReload(float deltaTime);
+      void updateCodeHotReload();
       void shutdownCodeHotReload();
 
       SDL_GPUPresentMode getPresentMode(GRAPHICS_PRESENT_MODE presentMode);

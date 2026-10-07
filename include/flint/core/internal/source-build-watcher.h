@@ -1,0 +1,52 @@
+// SPDX-License-Identifier: MIT
+// SPDX-FileCopyrightText: 2025-2026 Manuel Osorio
+#pragma once
+#include "flint/platform/process.h"
+
+#include <chrono>
+#include <filesystem>
+#include <string>
+#include <unordered_map>
+#include <vector>
+
+namespace Flint {
+
+  enum class BUILD_STATUS {
+    Idle,
+    Building,
+    Succeeded,
+    Failed
+  };
+
+  class SourceBuildWatcher {
+    public:
+      SourceBuildWatcher(std::vector<std::filesystem::path> watchDirectories,
+                         std::vector<std::filesystem::path> excludePaths,
+                         ProcessCommand                     buildCommand);
+
+      void update();
+
+      [[nodiscard]] BUILD_STATUS getStatus() const;
+      [[nodiscard]] bool         isExcluded(const std::filesystem::path &path) const;
+
+    private:
+      bool hasSourceChanged();
+      void startBuild();
+
+      bool m_initialScan = true;
+
+      std::vector<std::filesystem::path> m_watchDirectories;
+      std::vector<std::filesystem::path> m_excludePaths;
+      ProcessCommand                     m_buildCommand;
+
+      std::unordered_map<std::filesystem::path, std::filesystem::file_time_type> m_writeTimes;
+
+      Process m_process;
+
+      bool m_dirty = false;
+      bool m_changePending = false;
+
+      std::chrono::steady_clock::time_point m_changeDetectedAt{};
+      std::chrono::steady_clock::time_point m_nextScan{};
+  };
+}

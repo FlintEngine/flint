@@ -214,13 +214,11 @@ namespace Flint {
 #endif
   }
 
-  void Application::updateCodeHotReload(float deltaTime) {
+  void Application::updateCodeHotReload() {
 #if defined(FLINT_ENABLE_CODE_HOT_RELOAD)
     if (m_codeHotReloadHost) {
-      m_codeHotReloadHost->update(deltaTime);
+      m_codeHotReloadHost->update();
     }
-#else
-    (void)deltaTime;
 #endif
   }
 
@@ -282,7 +280,7 @@ namespace Flint {
 
       onUpdate(dt);
 
-      updateCodeHotReload(dt);
+      updateCodeHotReload();
 
       m_stateManager.update(dt);
 
