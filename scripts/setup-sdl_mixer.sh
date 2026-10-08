@@ -37,11 +37,13 @@ if [[ "$OSTYPE" == "darwin"* ]]; then
     cmake -DBUILD_SHARED_LIBS=ON \
           -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" \
           -DCMAKE_PREFIX_PATH="$SDL_INSTALL_PREFIX" \
+          -DCMAKE_BUILD_TYPE=Debug \
           -DCMAKE_INSTALL_PREFIX="../$INSTALL_DIR" ..
 else
     echo "Linux or Windows detected. Configuring with default flags..."
     cmake -DBUILD_SHARED_LIBS=ON \
           -DCMAKE_PREFIX_PATH="$SDL_INSTALL_PREFIX" \
+          -DCMAKE_BUILD_TYPE=Debug \
           -DCMAKE_INSTALL_PREFIX="../$INSTALL_DIR" ..
 fi
 
@@ -55,11 +57,13 @@ if [[ "$OSTYPE" == "darwin"* ]]; then
     cmake -DBUILD_SHARED_LIBS=OFF \
           -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" \
           -DCMAKE_PREFIX_PATH="$SDL_INSTALL_PREFIX" \
+          -DCMAKE_BUILD_TYPE=Release \
           -DCMAKE_INSTALL_PREFIX="../$INSTALL_DIR" ..
 else
     echo "Linux or Windows detected. Configuring with default flags..."
     cmake -DBUILD_SHARED_LIBS=OFF \
           -DCMAKE_PREFIX_PATH="$SDL_INSTALL_PREFIX" \
+          -DCMAKE_BUILD_TYPE=Release \
           -DCMAKE_INSTALL_PREFIX="../$INSTALL_DIR" ..
 fi
 
