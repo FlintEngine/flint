@@ -25,12 +25,14 @@ cd /d "%SDL_IMAGE_DIR%"
 if not exist "%BUILD_DIR%" mkdir "%BUILD_DIR%"
 cd "%BUILD_DIR%"
 
-cmake -DSDL_STATIC=ON -DBUILD_SHARED_LIBS=ON -DCMAKE_PREFIX_PATH=%SDL_INSTALL_PREFIX% -DSDLIMAGE_AVIF=OFF  -DCMAKE_INSTALL_PREFIX=../%INSTALL_DIR% ..
+cmake -DBUILD_SHARED_LIBS=ON -DCMAKE_PREFIX_PATH=%SDL_INSTALL_PREFIX% -DSDLIMAGE_AVIF=OFF  -DCMAKE_INSTALL_PREFIX=../%INSTALL_DIR% ..
 
 :: Build both Debug and Release
 cmake --build . --config Debug
 cmake --install . --config Debug
 
+
+cmake -DBUILD_SHARED_LIBS=OFF -DCMAKE_PREFIX_PATH=%SDL_INSTALL_PREFIX% -DSDLIMAGE_AVIF=OFF  -DCMAKE_INSTALL_PREFIX=../%INSTALL_DIR% ..
 cmake --build . --config Release
 cmake --install . --config Release
 

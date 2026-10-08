@@ -23,7 +23,7 @@ if not exist "%BUILD_DIR%" mkdir "%BUILD_DIR%"
 cd "%BUILD_DIR%"
 
 echo Configuring SDL3 Debug...
-cmake -DSDL_STATIC=ON -DBUILD_SHARED_LIB=ON -DCMAKE_BUILD_TYPE=Debug -DCMAKE_INSTALL_PREFIX=../%INSTALL_DIR% ..
+cmake -DSDL_STATIC=OFF -DSDL_SHARED=ON -DCMAKE_BUILD_TYPE=Debug -DCMAKE_INSTALL_PREFIX=../%INSTALL_DIR% ..
 if errorlevel 1 exit /b 1
 
 echo Building SDL3 Debug...
@@ -35,7 +35,7 @@ cmake --install . --config Debug
 
 
 echo Configuring SDL3 Release...
-cmake -DSDL_STATIC=ON -DBUILD_SHARED_LIB=OFF -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=../%INSTALL_DIR% ..
+cmake -DSDL_STATIC=ON -DSDL_SHARED=OFF -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=../%INSTALL_DIR% ..
 if errorlevel 1 exit /b 1
 
 echo Building SDL3 Release...

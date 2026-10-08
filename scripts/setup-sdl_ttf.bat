@@ -26,8 +26,8 @@ cd /d "%SDL_TTF_DIR%"
 if not exist "%BUILD_DIR%" mkdir "%BUILD_DIR%"
 cd "%BUILD_DIR%"
 
-echo Configuring SDL_ttf build...
-cmake -DSDL_STATIC=ON -DBUILD_SHARED_LIBS=ON -DCMAKE_PREFIX_PATH=%SDL_INSTALL_PREFIX% -DCMAKE_INSTALL_PREFIX=../%INSTALL_DIR% ..
+echo Configuring SDL_ttf Debug build...
+cmake -DBUILD_SHARED_LIBS=ON -DCMAKE_PREFIX_PATH=%SDL_INSTALL_PREFIX% -DCMAKE_INSTALL_PREFIX=../%INSTALL_DIR% ..
 
 if errorlevel 1 exit /b 1
 
@@ -40,7 +40,11 @@ echo Installing SDL_ttf Debug...
 cmake --install . --config Debug
 if errorlevel 1 exit /b 1
 
+
 :: Build and install Release
+echo Configuring SDL_ttf Release build...
+cmake -DBUILD_SHARED_LIBS=OFF -DCMAKE_PREFIX_PATH=%SDL_INSTALL_PREFIX% -DCMAKE_INSTALL_PREFIX=../%INSTALL_DIR% ..
+
 echo Building SDL_ttf Release...
 cmake --build . --config Release
 if errorlevel 1 exit /b 1

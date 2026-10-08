@@ -39,13 +39,13 @@ cd "$BUILD_DIR" || { echo "Failed to enter build directory."; exit 1; }
 
 if [[ "$OSTYPE" == "darwin"* ]]; then
     echo "macOS detected. Configuring with macOS-specific flags..."
-    cmake -DSDL_STATIC=ON -DBUILD_SHARED_LIBS=OFF \
+    cmake -DSDL_STATIC=ON -DSDL_SHARED=OFF \
           -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" \
           -DCMAKE_BUILD_TYPE=Release \
           -DCMAKE_INSTALL_PREFIX=../$INSTALL_DIR ..
 elif [[ "$OSTYPE" == "linux-gnu"* ]]; then
     echo "Linux detected. Configuring with default flags..."
-    cmake -DSDL_STATIC=ON -DBUILD_SHARED_LIBS=OFF \
+    cmake -DSDL_STATIC=ON -DSDL_SHARED=OFF \
           -DSDL_X11_XSCRNSAVER=OFF \
           -DSDL_X11_XTEST=OFF \
           -DCMAKE_BUILD_TYPE=Release \
@@ -70,7 +70,7 @@ echo "Installing Release..."
 cmake --install . --config Release
 
 echo "Configuring Debug build..."
-cmake -DSDL_STATIC=ON -DBUILD_SHARED_LIBS=OFF \
+cmake -DSDL_STATIC=OFF -DSDL_SHARED=ON \
       -DCMAKE_BUILD_TYPE=Debug \
       -DCMAKE_INSTALL_PREFIX=../$INSTALL_DIR ..
 if [ $? -ne 0 ]; then

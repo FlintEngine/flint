@@ -25,8 +25,8 @@ cd /d "%SDL_MIXER_DIR%"
 if not exist "%BUILD_DIR%" mkdir "%BUILD_DIR%"
 cd "%BUILD_DIR%"
 
-echo Configuring SDL_mixer build...
-cmake -DSDL_STATIC=ON -DBUILD_SHARED_LIBS=ON -DSDLMIXER_VENDORED=OFF -DCMAKE_PREFIX_PATH=%SDL_INSTALL_PREFIX% -DCMAKE_INSTALL_PREFIX=../%INSTALL_DIR% ..
+echo Configuring SDL_mixer Debug build...
+cmake -DBUILD_SHARED_LIBS=ON -DSDLMIXER_VENDORED=OFF -DCMAKE_PREFIX_PATH=%SDL_INSTALL_PREFIX% -DCMAKE_INSTALL_PREFIX=../%INSTALL_DIR% ..
 
 if errorlevel 1 exit /b 1
 
@@ -37,6 +37,10 @@ if errorlevel 1 exit /b 1
 echo Installing SDL_mixer Debug...
 cmake --install . --config Debug
 if errorlevel 1 exit /b 1
+
+echo Configuring SDL_mixer Release build...
+cmake -DBUILD_SHARED_LIBS=OFF -DSDLMIXER_VENDORED=OFF -DCMAKE_PREFIX_PATH=%SDL_INSTALL_PREFIX% -DCMAKE_INSTALL_PREFIX=../%INSTALL_DIR% ..
+
 
 echo Building SDL_mixer Release...
 cmake --build . --config Release
