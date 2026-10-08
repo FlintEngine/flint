@@ -82,45 +82,47 @@ project "Flint"
         }
         externalincludedirs(vendor_includes_xcode)
 
-filter { "system:windows", "configurations:Debug" }
-    kind "SharedLib"
+    filter { "configurations:Debug" }
+        kind "SharedLib"
 
-    defines {
-        "FLINT_DEBUG",
-        "FLINT_ENABLE_GPU_TRACKER",
-        "FLINT_ENABLE_CODE_HOT_RELOAD"
-    }
+        defines {
+            "FLINT_DEBUG",
+            "FLINT_ENABLE_GPU_TRACKER",
+            "FLINT_ENABLE_CODE_HOT_RELOAD"
+        }
 
-    symbols "On"
-    optimize "Off"
-    editandcontinue "Off"
+        symbols "On"
+        optimize "Off"
 
-    libdirs {
-        engine_root .. "/vendor/sdl/build/Debug",
-        engine_root .. "/vendor/sdl_image/build/Debug",
-        engine_root .. "/vendor/sdl_ttf/build/Debug",
-        engine_root .. "/vendor/sdl_mixer/build/Debug",
-        engine_root .. "/vendor/spdlog/build/Debug",
-    }
+        libdirs {
+            engine_root .. "/vendor/sdl/build/Debug",
+            engine_root .. "/vendor/sdl_image/build/Debug",
+            engine_root .. "/vendor/sdl_ttf/build/Debug",
+            engine_root .. "/vendor/sdl_mixer/build/Debug",
+            engine_root .. "/vendor/spdlog/build/Debug",
+        }
 
-    links {
-        "SDL3",
-        "SDL3_image",
-        "SDL3_ttf",
-        "SDL3_mixer",
-        "spdlogd",
-    }
+        links {
+            "SDL3",
+            "SDL3_image",
+            "SDL3_ttf",
+            "SDL3_mixer",
+            "spdlogd",
+        }
 
-    prelinkcommands {
-        'call "' .. engine_root .. '/scripts/generate-exports.bat" ' ..
-        '"%{cfg.objdir}" ' ..
-        '"%{cfg.objdir}\\Flint.exports.def" ' ..
-        '"$(VCToolsInstallDir)bin\\Hostx64\\x64\\dumpbin.exe"'
-    }
+    filter { "system:windows", "configurations:Debug" }
+        editandcontinue "Off"
 
-    linkoptions {
-        '/DEF:"%{cfg.objdir}/Flint.exports.def"'
-    }
+        prelinkcommands {
+            'call "' .. engine_root .. '/scripts/generate-exports.bat" ' ..
+            '"%{cfg.objdir}" ' ..
+            '"%{cfg.objdir}\\Flint.exports.def" ' ..
+            '"$(VCToolsInstallDir)bin\\Hostx64\\x64\\dumpbin.exe"'
+        }
+
+        linkoptions {
+            '/DEF:"%{cfg.objdir}/Flint.exports.def"'
+        }
     filter { "configurations:Release" }
         defines { "NDEBUG", "SDL_STATIC" }
         optimize "On"
