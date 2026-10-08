@@ -29,7 +29,7 @@ namespace Flint {
 
       bool start(const std::filesystem::path &executable, const std::vector<std::string> &arguments,
                  const std::filesystem::path &workingDirectory = {});
-
+      bool start(const ProcessCommand &command);
       void update();
 
       [[nodiscard]] bool               isRunning() const;

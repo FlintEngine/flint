@@ -17,6 +17,7 @@ namespace Flint {
       DynamicLibrary &operator=(DynamicLibrary &&other) noexcept;
 
       bool load(const std::filesystem::path &path);
+      bool tryLoad(const std::filesystem::path &path);
       void unload();
 
       template <typename T>
@@ -27,6 +28,7 @@ namespace Flint {
       [[nodiscard]] bool isLoaded() const;
 
     private:
+      bool  loadImpl(const std::filesystem::path &path, bool logFailure);
       void *getSymbolAddress(const char *name) const;
 
       void *m_handle = nullptr;

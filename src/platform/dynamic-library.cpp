@@ -34,28 +34,42 @@ namespace Flint {
   }
 
   bool DynamicLibrary::load(const std::filesystem::path &path) {
+    return loadImpl(path, true);
+  }
+
+  bool DynamicLibrary::tryLoad(const std::filesystem::path &path) {
+    return loadImpl(path, false);
+  }
+
+  bool DynamicLibrary::loadImpl(const std::filesystem::path &path, bool logFailure) {
 #ifdef _WIN32
     m_handle = reinterpret_cast<void *>(LoadLibraryW(path.c_str()));
 
     if (!m_handle) {
-      const DWORD error = GetLastError();
-      FLINT_ENGINE_ERROR("LoadLibrary failed for '{}': Windows error {}", path.string(), error);
+      if (logFailure) {
+        const DWORD error = GetLastError();
+
+        FLINT_ENGINE_ERROR("LoadLibrary failed for '{}': Windows error {}", path.string(), error);
+      }
+
       return false;
     }
 #else
     m_handle = dlopen(path.c_str(), RTLD_NOW | RTLD_LOCAL);
 
     if (!m_handle) {
-      const char *error = dlerror();
+      if (logFailure) {
+        const char *error = dlerror();
 
-      FLINT_ENGINE_ERROR("dlopen failed for '{}': {}", path.string(),
-                         error ? error : "unknown error");
+        FLINT_ENGINE_ERROR("dlopen failed for '{}': {}", path.string(),
+                           error ? error : "unknown error");
+      }
 
       return false;
     }
 #endif
 
-    return m_handle != nullptr;
+    return true;
   }
 
   void DynamicLibrary::unload() {

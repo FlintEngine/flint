@@ -4,16 +4,17 @@
 
 #include "flint/platform/dynamic-library.h"
 
+#include <chrono>
 #include <cstdint>
 #include <filesystem>
+#include <optional>
 #include <vector>
 
 namespace Flint {
 
   enum class MODULE_UPDATE_RESULT {
     NoChange,
-    ReloadRequired,
-    Failed
+    ReloadRequired
   };
 
   class GameModuleLoader {
@@ -68,6 +69,10 @@ namespace Flint {
 
       bool loadGeneration(std::filesystem::file_time_type writeTime);
 
+      void beginPendingReload(std::filesystem::file_time_type writeTime);
+
+      void clearPendingReload();
+
       [[nodiscard]] std::filesystem::path createShadowPath();
 
       DynamicLibrary        m_library;
@@ -82,7 +87,11 @@ namespace Flint {
       std::uint32_t                   m_generation = 0;
 
       std::optional<std::filesystem::file_time_type> m_pendingWriteTime;
-      std::chrono::steady_clock::time_point          m_pendingSince;
+
+      std::chrono::steady_clock::time_point m_nextPrepareAttempt{};
+
+      bool m_prepareFailureLogged = false;
+      bool m_inspectionFailureLogged = false;
 
       std::vector<RetiredGeneration> m_retiredGenerations;
   };

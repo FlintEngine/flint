@@ -187,10 +187,6 @@ namespace Flint {
           break;
         }
 
-      case MODULE_UPDATE_RESULT::Failed:
-        FLINT_ENGINE_ERROR("Failed to check game module for changes");
-        break;
-
       case MODULE_UPDATE_RESULT::NoChange:
         break;
     }

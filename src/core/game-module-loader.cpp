@@ -4,7 +4,9 @@
 
 #include "flint/core/log.h"
 
+#include <chrono>
 #include <filesystem>
+#include <optional>
 #include <system_error>
 #include <utility>
 
@@ -36,36 +38,52 @@ namespace Flint {
   }
 
   bool GameModuleLoader::prepareReload() {
-    if (!m_pendingWriteTime) {
+    if (!m_pendingWriteTime || m_pendingShadowPath.empty()) {
       return false;
     }
 
-    const auto writeTime = *m_pendingWriteTime;
-    const auto shadowPath = createShadowPath();
+    if (m_pendingLibrary.isLoaded()) {
+      return true;
+    }
+
+    m_nextPrepareAttempt = std::chrono::steady_clock::now() + std::chrono::milliseconds(100);
 
     std::error_code error;
 
-    std::filesystem::copy_file(m_modulePath, shadowPath,
+    std::filesystem::copy_file(m_modulePath, m_pendingShadowPath,
                                std::filesystem::copy_options::overwrite_existing, error);
 
     if (error) {
-      FLINT_ENGINE_ERROR("Failed to copy game module '{}' to '{}': {}", m_modulePath.string(),
-                         shadowPath.string(), error.message());
+      if (!m_prepareFailureLogged) {
+        FLINT_ENGINE_WARN("Code hot reload: game module is temporarily "
+                          "unavailable, retrying: {}",
+                          error.message());
+
+        m_prepareFailureLogged = true;
+      }
+
       return false;
     }
 
     DynamicLibrary pendingLibrary;
 
-    if (!pendingLibrary.load(shadowPath)) {
-      FLINT_ENGINE_ERROR("Failed to load pending game module '{}'", shadowPath.string());
+    if (!pendingLibrary.tryLoad(m_pendingShadowPath)) {
+      if (!m_prepareFailureLogged) {
+        FLINT_ENGINE_WARN("Code hot reload: pending game module could "
+                          "not be loaded, retrying");
 
-      std::filesystem::remove(shadowPath, error);
+        m_prepareFailureLogged = true;
+      }
+
+      std::filesystem::remove(m_pendingShadowPath, error);
+
       return false;
     }
 
     m_pendingLibrary = std::move(pendingLibrary);
-    m_pendingShadowPath = shadowPath;
-    m_pendingLibraryWriteTime = writeTime;
+    m_pendingLibraryWriteTime = *m_pendingWriteTime;
+
+    m_prepareFailureLogged = false;
 
     return true;
   }
@@ -84,25 +102,24 @@ namespace Flint {
 
     m_library = std::move(m_pendingLibrary);
     m_shadowPath = std::move(m_pendingShadowPath);
+
     m_lastWriteTime = m_pendingLibraryWriteTime;
 
     m_pendingShadowPath.clear();
+
     m_pendingWriteTime.reset();
+    m_pendingLibraryWriteTime = {};
+    m_nextPrepareAttempt = {};
+
+    m_prepareFailureLogged = false;
   }
 
   void GameModuleLoader::rejectReload() {
-    m_pendingLibrary.unload();
-
-    std::error_code error;
-
-    if (!m_pendingShadowPath.empty()) {
-      std::filesystem::remove(m_pendingShadowPath, error);
+    if (m_pendingWriteTime) {
+      m_lastWriteTime = *m_pendingWriteTime;
     }
 
-    m_lastWriteTime = m_pendingLibraryWriteTime;
-
-    m_pendingShadowPath.clear();
-    m_pendingWriteTime.reset();
+    clearPendingReload();
   }
 
   MODULE_UPDATE_RESULT GameModuleLoader::update() {
@@ -111,26 +128,35 @@ namespace Flint {
     const auto writeTime = std::filesystem::last_write_time(m_modulePath, error);
 
     if (error) {
-      FLINT_ENGINE_ERROR("Failed to inspect game module '{}': {}", m_modulePath.string(),
-                         error.message());
-      return MODULE_UPDATE_RESULT::Failed;
+      if (!m_inspectionFailureLogged) {
+        FLINT_ENGINE_WARN("Code hot reload: game module temporarily unavailable: {}",
+                          error.message());
+
+        m_inspectionFailureLogged = true;
+      }
+
+      return MODULE_UPDATE_RESULT::NoChange;
     }
 
+    m_inspectionFailureLogged = false;
+
     if (writeTime == m_lastWriteTime) {
-      m_pendingWriteTime.reset();
+      if (m_pendingWriteTime) {
+        clearPendingReload();
+      }
+
       return MODULE_UPDATE_RESULT::NoChange;
     }
 
     if (!m_pendingWriteTime || *m_pendingWriteTime != writeTime) {
-      m_pendingWriteTime = writeTime;
-      m_pendingSince = std::chrono::steady_clock::now();
+      beginPendingReload(writeTime);
 
       return MODULE_UPDATE_RESULT::NoChange;
     }
 
-    constexpr auto debounceTime = std::chrono::milliseconds(150);
+    const auto now = std::chrono::steady_clock::now();
 
-    if (std::chrono::steady_clock::now() - m_pendingSince < debounceTime) {
+    if (now < m_nextPrepareAttempt) {
       return MODULE_UPDATE_RESULT::NoChange;
     }
 
@@ -138,19 +164,15 @@ namespace Flint {
   }
 
   void GameModuleLoader::unload() {
+    clearPendingReload();
+
     std::error_code error;
-
-    m_pendingLibrary.unload();
-
-    if (!m_pendingShadowPath.empty()) {
-      std::filesystem::remove(m_pendingShadowPath, error);
-      m_pendingShadowPath.clear();
-    }
 
     m_library.unload();
 
     if (!m_shadowPath.empty()) {
       std::filesystem::remove(m_shadowPath, error);
+
       m_shadowPath.clear();
     }
 
@@ -162,8 +184,8 @@ namespace Flint {
       }
     }
 
+    m_inspectionFailureLogged = false;
     m_retiredGenerations.clear();
-    m_pendingWriteTime.reset();
   }
 
   bool GameModuleLoader::loadGeneration(std::filesystem::file_time_type writeTime) {
@@ -177,6 +199,10 @@ namespace Flint {
     if (error) {
       FLINT_ENGINE_ERROR("Failed to copy game module '{}' to '{}': {}", m_modulePath.string(),
                          shadowPath.string(), error.message());
+
+      std::error_code removeError;
+      std::filesystem::remove(shadowPath, removeError);
+
       return false;
     }
 
@@ -196,6 +222,38 @@ namespace Flint {
     FLINT_ENGINE_DEBUG("Loaded game module generation '{}'", shadowPath.string());
 
     return true;
+  }
+
+  void GameModuleLoader::beginPendingReload(std::filesystem::file_time_type writeTime) {
+    clearPendingReload();
+
+    const auto now = std::chrono::steady_clock::now();
+
+    m_pendingWriteTime = writeTime;
+    m_nextPrepareAttempt = now + std::chrono::milliseconds(150);
+
+    m_pendingShadowPath = createShadowPath();
+
+    m_prepareFailureLogged = false;
+  }
+
+  void GameModuleLoader::clearPendingReload() {
+    m_pendingLibrary.unload();
+
+    std::error_code error;
+
+    if (!m_pendingShadowPath.empty()) {
+      std::filesystem::remove(m_pendingShadowPath, error);
+    }
+
+    m_pendingShadowPath.clear();
+
+    m_pendingWriteTime.reset();
+    m_pendingLibraryWriteTime = {};
+
+    m_nextPrepareAttempt = {};
+
+    m_prepareFailureLogged = false;
   }
 
   std::filesystem::path GameModuleLoader::createShadowPath() {

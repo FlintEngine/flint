@@ -211,10 +211,8 @@ namespace Flint {
   }
 
   void SourceBuildWatcher::startBuild() {
-    if (!m_process.start(m_buildCommand.executable, m_buildCommand.arguments,
-                         m_buildCommand.workingDirectory)) {
+    if (!m_process.start(m_buildCommand)) {
       FLINT_ENGINE_ERROR("Code hot reload: failed to start game module build");
-
       return;
     }
 
