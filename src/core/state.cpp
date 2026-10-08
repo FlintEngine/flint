@@ -152,6 +152,7 @@ namespace Flint {
   }
 
   void StateManager::clearStates() {
+    m_transitionQueue.clear();
     while (!m_states.empty()) {
       State *state = currentState();
 
@@ -160,6 +161,7 @@ namespace Flint {
       m_stateTypes.erase(state);
       m_states.pop_back();
     }
+    m_stateTypes.clear();
   }
 
   const std::vector<std::unique_ptr<State>> &StateManager::getStates() const {

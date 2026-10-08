@@ -4,8 +4,8 @@
 
 #include "flint/core/log.h"
 
+#include <algorithm>
 #include <array>
-#include <ranges>
 #include <string_view>
 #include <unordered_set>
 #include <utility>
