@@ -1,0 +1,159 @@
+# SPDX-FileCopyrightText: 2025-2026 Manuel Osorio
+# SPDX-License-Identifier: MIT
+name: Tests
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PREMAKE_VERSION: 5.0.0-beta8
+  CMAKE_BUILD_PARALLEL_LEVEL: 4
+
+jobs:
+  test:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Linux (Release)
+            os: ubuntu-24.04
+            config: Release
+          - name: macOS (Release)
+            os: macos-15
+            config: Release
+          - name: Windows (Release)
+            os: windows-2025
+            config: Release
+          - name: Windows (Debug)
+            os: windows-2025
+            config: Debug
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Linux dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            clang glslc xxd \
+            libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxfixes-dev \
+            libxi-dev libxinerama-dev libxrender-dev libxss-dev libxkbcommon-dev \
+            libwayland-dev libegl1-mesa-dev libgl1-mesa-dev libudev-dev \
+            libasound2-dev libpulse-dev libdbus-1-dev \
+            libfreetype-dev libharfbuzz-dev
+
+      - name: Install macOS dependencies
+        if: runner.os == 'macOS'
+        run: brew install shaderc spirv-cross
+
+      - name: Install Vulkan SDK (glslc)
+        if: runner.os == 'Windows'
+        uses: jakoch/install-vulkan-sdk-action@v1
+        with:
+          vulkan_version: latest
+          install_runtime: false
+          cache: true
+          stripdown: true
+
+      - name: Put xxd on PATH
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $dir = "$env:RUNNER_TEMP\tools"
+          New-Item -ItemType Directory -Force $dir | Out-Null
+          Copy-Item "C:\Program Files\Git\usr\bin\xxd.exe" $dir
+          Copy-Item "C:\Program Files\Git\usr\bin\msys-2.0.dll" $dir
+          Add-Content $env:GITHUB_PATH $dir
+
+      - name: Add MSBuild to PATH
+        if: runner.os == 'Windows'
+        uses: microsoft/setup-msbuild@v2
+
+      - name: Install premake
+        shell: bash
+        run: |
+          base="https://github.com/premake/premake-core/releases/download/v${PREMAKE_VERSION}/premake-${PREMAKE_VERSION}"
+          mkdir -p "$RUNNER_TEMP/premake"
+          cd "$RUNNER_TEMP/premake"
+          case "$RUNNER_OS" in
+            Linux)   curl -sSfL "$base-linux.tar.gz"   | tar xz ;;
+            macOS)   curl -sSfL "$base-macosx.tar.gz"  | tar xz ;;
+            Windows) curl -sSfL -o p.zip "$base-windows.zip" && unzip -q p.zip ;;
+          esac
+          echo "$RUNNER_TEMP/premake" >> "$GITHUB_PATH"
+
+      - name: Cache vendor libraries
+        id: vendor-cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            vendor/sdl
+            vendor/sdl_image
+            vendor/sdl_ttf
+            vendor/sdl_mixer
+            vendor/spdlog
+          key: vendor-${{ runner.os }}-${{ hashFiles('scripts/setup*') }}
+
+      - name: Build vendor libraries (Linux / macOS)
+        if: steps.vendor-cache.outputs.cache-hit != 'true' && runner.os != 'Windows'
+        shell: bash
+        run: |
+          chmod +x scripts/*.sh
+          ./scripts/setup.sh
+
+      - name: Build vendor libraries (Windows)
+        if: steps.vendor-cache.outputs.cache-hit != 'true' && runner.os == 'Windows'
+        shell: cmd
+        run: call scripts\setup.bat
+
+      - name: Fetch doctest
+        shell: bash
+        run: |
+          if [ ! -f vendor/doctest/doctest.h ]; then
+            mkdir -p vendor/doctest
+            curl -sSfL -o vendor/doctest/doctest.h \
+              https://raw.githubusercontent.com/doctest/doctest/v2.4.12/doctest/doctest.h
+          fi
+
+      - name: Build (Linux / macOS)
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          chmod +x scripts/*.sh
+          premake5 gmake --cc=clang
+          cfg=$(echo "${{ matrix.config }}" | tr '[:upper:]' '[:lower:]')
+          jobs=$(getconf _NPROCESSORS_ONLN)
+          make -j"$jobs" config="$cfg" FlintTests
+
+      - name: Build (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          premake5 vs2022
+          msbuild Flint.sln /t:FlintTests /p:Configuration=${{ matrix.config }} /p:Platform=x64 /m /nologo /v:m
+
+      - name: Run tests
+        shell: bash
+        run: |
+          if [ "$RUNNER_OS" = "Windows" ]; then
+            # Debug Flint.dll depends on the SDL / spdlog DLLs from the vendor builds.
+            for d in vendor/sdl vendor/sdl_image vendor/sdl_ttf vendor/sdl_mixer vendor/spdlog; do
+              export PATH="$PWD/$d/build/${{ matrix.config }}:$PATH"
+            done
+          fi
+          exe=$(find bin -type f \( -name FlintTests -o -name FlintTests.exe \) -path "*${{ matrix.config }}*" | head -n1)
+          if [ -z "$exe" ]; then
+            echo "FlintTests executable not found under bin/"; find bin -maxdepth 3; exit 1
+          fi
+          echo "Running $exe"
+          "$exe"

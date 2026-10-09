@@ -128,3 +128,85 @@ project "Flint"
         optimize "On"
 
     filter {}
+
+project "FlintTests"
+    kind "ConsoleApp"
+    language "C++"
+    cppdialect "C++20"
+    targetdir ("%{wks.location}/bin/" .. output_dir)
+    objdir    ("%{wks.location}/bin-intermediates/" .. output_dir .. "/%{prj.name}")
+    files { engine_root .. "/tests/**.cpp" }
+    includedirs {
+        engine_root .. "/include",
+        engine_root .. "/src",
+        engine_root .. "/vendor/doctest",
+    }
+    externalincludedirs(vendor_includes)
+    links { "Flint" }
+    flags { "MultiProcessorCompile" }
+    filter { "system:windows" }
+        buildoptions { "/utf-8" }
+    filter { "system:linux" }
+        buildoptions { "-Wall", "-Wextra", "-pedantic" }
+    filter { "configurations:Debug" }
+        defines { "FLINT_DEBUG" }
+        symbols "On"
+        optimize "Off"
+    filter { "configurations:Release" }
+        defines { "NDEBUG", "SDL_STATIC" }
+        symbols "On"
+        optimize "On"
+    filter { "system:windows", "configurations:Release" }
+        libdirs {
+            engine_root .. "/vendor/sdl/build/Release",
+            engine_root .. "/vendor/sdl_ttf/build/Release",
+            engine_root .. "/vendor/sdl_ttf/build/external/freetype/Release",
+            engine_root .. "/vendor/sdl_ttf/build/external/harfbuzz/Release",
+            engine_root .. "/vendor/sdl_ttf/build/external/plutosvg/Release",
+            engine_root .. "/vendor/sdl_ttf/build/external/plutovg/Release",
+            engine_root .. "/vendor/sdl_image/build/Release",
+            engine_root .. "/vendor/sdl_mixer/build/Release",
+        }
+        links {
+            "SDL3-static", "SDL3_image-static", "SDL3_ttf-static", "SDL3_mixer-static",
+            "freetype", "harfbuzz", "plutosvg", "plutovg",
+            "winmm", "opengl32", "gdi32", "version", "imm32", "setupapi",
+            "cfgmgr32", "user32", "ole32", "oleaut32", "shell32", "advapi32",
+            "Rpcrt4", "Usp10",
+        }
+    filter { "system:linux", "configurations:Release" }
+        libdirs {
+            engine_root .. "/vendor/sdl/install/lib",
+            engine_root .. "/vendor/sdl_image/install/lib",
+            engine_root .. "/vendor/sdl_ttf/install/lib",
+            engine_root .. "/vendor/sdl_ttf/build/external/freetype",
+            engine_root .. "/vendor/sdl_ttf/build/external/harfbuzz",
+            engine_root .. "/vendor/sdl_mixer/install/lib",
+        }
+        links {
+            "SDL3_image", "SDL3_ttf", "SDL3_mixer", "SDL3",
+            "freetype", "harfbuzz",
+            "pthread", "dl",
+            "X11", "Xrandr", "Xcursor", "Xrender", "Xext",
+            "Xfixes", "Xi", "Xinerama", "GL", "udev",
+        }
+    filter { "system:macosx", "configurations:Release" }
+        libdirs {
+            engine_root .. "/vendor/sdl/install/lib",
+            engine_root .. "/vendor/sdl_image/install/lib",
+            engine_root .. "/vendor/sdl_ttf/build",
+            engine_root .. "/vendor/sdl_mixer/install/lib",
+        }
+        links {
+            "SDL3_image", "SDL3_ttf", "SDL3_mixer", "SDL3",
+            "Metal.framework", "MetalKit.framework", "QuartzCore.framework",
+            "UniformTypeIdentifiers.framework", "AVFoundation.framework",
+            "CoreMedia.framework", "CoreHaptics.framework",
+            "CoreFoundation.framework", "CoreGraphics.framework",
+            "CoreServices.framework", "Cocoa.framework",
+            "AudioToolbox.framework", "CoreVideo.framework",
+            "ForceFeedback.framework", "CoreAudio.framework",
+            "IOKit.framework", "ApplicationServices.framework",
+            "Carbon.framework", "GameController.framework",
+        }
+    filter {}
