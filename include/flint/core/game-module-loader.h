@@ -73,6 +73,8 @@ namespace Flint {
 
       void clearPendingReload();
 
+      std::uint64_t getProcessId();
+
       [[nodiscard]] std::filesystem::path createShadowPath();
 
       DynamicLibrary        m_library;

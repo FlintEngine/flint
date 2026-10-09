@@ -10,6 +10,12 @@
 #include <system_error>
 #include <utility>
 
+#ifdef _WIN32
+  #include <process.h>
+#else
+  #include <unistd.h>
+#endif
+
 namespace Flint {
 
   GameModuleLoader::GameModuleLoader(std::filesystem::path modulePath)
@@ -256,11 +262,19 @@ namespace Flint {
     m_prepareFailureLogged = false;
   }
 
+  std::uint64_t GameModuleLoader::getProcessId() {
+#ifdef _WIN32
+    return static_cast<std::uint64_t>(_getpid());
+#else
+    return static_cast<std::uint64_t>(getpid());
+#endif
+  }
+
   std::filesystem::path GameModuleLoader::createShadowPath() {
     ++m_generation;
 
-    const auto filename = m_modulePath.stem().string() + "_" + std::to_string(m_generation) +
-                          m_modulePath.extension().string();
+    const auto filename = m_modulePath.stem().string() + "_" + std::to_string(getProcessId()) +
+                          "_" + std::to_string(m_generation) + m_modulePath.extension().string();
 
     return m_modulePath.parent_path() / filename;
   }
