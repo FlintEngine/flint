@@ -162,6 +162,7 @@ namespace Flint {
       m_states.pop_back();
     }
     m_stateTypes.clear();
+    m_transitionQueue.clear();
   }
 
   const std::vector<std::unique_ptr<State>> &StateManager::getStates() const {
