@@ -43,9 +43,9 @@ namespace Flint {
 
   bool DynamicLibrary::loadImpl(const std::filesystem::path &path, bool logFailure) {
 #ifdef _WIN32
-    m_handle = reinterpret_cast<void *>(LoadLibraryW(path.c_str()));
+    void *newHandle = reinterpret_cast<void *>(LoadLibraryW(path.c_str()));
 
-    if (!m_handle) {
+    if (!newHandle) {
       if (logFailure) {
         const DWORD error = GetLastError();
 
@@ -55,9 +55,9 @@ namespace Flint {
       return false;
     }
 #else
-    m_handle = dlopen(path.c_str(), RTLD_NOW | RTLD_LOCAL);
+    void *newHandle = dlopen(path.c_str(), RTLD_NOW | RTLD_LOCAL);
 
-    if (!m_handle) {
+    if (!newHandle) {
       if (logFailure) {
         const char *error = dlerror();
 
@@ -68,6 +68,9 @@ namespace Flint {
       return false;
     }
 #endif
+
+    unload();
+    m_handle = newHandle;
 
     return true;
   }
