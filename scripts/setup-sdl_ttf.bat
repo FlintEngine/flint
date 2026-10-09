@@ -40,7 +40,6 @@ echo Installing SDL_ttf Debug...
 cmake --install . --config Debug
 if errorlevel 1 exit /b 1
 
-
 :: Build and install Release
 echo Configuring SDL_ttf Release build...
 cmake -DBUILD_SHARED_LIBS=OFF -DCMAKE_PREFIX_PATH=%SDL_INSTALL_PREFIX% -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=../%INSTALL_DIR% ..
