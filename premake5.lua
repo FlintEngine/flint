@@ -4,6 +4,20 @@ local engine_root = path.getabsolute(".")
 if not output_dir then
     output_dir = "%{cfg.buildcfg}-%{cfg.system}-%{cfg.architecture}"
 end
+
+local is_standalone = path.getabsolute(_MAIN_SCRIPT_DIR):lower() == engine_root:lower()
+
+if is_standalone then
+    workspace "Flint"
+        configurations { "Debug", "Release" }
+        startproject "FlintTests"
+        filter "system:macosx"
+            architecture "ARM64"
+        filter "system:not macosx"
+            architecture "x64"
+        filter {}
+end
+
 -- Absolute paths — used by gcc/clang/msvc on Linux, Windows, macOS command line
 local vendor_includes = {
     engine_root .. "/vendor/sdl/include",

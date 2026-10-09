@@ -13,7 +13,6 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  PREMAKE_VERSION: 5.0.0-beta8
   CMAKE_BUILD_PARALLEL_LEVEL: 4
 
 jobs:
@@ -79,19 +78,6 @@ jobs:
         if: runner.os == 'Windows'
         uses: microsoft/setup-msbuild@v2
 
-      - name: Install premake
-        shell: bash
-        run: |
-          base="https://github.com/premake/premake-core/releases/download/v${PREMAKE_VERSION}/premake-${PREMAKE_VERSION}"
-          mkdir -p "$RUNNER_TEMP/premake"
-          cd "$RUNNER_TEMP/premake"
-          case "$RUNNER_OS" in
-            Linux)   curl -sSfL "$base-linux.tar.gz"   | tar xz ;;
-            macOS)   curl -sSfL "$base-macosx.tar.gz"  | tar xz ;;
-            Windows) curl -sSfL -o p.zip "$base-windows.zip" && unzip -q p.zip ;;
-          esac
-          echo "$RUNNER_TEMP/premake" >> "$GITHUB_PATH"
-
       - name: Cache vendor libraries
         id: vendor-cache
         uses: actions/cache@v4
@@ -129,8 +115,13 @@ jobs:
         if: runner.os != 'Windows'
         shell: bash
         run: |
-          chmod +x scripts/*.sh
-          premake5 gmake --cc=clang
+          chmod +x scripts/*.sh vendor/bin/premake/premake5_*
+          if [ "$RUNNER_OS" = "macOS" ]; then
+            PREMAKE=vendor/bin/premake/premake5_macos
+          else
+            PREMAKE=vendor/bin/premake/premake5_linux
+          fi
+          "$PREMAKE" gmake2 --cc=clang
           cfg=$(echo "${{ matrix.config }}" | tr '[:upper:]' '[:lower:]')
           jobs=$(getconf _NPROCESSORS_ONLN)
           make -j"$jobs" config="$cfg" FlintTests
@@ -139,7 +130,7 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          premake5 vs2022
+          vendor\bin\premake\premake5.exe vs2022
           msbuild Flint.sln /t:FlintTests /p:Configuration=${{ matrix.config }} /p:Platform=x64 /m /nologo /v:m
 
       - name: Run tests
