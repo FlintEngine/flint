@@ -45,6 +45,7 @@ namespace Flint {
 
       bool m_dirty = false;
       bool m_changePending = false;
+      bool m_buildLaunchFailed = false;
 
       std::chrono::steady_clock::time_point m_changeDetectedAt{};
       std::chrono::steady_clock::time_point m_nextScan{};

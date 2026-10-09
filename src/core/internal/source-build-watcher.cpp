@@ -61,6 +61,8 @@ namespace Flint {
       m_nextScan = now + std::chrono::milliseconds(100);
 
       if (hasSourceChanged()) {
+        m_buildLaunchFailed = false;
+
         if (m_process.isRunning()) {
           m_dirty = true;
         } else {
@@ -90,6 +92,10 @@ namespace Flint {
   BUILD_STATUS SourceBuildWatcher::getStatus() const {
     if (m_process.isRunning() || m_dirty || m_changePending) {
       return BUILD_STATUS::Building;
+    }
+
+    if (m_buildLaunchFailed) {
+      return BUILD_STATUS::Failed;
     }
 
     const auto exitCode = m_process.exitCode();
@@ -144,6 +150,11 @@ namespace Flint {
            iterator != std::filesystem::recursive_directory_iterator{}; iterator.increment(error)) {
         if (error) {
           error.clear();
+          continue;
+        }
+
+        if (iterator->is_directory(error) && isExcluded(iterator->path())) {
+          iterator.disable_recursion_pending();
           continue;
         }
 
@@ -211,7 +222,9 @@ namespace Flint {
   }
 
   void SourceBuildWatcher::startBuild() {
+    m_buildLaunchFailed = false;
     if (!m_process.start(m_buildCommand)) {
+      m_buildLaunchFailed = true;
       FLINT_ENGINE_ERROR("Code hot reload: failed to start game module build");
       return;
     }
