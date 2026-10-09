@@ -8,6 +8,7 @@
 #include <SDL3_image/SDL_image.h>
 
 #include <cstddef>
+#include <cstdint>
 #include <cstring>
 
 namespace Flint {
