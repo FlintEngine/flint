@@ -2,6 +2,8 @@
 // SPDX-FileCopyrightText: 2025-2026 Manuel Osorio
 #include "flint/platform/process.h"
 
+#include "internal/windows-command-line.h"
+
 #include <utility>
 
 #ifdef _WIN32
@@ -15,7 +17,6 @@
 #endif
 
 namespace Flint {
-
   struct Process::Impl {
 #ifdef _WIN32
       PROCESS_INFORMATION processInfo{};
@@ -64,15 +65,12 @@ namespace Flint {
 
 #ifdef _WIN32
 
-    std::wstring commandLine = L"\"" + executable.wstring() + L"\"";
+    std::wstring commandLine = Internal::escapeWindowsArgument(executable.wstring());
 
     for (const auto &argument : arguments) {
-      commandLine += L" \"";
-
-      const auto wideArgument = std::filesystem::path(argument).wstring();
-
-      commandLine += wideArgument;
-      commandLine += L"\"";
+      commandLine += L" ";
+      std::wstring wideArgument = std::filesystem::path(argument).wstring();
+      commandLine += Internal::escapeWindowsArgument(wideArgument);
     }
 
     STARTUPINFOW startupInfo{};
@@ -225,5 +223,4 @@ namespace Flint {
   std::optional<int> Process::exitCode() const {
     return m_impl->result;
   }
-
 }
