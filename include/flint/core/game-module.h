@@ -19,22 +19,15 @@ namespace Flint {
   };
 
   template <typename... States>
-  const GameModule *getGameModuleDefinition() {
-    struct ModuleStorage {
-        std::array<StateOps, sizeof...(States)> stateOperations{makeStateOps<States>()...};
+  struct GameModuleStorage {
+      std::array<StateOps, sizeof...(States)> stateOperations{makeStateOps<States>()...};
 
-        GameModule module{
-            .abiVersion = GAME_MODULE_ABI_VERSION,
-            .stateOps = stateOperations.data(),
-            .stateOpsCount = stateOperations.size(),
-        };
-    };
-
-    static const ModuleStorage storage{};
-
-    return &storage.module;
-  }
-
+      GameModule module{
+          .abiVersion = GAME_MODULE_ABI_VERSION,
+          .stateOps = stateOperations.data(),
+          .stateOpsCount = stateOperations.size(),
+      };
+  };
 }
 
 #ifdef _WIN32
@@ -48,6 +41,7 @@ namespace Flint {
 #define FLINT_DEFINE_GAME_MODULE(...)                                                              \
   extern "C" {                                                                                     \
   FLINT_GAME_MODULE_EXPORT const ::Flint::GameModule *flintGetGameModule() {                       \
-    return ::Flint::getGameModuleDefinition<__VA_ARGS__>();                                        \
+    static const ::Flint::GameModuleStorage<__VA_ARGS__> storage{};                                \
+    return &storage.module;                                                                        \
   }                                                                                                \
   }
