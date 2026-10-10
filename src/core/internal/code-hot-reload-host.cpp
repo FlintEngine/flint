@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: 2025-2026 Manuel Osorio
-#include "flint/core/internal/code-hot-reload-host.h"
+#include "code-hot-reload-host.h"
+
+#include "source-build-watcher.h"
 
 #include "flint/core/application.h"
-#include "flint/core/internal/source-build-watcher.h"
 #include "flint/core/log.h"
 #include "flint/core/state.h"
 
@@ -13,7 +14,7 @@
 #include <new>
 #include <utility>
 
-namespace Flint {
+namespace Flint::Internal {
   CodeHotReloadHost::CodeHotReloadHost() = default;
 
   CodeHotReloadHost::~CodeHotReloadHost() {

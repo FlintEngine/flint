@@ -9,7 +9,7 @@
 #include <unordered_map>
 #include <vector>
 
-namespace Flint {
+namespace Flint::Internal {
 
   enum class BUILD_STATUS {
     Idle,

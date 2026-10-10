@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: 2025-2026 Manuel Osorio
-#include "flint/core/internal/source-build-watcher.h"
+#include "source-build-watcher.h"
 
 #include "flint/core/log.h"
 
@@ -10,7 +10,7 @@
 #include <unordered_set>
 #include <utility>
 
-namespace Flint {
+namespace Flint::Internal {
   SourceBuildWatcher::SourceBuildWatcher(std::vector<std::filesystem::path> watchDirectories,
                                          std::vector<std::filesystem::path> excludePaths,
                                          ProcessCommand                     buildCommand)

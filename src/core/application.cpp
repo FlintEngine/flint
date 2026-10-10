@@ -2,7 +2,8 @@
 // SPDX-FileCopyrightText: 2025-2026 Manuel Osorio
 #include "flint/core/application.h"
 
-#include "flint/core/internal/code-hot-reload-host.h"
+#include "internal/code-hot-reload-host.h"
+
 #include "flint/fonts/noto-sans-regular.h"
 #include "flint/graphics/renderer.h"
 #include "flint/input/input.h"
@@ -204,7 +205,7 @@ namespace Flint {
 
   void Application::initializeCodeHotReload() {
 #if defined(FLINT_ENABLE_CODE_HOT_RELOAD)
-    m_codeHotReloadHost = std::make_unique<CodeHotReloadHost>();
+    m_codeHotReloadHost = std::make_unique<Internal::CodeHotReloadHost>();
 
     if (!m_codeHotReloadHost->initialize(*this, m_stateManager)) {
       FLINT_ENGINE_ERROR("Failed to initialize code hot reload");

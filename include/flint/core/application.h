@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: 2025-2026 Manuel Osorio
 #pragma once
+
 #include "flint/audio/audio.h"
 #include "flint/core/asset-loader.h"
 #include "flint/core/config.h"
@@ -14,7 +15,10 @@
 #include <string>
 
 namespace Flint {
-  class CodeHotReloadHost;
+  namespace Internal {
+    class CodeHotReloadHost;
+  }
+
   class GPURenderer;
 
   /**
@@ -145,6 +149,6 @@ namespace Flint {
       StateManager                  m_stateManager;
       bool                          m_minimized = false;
 
-      std::unique_ptr<CodeHotReloadHost> m_codeHotReloadHost;
+      std::unique_ptr<Internal::CodeHotReloadHost> m_codeHotReloadHost;
   };
 }
