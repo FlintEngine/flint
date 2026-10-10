@@ -8,72 +8,54 @@ set -e
 set -o pipefail
 
 GIT_REPOSITORY="https://github.com/gabime/spdlog.git"
-GIT_TAG="v1.x"
+GIT_TAG="v1.17.0"
 GIT_SHALLOW=true
 BUILD_DIR="build"
+
 SPDLOG_DIR="$1"
+
 if [ -z "$SPDLOG_DIR" ]; then
     echo "Usage: $0 <path_to_clone>"
     exit 1
 fi
 
 if [ -d "$SPDLOG_DIR" ]; then
-    echo "Spdlog already cloned in $1."
+    echo "spdlog already cloned in $SPDLOG_DIR."
     exit 0
 fi
+
+echo "Cloning spdlog into $SPDLOG_DIR..."
 if [ "$GIT_SHALLOW" = true ]; then
-    echo "Performing a shallow clone of the repository..."
-    git clone --branch "$GIT_TAG" --depth 1 "$GIT_REPOSITORY" "$1"
+    git clone --branch "$GIT_TAG" --depth 1 "$GIT_REPOSITORY" "$SPDLOG_DIR"
 else
-    echo "Cloning the full repository..."
-    git clone --branch "$GIT_TAG" "$GIT_REPOSITORY" "$1"
+    git clone --branch "$GIT_TAG" "$GIT_REPOSITORY" "$SPDLOG_DIR"
 fi
 
-if [ $? -ne 0 ]; then
-    echo "Failed to clone the repository."
-    exit 1
-else
-    echo "Repository cloned successfully."
+cd "$SPDLOG_DIR"
+SRC_DIR="$(pwd)"
+DEBUG_BUILD_DIR="$SRC_DIR/$BUILD_DIR/Debug"
+RELEASE_BUILD_DIR="$SRC_DIR/$BUILD_DIR/Release"
+
+PLATFORM_FLAGS=()
+if [[ "$OSTYPE" == "darwin"* ]]; then
+    echo "macOS detected."
+    PLATFORM_FLAGS+=(-DCMAKE_OSX_ARCHITECTURES="arm64;x86_64")
 fi
 
-cd "$1" || { echo "Failed to navigate to the cloned directory."; exit 1; }
+echo "Configuring spdlog Release..."
+cmake -S "$SRC_DIR" -B "$RELEASE_BUILD_DIR" \
+      -DCMAKE_BUILD_TYPE=Release \
+      "${PLATFORM_FLAGS[@]}"
 
-if [ ! -d "$BUILD_DIR" ]; then
-    mkdir "$BUILD_DIR"
-fi
+echo "Building spdlog Release..."
+cmake --build "$RELEASE_BUILD_DIR" --parallel
 
-cd "$BUILD_DIR" || { echo "Failed to create or navigate to build directory."; exit 1; }
+echo "Configuring spdlog Debug..."
+cmake -S "$SRC_DIR" -B "$DEBUG_BUILD_DIR" \
+      -DCMAKE_BUILD_TYPE=Debug \
+      "${PLATFORM_FLAGS[@]}"
 
-echo "Configuring Release build..."
-cmake -DCMAKE_BUILD_TYPE=Release ..
-if [ $? -ne 0 ]; then
-    echo "Failed to configure Release build."
-    exit 1
-fi
+echo "Building spdlog Debug..."
+cmake --build "$DEBUG_BUILD_DIR" --parallel
 
-echo "Building Release binaries..."
-cmake --build . --config Release
-if [ $? -ne 0 ]; then
-    echo "Failed to build Release binaries."
-    exit 1
-else
-    echo "Release binaries built successfully."
-fi
-
-echo "Configuring Debug build..."
-cmake -DCMAKE_BUILD_TYPE=Debug ..
-if [ $? -ne 0 ]; then
-    echo "Failed to configure Debug build."
-    exit 1
-fi
-
-echo "Building Debug binaries..."
-cmake --build . --config Debug
-if [ $? -ne 0 ]; then
-    echo "Failed to build Debug binaries."
-    exit 1
-else
-    echo "Debug binaries built successfully."
-fi
-
-exit 0
+echo "spdlog build complete."

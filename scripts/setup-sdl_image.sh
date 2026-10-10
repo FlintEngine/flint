@@ -9,10 +9,9 @@ set -o pipefail
 
 GIT_REPOSITORY="https://github.com/libsdl-org/SDL_image.git"
 GIT_TAG="release-3.4.4"
-SDL_IMAGE_DIR="$1"
 BUILD_DIR="build"
 INSTALL_DIR="install"
-SDL_INSTALL_PREFIX="../sdl/install"
+SDL_IMAGE_DIR="$1"
 
 if [ -z "$SDL_IMAGE_DIR" ]; then
     echo "Usage: $0 <path_to_clone>"
@@ -20,7 +19,7 @@ if [ -z "$SDL_IMAGE_DIR" ]; then
 fi
 
 if [ -d "$SDL_IMAGE_DIR" ]; then
-    echo "SDL Image already cloned in $1."
+    echo "SDL_image already cloned in $SDL_IMAGE_DIR."
     exit 0
 fi
 
@@ -28,47 +27,46 @@ echo "Cloning SDL_image into $SDL_IMAGE_DIR..."
 git clone --recurse-submodules -j9 --branch "$GIT_TAG" --depth 1 "$GIT_REPOSITORY" "$SDL_IMAGE_DIR"
 
 cd "$SDL_IMAGE_DIR"
-mkdir -p "$BUILD_DIR"
-cd "$BUILD_DIR"
+SRC_DIR="$(pwd)"
+INSTALL_PREFIX="$SRC_DIR/$INSTALL_DIR"
+SDL_INSTALL_PREFIX="$SRC_DIR/../sdl/install"
+DEBUG_BUILD_DIR="$SRC_DIR/$BUILD_DIR/Debug"
+RELEASE_BUILD_DIR="$SRC_DIR/$BUILD_DIR/Release"
 
+PLATFORM_FLAGS=()
 if [[ "$OSTYPE" == "darwin"* ]]; then
-    echo "macOS detected. Configuring with macOS-specific flags..."
-    cmake -DBUILD_SHARED_LIBS=ON \
-          -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" \
-          -DCMAKE_PREFIX_PATH="$SDL_INSTALL_PREFIX" \
-          -DCMAKE_BUILD_TYPE=Debug \
-          -DCMAKE_INSTALL_PREFIX="../$INSTALL_DIR" ..
-else
-    echo "Linux or Windows detected. Configuring with default flags..."
-    cmake -DBUILD_SHARED_LIBS=ON \
-          -DCMAKE_PREFIX_PATH="$SDL_INSTALL_PREFIX" \
-          -DCMAKE_BUILD_TYPE=Debug \
-          -DCMAKE_INSTALL_PREFIX="../$INSTALL_DIR" ..
+    echo "macOS detected."
+    PLATFORM_FLAGS+=(-DCMAKE_OSX_ARCHITECTURES="arm64;x86_64")
 fi
+
+echo "Configuring SDL_image Debug..."
+cmake -S "$SRC_DIR" -B "$DEBUG_BUILD_DIR" \
+      -DBUILD_SHARED_LIBS=ON \
+      -DSDLIMAGE_AVIF=OFF \
+      -DCMAKE_PREFIX_PATH="$SDL_INSTALL_PREFIX" \
+      -DCMAKE_BUILD_TYPE=Debug \
+      -DCMAKE_INSTALL_PREFIX="$INSTALL_PREFIX" \
+      "${PLATFORM_FLAGS[@]}"
 
 echo "Building SDL_image Debug..."
-cmake --build . --config Debug
-echo "Installing SDL_image Debug..."
-cmake --install . --config Debug
+cmake --build "$DEBUG_BUILD_DIR" --parallel
 
-if [[ "$OSTYPE" == "darwin"* ]]; then
-    echo "macOS detected. Configuring with macOS-specific flags..."
-    cmake -DBUILD_SHARED_LIBS=OFF \
-          -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" \
-          -DCMAKE_PREFIX_PATH="$SDL_INSTALL_PREFIX" \
-          -DCMAKE_BUILD_TYPE=Release \
-          -DCMAKE_INSTALL_PREFIX="../$INSTALL_DIR" ..
-else
-    echo "Linux or Windows detected. Configuring with default flags..."
-    cmake -DBUILD_SHARED_LIBS=OFF \
-          -DCMAKE_PREFIX_PATH="$SDL_INSTALL_PREFIX" \
-          -DCMAKE_BUILD_TYPE=Release \
-          -DCMAKE_INSTALL_PREFIX="../$INSTALL_DIR" ..
-fi
+echo "Installing SDL_image Debug..."
+cmake --install "$DEBUG_BUILD_DIR"
+
+echo "Configuring SDL_image Release..."
+cmake -S "$SRC_DIR" -B "$RELEASE_BUILD_DIR" \
+      -DBUILD_SHARED_LIBS=OFF \
+      -DSDLIMAGE_AVIF=OFF \
+      -DCMAKE_PREFIX_PATH="$SDL_INSTALL_PREFIX" \
+      -DCMAKE_BUILD_TYPE=Release \
+      -DCMAKE_INSTALL_PREFIX="$INSTALL_PREFIX" \
+      "${PLATFORM_FLAGS[@]}"
 
 echo "Building SDL_image Release..."
-cmake --build . --config Release
+cmake --build "$RELEASE_BUILD_DIR" --parallel
+
 echo "Installing SDL_image Release..."
-cmake --install . --config Release
+cmake --install "$RELEASE_BUILD_DIR"
 
 echo "SDL_image build and installation complete."
