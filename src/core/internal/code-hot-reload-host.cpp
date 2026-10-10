@@ -170,7 +170,8 @@ namespace Flint::Internal {
           if (!m_stateManager->canInstallStateOps(newGameModule->stateOps,
                                                   newGameModule->stateOpsCount)) {
             FLINT_ENGINE_ERROR("Code hot reload rejected: "
-                               "game state layout changed");
+                               "game state size or alignment changed; "
+                               "restart required");
 
             m_loader->rejectReload();
             break;
