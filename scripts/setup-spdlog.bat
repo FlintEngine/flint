@@ -5,99 +5,83 @@
 @echo off
 setlocal
 
-:: Variables
 set "GIT_REPOSITORY=https://github.com/gabime/spdlog.git"
-set "SPDLOG_DIR=%~1"
 set "GIT_TAG=v1.17.0"
-set "GIT_SHALLOW=true"
-set "BUILD_DIR=build"
+set "SPDLOG_DIR=%~1"
+set "CONFIG=%~2"
 
-:: Check if Git is installed
-git --version >nul 2>&1
-if errorlevel 1 (
-    echo Git is not installed or not in PATH.
+if "%SPDLOG_DIR%"=="" (
+    echo Usage: %~nx0 ^<path_to_clone^> [Debug^|Release^|All]
     exit /b 1
 )
 
-:: Check if CMake is installed
-cmake --version >nul 2>&1
-if errorlevel 1 (
-    echo CMake is not installed or not in PATH.
+if "%CONFIG%"=="" set "CONFIG=All"
+
+if /I not "%CONFIG%"=="Debug" if /I not "%CONFIG%"=="Release" if /I not "%CONFIG%"=="All" (
+    echo Usage: %~nx0 ^<path_to_clone^> [Debug^|Release^|All]
     exit /b 1
 )
 
-:: Clone the repository
 if not exist "%SPDLOG_DIR%" (
-  if "%GIT_SHALLOW%"=="true" (
-      echo Performing a shallow clone of the repository...
-      git clone --branch "%GIT_TAG%" --depth 1 "%GIT_REPOSITORY%" "%1"
-  ) else (
-      echo Cloning the full repository...
-      git clone --branch "%GIT_TAG%" "%GIT_REPOSITORY%" "%1"
-  )
+    echo Cloning spdlog into %SPDLOG_DIR%...
+    git clone --branch "%GIT_TAG%" --depth 1 "%GIT_REPOSITORY%" "%SPDLOG_DIR%"
+    if errorlevel 1 exit /b 1
 ) else (
-    echo SpdLog already cloned in %~1
-    exit /b 1
+    echo spdlog already cloned in %SPDLOG_DIR%.
 )
 
-:: Check for errors
-if errorlevel 1 (
-    echo Failed to clone the repository.
-    exit /b 1
-) else (
-    echo Repository cloned successfully.
+set "BUILD_DIR=%SPDLOG_DIR%\build"
+
+if /I "%CONFIG%"=="Debug" (
+    call :build_debug
+    if errorlevel 1 exit /b 1
+    exit /b 0
 )
 
-:: Navigate to the cloned directory
-cd "%1"
-if errorlevel 1 (
-    echo Failed to navigate to the cloned directory.
-    exit /b 1
+if /I "%CONFIG%"=="Release" (
+    call :build_release
+    if errorlevel 1 exit /b 1
+    exit /b 0
 )
 
-:: Create build directory
-if not exist "%BUILD_DIR%" (
-    mkdir "%BUILD_DIR%"
-)
+call :build_debug
+if errorlevel 1 exit /b 1
 
-cd "%BUILD_DIR%"
-if errorlevel 1 (
-    echo Failed to create or navigate to build directory.
-    exit /b 1
-)
+call :build_release
+if errorlevel 1 exit /b 1
 
-:: Configure and build Release binaries
-echo Configuring Release build...
-cmake -DCMAKE_BUILD_TYPE=Release ..
-if errorlevel 1 (
-    echo Failed to configure Release build.
-    exit /b 1
-)
+exit /b 0
 
-echo Building Release binaries...
-cmake --build . --config Release
-if errorlevel 1 (
-    echo Failed to build Release binaries.
-    exit /b 1
-) else (
-    echo Release binaries built successfully.
-)
+:build_debug
+echo Configuring spdlog Debug...
+cmake -S "%SPDLOG_DIR%" -B "%BUILD_DIR%" ^
+    -DCMAKE_BUILD_TYPE=Debug ^
+    -DSPDLOG_BUILD_EXAMPLE=OFF ^
+    -DSPDLOG_BUILD_EXAMPLE_HO=OFF ^
+    -DSPDLOG_BUILD_TESTS=OFF ^
+    -DSPDLOG_BUILD_TESTS_HO=OFF ^
+    -DSPDLOG_BUILD_BENCH=OFF
+if errorlevel 1 exit /b 1
 
-:: Configure and build Debug binaries
-echo Configuring Debug build...
-cmake -DCMAKE_BUILD_TYPE=Debug ..
-if errorlevel 1 (
-    echo Failed to configure Debug build.
-    exit /b 1
-)
+echo Building spdlog Debug...
+cmake --build "%BUILD_DIR%" --config Debug --parallel
+if errorlevel 1 exit /b 1
 
-echo Building Debug binaries...
-cmake --build . --config Debug
-if errorlevel 1 (
-    echo Failed to build Debug binaries.
-    exit /b 1
-) else (
-    echo Debug binaries built successfully.
-)
+exit /b 0
 
-endlocal
+:build_release
+echo Configuring spdlog Release...
+cmake -S "%SPDLOG_DIR%" -B "%BUILD_DIR%" ^
+    -DCMAKE_BUILD_TYPE=Release ^
+    -DSPDLOG_BUILD_EXAMPLE=OFF ^
+    -DSPDLOG_BUILD_EXAMPLE_HO=OFF ^
+    -DSPDLOG_BUILD_TESTS=OFF ^
+    -DSPDLOG_BUILD_TESTS_HO=OFF ^
+    -DSPDLOG_BUILD_BENCH=OFF
+if errorlevel 1 exit /b 1
+
+echo Building spdlog Release...
+cmake --build "%BUILD_DIR%" --config Release --parallel
+if errorlevel 1 exit /b 1
+
+exit /b 0

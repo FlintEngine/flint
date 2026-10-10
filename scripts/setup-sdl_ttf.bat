@@ -8,48 +8,91 @@ setlocal
 set "GIT_REPOSITORY=https://github.com/libsdl-org/SDL_ttf.git"
 set "GIT_TAG=release-3.2.2"
 set "SDL_TTF_DIR=%~1"
-set "BUILD_DIR=build"
-set "INSTALL_DIR=install"
-set "SDL_INSTALL_PREFIX=..\sdl\install"
+set "CONFIG=%~2"
 
-:: Clone if directory doesn't exist
-if not exist "%SDL_TTF_DIR%" (
-    echo Cloning SDL_ttf into %SDL_TTF_DIR%...
-    git clone --recurse-submodules -j4 --branch %GIT_TAG% "%GIT_REPOSITORY%" "%SDL_TTF_DIR%"
-) else (
-    echo SDL ttf already cloned in %~1
+if "%SDL_TTF_DIR%"=="" (
+    echo Usage: %~nx0 ^<path_to_clone^> [Debug^|Release^|All]
     exit /b 1
 )
 
-:: Configure the project (only once)
-cd /d "%SDL_TTF_DIR%"
-if not exist "%BUILD_DIR%" mkdir "%BUILD_DIR%"
-cd "%BUILD_DIR%"
+if "%CONFIG%"=="" set "CONFIG=All"
 
-echo Configuring SDL_ttf Debug build...
-cmake -DBUILD_SHARED_LIBS=ON -DCMAKE_PREFIX_PATH=%SDL_INSTALL_PREFIX% -DCMAKE_BUILD_TYPE=Debug -DCMAKE_INSTALL_PREFIX=../%INSTALL_DIR% ..
+if /I not "%CONFIG%"=="Debug" if /I not "%CONFIG%"=="Release" if /I not "%CONFIG%"=="All" (
+    echo Usage: %~nx0 ^<path_to_clone^> [Debug^|Release^|All]
+    exit /b 1
+)
 
+for %%I in ("%SDL_TTF_DIR%\..\sdl\install") do (
+    set "SDL_INSTALL_PREFIX=%%~fI"
+)
+
+if not exist "%SDL_TTF_DIR%" (
+    echo Cloning SDL_ttf into %SDL_TTF_DIR%...
+    git clone --recurse-submodules --shallow-submodules --depth 1 -j4 --branch "%GIT_TAG%" "%GIT_REPOSITORY%" "%SDL_TTF_DIR%"
+    if errorlevel 1 exit /b 1
+) else (
+    echo SDL_ttf already cloned in %SDL_TTF_DIR%.
+)
+
+set "BUILD_DIR=%SDL_TTF_DIR%\build"
+set "INSTALL_DIR=%SDL_TTF_DIR%\install"
+
+if /I "%CONFIG%"=="Debug" (
+    call :build_debug
+    if errorlevel 1 exit /b 1
+    exit /b 0
+)
+
+if /I "%CONFIG%"=="Release" (
+    call :build_release
+    if errorlevel 1 exit /b 1
+    exit /b 0
+)
+
+call :build_debug
 if errorlevel 1 exit /b 1
 
-:: Build and install Debug
+call :build_release
+if errorlevel 1 exit /b 1
+
+exit /b 0
+
+:build_debug
+echo Configuring SDL_ttf Debug...
+cmake -S "%SDL_TTF_DIR%" -B "%BUILD_DIR%" ^
+    -DBUILD_SHARED_LIBS=ON ^
+    -DSDLTTF_SAMPLES=OFF ^
+    -DCMAKE_PREFIX_PATH="%SDL_INSTALL_PREFIX%" ^
+    -DCMAKE_BUILD_TYPE=Debug ^
+    -DCMAKE_INSTALL_PREFIX="%INSTALL_DIR%"
+if errorlevel 1 exit /b 1
+
 echo Building SDL_ttf Debug...
-cmake --build . --config Debug
+cmake --build "%BUILD_DIR%" --config Debug --parallel
 if errorlevel 1 exit /b 1
 
 echo Installing SDL_ttf Debug...
-cmake --install . --config Debug
+cmake --install "%BUILD_DIR%" --config Debug
 if errorlevel 1 exit /b 1
 
-:: Build and install Release
-echo Configuring SDL_ttf Release build...
-cmake -DBUILD_SHARED_LIBS=OFF -DCMAKE_PREFIX_PATH=%SDL_INSTALL_PREFIX% -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=../%INSTALL_DIR% ..
+exit /b 0
+
+:build_release
+echo Configuring SDL_ttf Release...
+cmake -S "%SDL_TTF_DIR%" -B "%BUILD_DIR%" ^
+    -DBUILD_SHARED_LIBS=OFF ^
+    -DSDLTTF_SAMPLES=OFF ^
+    -DCMAKE_PREFIX_PATH="%SDL_INSTALL_PREFIX%" ^
+    -DCMAKE_BUILD_TYPE=Release ^
+    -DCMAKE_INSTALL_PREFIX="%INSTALL_DIR%"
+if errorlevel 1 exit /b 1
 
 echo Building SDL_ttf Release...
-cmake --build . --config Release
+cmake --build "%BUILD_DIR%" --config Release --parallel
 if errorlevel 1 exit /b 1
 
 echo Installing SDL_ttf Release...
-cmake --install . --config Release
+cmake --install "%BUILD_DIR%" --config Release
 if errorlevel 1 exit /b 1
 
-endlocal
+exit /b 0

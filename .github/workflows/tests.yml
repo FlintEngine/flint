@@ -6,6 +6,7 @@ on:
   push:
     branches: [master]
   pull_request:
+    branches: [master]
   workflow_dispatch:
 
 concurrency:
@@ -14,27 +15,24 @@ concurrency:
 
 env:
   CMAKE_BUILD_PARALLEL_LEVEL: 4
+permissions:
+  contents: read
 
 jobs:
   test:
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
         include:
-          - name: Linux (Release)
+          - name: Linux
             os: ubuntu-24.04
-            config: Release
-          - name: macOS (Release)
+          - name: macOS
             os: macos-15
-            config: Release
-          - name: Windows (Release)
+          - name: Windows
             os: windows-2025
-            config: Release
-          - name: Windows (Debug)
-            os: windows-2025
-            config: Debug
 
     steps:
       - uses: actions/checkout@v4
@@ -90,14 +88,14 @@ jobs:
             vendor/spdlog
           key: vendor-${{ runner.os }}-${{ hashFiles('scripts/setup*') }}
 
-      - name: Build vendor libraries (Linux / macOS)
+      - name: Build vendor libraries
         if: steps.vendor-cache.outputs.cache-hit != 'true' && runner.os != 'Windows'
         shell: bash
         run: |
           chmod +x scripts/*.sh
           ./scripts/setup.sh
 
-      - name: Build vendor libraries (Windows)
+      - name: Build vendor libraries
         if: steps.vendor-cache.outputs.cache-hit != 'true' && runner.os == 'Windows'
         shell: cmd
         run: call scripts\setup.bat
@@ -108,10 +106,10 @@ jobs:
           if [ ! -f vendor/doctest/doctest.h ]; then
             mkdir -p vendor/doctest
             curl -sSfL -o vendor/doctest/doctest.h \
-              https://raw.githubusercontent.com/doctest/doctest/v2.4.12/doctest/doctest.h
+              https://raw.githubusercontent.com/doctest/doctest/v2.5.0/doctest/doctest.h
           fi
 
-      - name: Build (Linux / macOS)
+      - name: Generate Makefiles
         if: runner.os != 'Windows'
         shell: bash
         run: |
@@ -122,29 +120,108 @@ jobs:
             PREMAKE=vendor/bin/premake/premake5_linux
           fi
           "$PREMAKE" gmake2 --cc=clang
-          cfg=$(echo "${{ matrix.config }}" | tr '[:upper:]' '[:lower:]')
-          jobs=$(getconf _NPROCESSORS_ONLN)
-          make -j"$jobs" config="$cfg" FlintTests
-
-      - name: Build (Windows)
+      - name: Generate Visual Studio project
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: vendor\bin\premake\premake5.exe vs2022
+      - name: Build Debug
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          jobs=$(getconf _NPROCESSORS_ONLN 2>/dev/null || sysctl -n hw.ncpu)
+          make \
+            -j"$jobs" \
+            config=debug \
+            FlintTests
+      - name: Build Debug
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          vendor\bin\premake\premake5.exe vs2022
-          msbuild Flint.sln /t:FlintTests /p:Configuration=${{ matrix.config }} /p:Platform=x64 /m /nologo /v:m
+          msbuild Flint.sln `
+            /t:FlintTests `
+            /p:Configuration=Debug `
+            /p:Platform=x64 `
+            /m `
+            /nologo `
+            /v:m
 
-      - name: Run tests
+      - name: Run Debug tests
         shell: bash
         run: |
           if [ "$RUNNER_OS" = "Windows" ]; then
-            # Debug Flint.dll depends on the SDL / spdlog DLLs from the vendor builds.
-            for d in vendor/sdl vendor/sdl_image vendor/sdl_ttf vendor/sdl_mixer vendor/spdlog; do
-              export PATH="$PWD/$d/build/${{ matrix.config }}:$PATH"
+            for d in \
+              vendor/sdl \
+              vendor/sdl_image \
+              vendor/sdl_ttf \
+              vendor/sdl_mixer \
+              vendor/spdlog
+            do
+              export PATH="$PWD/$d/build/Debug:$PATH"
+            done
+          elif [ "$RUNNER_OS" = "Linux" ]; then
+            export LD_LIBRARY_PATH="$PWD/bin/Debug-linux-x86_64:$LD_LIBRARY_PATH"
+            for d in \
+              vendor/sdl \
+              vendor/sdl_image \
+              vendor/sdl_ttf \
+              vendor/sdl_mixer \
+              vendor/spdlog
+            do
+              export LD_LIBRARY_PATH="$PWD/$d/build/Debug:$LD_LIBRARY_PATH"
+            done
+          elif [ "$RUNNER_OS" = "macOS" ]; then
+            for d in \
+              vendor/sdl \
+              vendor/sdl_image \
+              vendor/sdl_ttf \
+              vendor/sdl_mixer \
+              vendor/spdlog
+            do
+              export DYLD_LIBRARY_PATH="$PWD/$d/build/Debug:$DYLD_LIBRARY_PATH"
             done
           fi
-          exe=$(find bin -type f \( -name FlintTests -o -name FlintTests.exe \) -path "*${{ matrix.config }}*" | head -n1)
+          exe=$(find bin -type f \
+            \( -name FlintTests -o -name FlintTests.exe \) \
+            -path "*Debug*" \
+            | head -n1)
           if [ -z "$exe" ]; then
-            echo "FlintTests executable not found under bin/"; find bin -maxdepth 3; exit 1
+            echo "Debug FlintTests executable not found."
+            find bin -maxdepth 3 -type f
+            exit 1
+          fi
+          echo "Running $exe"
+          "$exe"
+      - name: Build Release
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          jobs=$(getconf _NPROCESSORS_ONLN 2>/dev/null || sysctl -n hw.ncpu)
+          make \
+            -j"$jobs" \
+            config=release \
+            FlintTests
+      - name: Build Release
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          msbuild Flint.sln `
+            /t:FlintTests `
+            /p:Configuration=Release `
+            /p:Platform=x64 `
+            /m `
+            /nologo `
+            /v:m
+      - name: Run Release tests
+        shell: bash
+        run: |
+          exe=$(find bin -type f \
+            \( -name FlintTests -o -name FlintTests.exe \) \
+            -path "*Release*" \
+            | head -n1)
+          if [ -z "$exe" ]; then
+            echo "Release FlintTests executable not found."
+            find bin -maxdepth 3 -type f
+            exit 1
           fi
           echo "Running $exe"
           "$exe"
