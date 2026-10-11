@@ -129,6 +129,7 @@ namespace Flint {
   };
 
   struct CodeHotReloadConfig {
+      bool                               enabled = false;
       std::vector<std::filesystem::path> watchDirectories;
       std::vector<std::filesystem::path> excludePaths;
       ProcessCommand                     buildCommand;

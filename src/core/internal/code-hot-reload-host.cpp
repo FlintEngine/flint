@@ -91,7 +91,7 @@ namespace Flint::Internal {
 
     const auto &hotReloadConfig = application.getConfig().codeHotReload;
 
-    if (!hotReloadConfig.watchDirectories.empty() &&
+    if (hotReloadConfig.enabled && !hotReloadConfig.watchDirectories.empty() &&
         !hotReloadConfig.buildCommand.executable.empty()) {
       m_sourceBuildWatcher = std::make_unique<SourceBuildWatcher>(hotReloadConfig.watchDirectories,
                                                                   hotReloadConfig.excludePaths,
