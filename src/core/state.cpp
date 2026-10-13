@@ -162,7 +162,6 @@ namespace Flint {
       m_states.pop_back();
     }
     m_stateTypes.clear();
-    m_transitionQueue.clear();
   }
 
   const std::vector<std::unique_ptr<State>> &StateManager::getStates() const {
@@ -205,14 +204,24 @@ namespace Flint {
   bool StateManager::canInstallStateOps(const StateOps *operations, std::size_t count) const {
     for (std::size_t i = 0; i < count; ++i) {
       const auto &newOps = operations[i];
-
       const auto *currentOps = m_stateOpsRegistry.get(newOps.typeId);
 
       if (!currentOps) {
         continue;
       }
 
-      if (currentOps->size != newOps.size || currentOps->alignment != newOps.alignment) {
+      const bool layoutChanged = currentOps->size != newOps.size ||
+                                 currentOps->alignment != newOps.alignment;
+
+      if (!layoutChanged) {
+        continue;
+      }
+
+      const bool hasLiveInstance = std::any_of(
+          m_stateTypes.begin(), m_stateTypes.end(),
+          [&](const auto &entry) { return entry.second == newOps.typeId; });
+
+      if (hasLiveInstance) {
         return false;
       }
     }
