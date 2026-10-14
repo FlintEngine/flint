@@ -71,21 +71,40 @@ namespace Flint {
   class StateOpsRegistry {
     public:
       void registerOps(StateOps ops) {
-        m_operations[ops.typeId] = ops;
+        m_registeredOperations[ops.typeId] = ops;
+      }
+
+      void replaceModuleOps(const StateOps *operations, std::size_t count) {
+        std::unordered_map<StateTypeId, StateOps> next;
+        next.reserve(count);
+
+        for (std::size_t i = 0; i < count; ++i) {
+          next[operations[i].typeId] = operations[i];
+        }
+
+        m_moduleOperations = std::move(next);
       }
 
       [[nodiscard]] const StateOps *get(StateTypeId typeId) const {
-        const auto it = m_operations.find(typeId);
-
-        if (it == m_operations.end()) {
-          return nullptr;
+        if (const auto it = m_moduleOperations.find(typeId); it != m_moduleOperations.end()) {
+          return &it->second;
         }
 
-        return &it->second;
+        if (const auto it = m_registeredOperations.find(typeId);
+            it != m_registeredOperations.end()) {
+          return &it->second;
+        }
+
+        return nullptr;
+      }
+
+      [[nodiscard]] bool hasModuleOps(StateTypeId typeId) const {
+        return m_moduleOperations.contains(typeId);
       }
 
     private:
-      std::unordered_map<StateTypeId, StateOps> m_operations;
+      std::unordered_map<StateTypeId, StateOps> m_registeredOperations;
+      std::unordered_map<StateTypeId, StateOps> m_moduleOperations;
   };
 
 }

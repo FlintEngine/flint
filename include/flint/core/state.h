@@ -8,6 +8,7 @@
 #include <deque>
 #include <memory>
 #include <unordered_map>
+#include <unordered_set>
 #include <vector>
 
 namespace Flint {
@@ -199,7 +200,8 @@ namespace Flint {
       std::vector<std::unique_ptr<State>> m_states;
       std::deque<PendingTransition>       m_transitionQueue;
 
-      [[nodiscard]] const StateOps *getStateOps(const State *state) const;
+      std::unordered_set<StateTypeId> collectRequiredTypeIds() const;
+      [[nodiscard]] const StateOps   *getStateOps(const State *state) const;
 
       void dispatchOnEnter(State *state);
       void dispatchOnExit(State *state);

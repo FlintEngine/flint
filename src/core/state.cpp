@@ -4,8 +4,79 @@
 
 #include <algorithm>
 #include <stack>
+#include <unordered_set>
 
 namespace Flint {
+
+  namespace {
+    StateTypeId typeIdOf(const Flint::State &state) {
+      return Flint::hashStateTypeName(typeid(state).name());
+    }
+
+    const char *validateStateOpsTable(const StateOps *operations, std::size_t count) {
+      if (count == 0) {
+        return nullptr;
+      }
+
+      if (!operations) {
+        return "state operations table is null";
+      }
+
+      std::unordered_set<StateTypeId> seenTypeIds;
+      seenTypeIds.reserve(count);
+
+      for (std::size_t i = 0; i < count; ++i) {
+        const auto &ops = operations[i];
+
+        if (!ops.handleInput) {
+          return "handleInput callback is null";
+        }
+        if (!ops.update) {
+          return "update callback is null";
+        }
+        if (!ops.render) {
+          return "render callback is null";
+        }
+        if (!ops.onEnter) {
+          return "onEnter callback is null";
+        }
+        if (!ops.onExit) {
+          return "onExit callback is null";
+        }
+
+        if (!seenTypeIds.insert(ops.typeId).second) {
+          return "duplicate state type id in table";
+        }
+      }
+
+      return nullptr;
+    }
+  }
+
+  std::unordered_set<StateTypeId> StateManager::collectRequiredTypeIds() const {
+    std::unordered_set<StateTypeId> required;
+
+    for (const auto &[state, typeId] : m_stateTypes) {
+      if (m_stateOpsRegistry.hasModuleOps(typeId)) {
+        required.insert(typeId);
+      }
+    }
+
+    for (const auto &transition : m_transitionQueue) {
+      const bool carriesState = transition.type == TransitionType::PUSH ||
+                                transition.type == TransitionType::REPLACE;
+
+      if (carriesState && transition.state) {
+        const StateTypeId typeId = typeIdOf(*transition.state);
+
+        if (m_stateOpsRegistry.hasModuleOps(typeId)) {
+          required.insert(typeId);
+        }
+      }
+    }
+
+    return required;
+  }
 
   const StateOps *StateManager::getStateOps(const State *state) const {
     const auto typeIt = m_stateTypes.find(state);
@@ -202,26 +273,36 @@ namespace Flint {
   }
 
   bool StateManager::canInstallStateOps(const StateOps *operations, std::size_t count) const {
+    if (const char *problem = validateStateOpsTable(operations, count)) {
+      FLINT_ENGINE_ERROR("Rejected state operations: {}", problem);
+      return false;
+    }
+
+    std::unordered_map<StateTypeId, const StateOps *> incoming;
+    incoming.reserve(count);
     for (std::size_t i = 0; i < count; ++i) {
-      const auto &newOps = operations[i];
-      const auto *currentOps = m_stateOpsRegistry.get(newOps.typeId);
+      incoming.emplace(operations[i].typeId, &operations[i]);
+    }
 
-      if (!currentOps) {
-        continue;
+    for (const StateTypeId typeId : collectRequiredTypeIds()) {
+      const StateOps *currentOps = m_stateOpsRegistry.get(typeId);
+      const auto      it = incoming.find(typeId);
+
+      if (it == incoming.end()) {
+        FLINT_ENGINE_ERROR("Rejected state operations: state {:#x} is live or queued "
+                           "but missing from the new module",
+                           typeId);
+        return false;
       }
 
-      const bool layoutChanged = currentOps->size != newOps.size ||
-                                 currentOps->alignment != newOps.alignment;
+      const StateOps &newOps = *it->second;
 
-      if (!layoutChanged) {
-        continue;
-      }
-
-      const bool hasLiveInstance = std::any_of(
-          m_stateTypes.begin(), m_stateTypes.end(),
-          [&](const auto &entry) { return entry.second == newOps.typeId; });
-
-      if (hasLiveInstance) {
+      if (currentOps->size != newOps.size || currentOps->alignment != newOps.alignment) {
+        FLINT_ENGINE_ERROR("Rejected state operations: live state {:#x} "
+                           "changed size or alignment "
+                           "(size {} -> {}, align {} -> {})",
+                           typeId, currentOps->size, newOps.size, currentOps->alignment,
+                           newOps.alignment);
         return false;
       }
     }
@@ -230,9 +311,7 @@ namespace Flint {
   }
 
   void StateManager::installStateOps(const StateOps *operations, std::size_t count) {
-    for (std::size_t i = 0; i < count; ++i) {
-      m_stateOpsRegistry.registerOps(operations[i]);
-    }
+    m_stateOpsRegistry.replaceModuleOps(operations, count);
   }
 
   void StateManager::dispatchOnEnter(State *state) {
