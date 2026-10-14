@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2025-2026 Manuel Osorio
 #pragma once
 
+#include <chrono>
 #include <filesystem>
 #include <memory>
 #include <optional>
@@ -34,6 +35,8 @@ namespace Flint {
 
       [[nodiscard]] bool               isRunning() const;
       [[nodiscard]] std::optional<int> exitCode() const;
+
+      void terminate(std::chrono::milliseconds timeout = std::chrono::milliseconds(2000));
 
     private:
       struct Impl;
