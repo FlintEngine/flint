@@ -1,11 +1,6 @@
-<!--
-SPDX-FileCopyrightText: 2025-2026 Manuel Osorio
-SPDX-License-Identifier: MIT
--->
-
 # Legal & Licensing {#legal-and-licensing}
 
-Flint Engine's source code is distributed under the **MIT License**. See the [repository LICENSE](https://github.com/manuelosorio/flint-engine/blob/main/LICENSE) for the full permission notice, conditions, and disclaimer.
+Flint Engine's source code is distributed under the **MIT License**. See the [repository LICENSE](https://github.com/manuelosorio/flint-engine/blob/master/LICENSE) for the full permission notice, conditions, and disclaimer.
 
 ## Third-party components
 
@@ -13,7 +8,7 @@ Flint uses and builds against separately licensed libraries and assets. See the 
 
 ## Source licensing metadata
 
-The repository maintains machine-readable licensing metadata in [`REUSE.toml`](https://github.com/manuelosorio/flint-engine/blob/main/REUSE.toml) and license texts in [`LICENSES/`](https://github.com/manuelosorio/flint-engine/tree/main/LICENSES).
+The repository maintains machine-readable licensing metadata in [`REUSE.toml`](https://github.com/manuelosorio/flint-engine/blob/master/REUSE.toml) and license texts in [`LICENSES/`](https://github.com/manuelosorio/flint-engine/tree/master/LICENSES).
 
 ## Logos and branding
 

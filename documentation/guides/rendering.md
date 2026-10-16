@@ -1,7 +1,3 @@
-<!--
-SPDX-License-Identifier: MIT
-SPDX-FileCopyrightText:  2025-2026 Manuel Osorio
--->
 # Graphics and rendering {#rendering}
 
 > **Draft:** Confirm the public renderer contract and backend support against current Flint code.

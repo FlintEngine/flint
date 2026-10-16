@@ -1,7 +1,3 @@
-<!--
-SPDX-License-Identifier: MIT
-SPDX-FileCopyrightText:  2025-2026 Manuel Osorio
--->
 # State management {#state-management}
 
 > **Draft:** Verify all lifecycle callback names and transition behavior against current headers.

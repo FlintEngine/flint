@@ -1,7 +1,3 @@
-<!--
-SPDX-License-Identifier: MIT
-SPDX-FileCopyrightText:  2025-2026 Manuel Osorio
--->
 # Input and windows {#input-window}
 
 > **Draft:** API contracts and SDL integration examples are still needed.

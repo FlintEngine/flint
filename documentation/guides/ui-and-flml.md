@@ -1,7 +1,3 @@
-<!--
-SPDX-License-Identifier: MIT
-SPDX-FileCopyrightText:  2025-2026 Manuel Osorio
--->
 # UI and FLML {#ui-flml}
 
 > **Draft:** Public syntax, supported widgets, and tooling behavior must be verified before publishing examples.

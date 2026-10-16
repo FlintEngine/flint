@@ -1,7 +1,3 @@
-<!--
-SPDX-License-Identifier: MIT
-SPDX-FileCopyrightText:  2025-2026 Manuel Osorio
--->
 # Assets and packaging {#assets}
 
 > **Draft:** Verify paths, formats, and asset-loader APIs before adding sample code.
@@ -10,9 +6,6 @@ SPDX-FileCopyrightText:  2025-2026 Manuel Osorio
 
 **TODO:** Explain the public asset-loading interface and default file-system loader.
 
-## Packaging
-
-**TODO:** Describe Flint's package (`.pak`) format, package creation tooling, and runtime lookup rules.
 
 ## Reloading assets
 

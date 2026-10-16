@@ -1,7 +1,3 @@
-<!--
-SPDX-License-Identifier: MIT
-SPDX-FileCopyrightText:  2025-2026 Manuel Osorio
--->
 # Architecture and lifecycle {#architecture}
 
 > **Draft:** Describes intended documentation coverage. Verify call order and ownership against source before publishing an exact lifecycle diagram.

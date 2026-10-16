@@ -1,7 +1,3 @@
-<!--
-SPDX-License-Identifier: MIT
-SPDX-FileCopyrightText:  2025-2026 Manuel Osorio
--->
 # Examples {#examples}
 
 > **Draft:** This page is a placeholder for verified, runnable sample applications.

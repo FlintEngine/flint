@@ -12,6 +12,18 @@ SPDX-FileCopyrightText = "2026 Manuel Osorio"
 SPDX-License-Identifier = "LicenseRef-All-Rights-Reserved"
 
 [[annotations]]
+path = [
+    "documentation/index.md",
+    "documentation/guides/*.md",
+    "documentation/examples/*.md",
+    "documentation/legal/*.md",
+    "THIRD_PARTY_NOTICES.md"
+]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2025-2026 Manuel Osorio"
+SPDX-License-Identifier = "MIT"
+
+[[annotations]]
 path = "src/fonts/noto-sans-regular.cpp"
 precedence = "override"
 SPDX-FileCopyrightText = "2022 The Noto Project Authors (https://github.com/notofonts/latin-greek-cyrillic)"

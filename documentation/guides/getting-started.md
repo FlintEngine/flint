@@ -1,7 +1,3 @@
-<!--
-SPDX-License-Identifier: MIT
-SPDX-FileCopyrightText:  2025-2026 Manuel Osorio
--->
 # Getting started {#getting-started}
 
 > **Draft:** Fill in and test these steps on Windows, Linux, and macOS as supported.
