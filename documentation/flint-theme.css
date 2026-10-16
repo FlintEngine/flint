@@ -1,0 +1,57 @@
+/*
+SPDX-License-Identifier: MIT
+SPDX-FileCopyrightText:  2025-2026 Manuel Osorio
+*/
+html {
+  --primary-color: #e8792e;
+  --primary-dark-color: #c65b18;
+  --primary-light-color: #ffa15a;
+  --side-nav-fixed-width: 300px;
+  --content-maxwidth: 1100px;
+}
+
+@media (prefers-color-scheme: dark) {
+  html {
+    --primary-color: #e8792e !important;
+    --primary-dark-color: #c65b18 !important;
+    --primary-light-color: #ffa15a !important;
+  }
+}
+
+#projectrow {
+  display: block;
+}
+
+#projectlogo {
+  display: block;
+  padding: 12px 16px;
+}
+
+#projectlogo img {
+  display: block;
+  width: 180px;
+  max-width: 100%;
+  height: auto;
+}
+
+#projectalign {
+  display: none;
+}
+
+html:not(.dark-mode) #projectlogo img {
+  content: url("logo.svg");
+}
+
+html.dark-mode #projectlogo img {
+  content: url("logo-horizontal-reversed.svg");
+}
+
+html.dark-mode #projectlogo img {
+  content: url("logo-reversed.svg");
+}
+
+@media (prefers-color-scheme: dark) {
+  html:not(.light-mode) #projectlogo img {
+    content: url("logo-reversed.svg");
+  }
+}

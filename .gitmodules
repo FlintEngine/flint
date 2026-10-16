@@ -1,0 +1,3 @@
+[submodule "documentation/themes/doxygen-awesome"]
+	path = documentation/themes/doxygen-awesome
+	url = https://github.com/jothepro/doxygen-awesome-css.git
