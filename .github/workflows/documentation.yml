@@ -47,6 +47,9 @@ jobs:
         with:
           doxyfile-path: .doxygen
 
+      - name: Fix sitemap permissions
+        run: sudo chown "$(id -u):$(id -g)" docs/html/sitemap.xml
+
       - name: Clean sitemap
         shell: bash
         run: |
@@ -74,11 +77,7 @@ jobs:
 
               seen.add(loc.text)
 
-          tree.write(
-              path,
-              encoding="utf-8",
-              xml_declaration=True
-          )
+          tree.write(path, encoding="utf-8", xml_declaration=True)
 
           print(f"Unique URLs: {len(seen)}")
           print(f"Duplicates removed: {removed}")
