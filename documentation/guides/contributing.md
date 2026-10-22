@@ -1,4 +1,4 @@
-# Contributing to the documentation {#contributing-docs}
+# Contributing to the documentation {#contributing}
 
 ## Where documentation lives
 
