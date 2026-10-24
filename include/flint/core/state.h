@@ -93,7 +93,8 @@ namespace Flint {
         PUSH,    /**< Push a new state on top; current state pauses (onExit). */
         POP,     /**< Remove the top state; the state below resumes (onEnter). */
         REPLACE, /**< Replace the top state with a new one. */
-        CLEAR    /**< Remove all states from the stack. */
+        CLEAR,   /**< Remove all states from the stack. */
+        RESET    /**< Remove all states and push a new root state. */
       };
 
       /**
@@ -164,6 +165,13 @@ namespace Flint {
        * @brief Remove all states from the stack, calling onExit() on each.
        */
       void clearStates();
+
+      /**
+       * @brief Clears all states from the stack and pushes a new root state.
+       *
+       * @param state The new root state.
+       */
+      void resetStates(std::unique_ptr<State> state);
 
       /**
        * @brief Return read-only access to the full state deque.

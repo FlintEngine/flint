@@ -62,7 +62,8 @@ namespace Flint {
 
     for (const auto &transition : m_transitionQueue) {
       const bool carriesState = transition.type == TransitionType::PUSH ||
-                                transition.type == TransitionType::REPLACE;
+                                transition.type == TransitionType::REPLACE ||
+                                transition.type == TransitionType::RESET;
 
       if (carriesState && transition.state) {
         required.insert(typeIdOf(*transition.state));
@@ -183,8 +184,10 @@ namespace Flint {
   }
 
   void StateManager::queueTransition(TransitionType type, std::unique_ptr<State> newState) {
-    if ((type == TransitionType::PUSH || type == TransitionType::REPLACE) && !newState) {
-      FLINT_ENGINE_WARN("Attempted to queue a push or replace transition with a null state");
+    if ((type == TransitionType::PUSH || type == TransitionType::REPLACE ||
+         type == TransitionType::RESET) &&
+        !newState) {
+      FLINT_ENGINE_WARN("Attempted to queue a transition requiring a state with a null state");
       return;
     }
     m_transitionQueue.push_back(PendingTransition{type, std::move(newState)});
@@ -211,6 +214,9 @@ namespace Flint {
         case TransitionType::CLEAR:
           clearStates();
           break;
+        case TransitionType::RESET:
+          resetStates(std::move(transition.state));
+          break;
       }
     }
   }
@@ -226,6 +232,12 @@ namespace Flint {
       m_states.pop_back();
     }
     m_stateTypes.clear();
+    m_transitionQueue.clear();
+  }
+
+  void StateManager::resetStates(std::unique_ptr<State> state) {
+    clearStates();
+    pushState(std::move(state));
   }
 
   const std::vector<std::unique_ptr<State>> &StateManager::getStates() const {

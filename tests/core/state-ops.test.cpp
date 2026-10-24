@@ -236,3 +236,72 @@ TEST_CASE("module operations cannot incompatibly override a queued registered st
 
   CHECK_FALSE(manager.canInstallStateOps(&incoming, 1));
 }
+
+TEST_CASE("reset removes the entire stack and installs a new root state") {
+  Flint::StateManager manager;
+
+  manager.pushState(std::make_unique<DummyState>());
+  manager.pushState(std::make_unique<DummyState>());
+
+  auto  newRoot = std::make_unique<DummyState>();
+  auto *expectedRoot = newRoot.get();
+
+  manager.queueTransition(Flint::StateManager::TransitionType::RESET, std::move(newRoot));
+
+  manager.applyTransitions();
+
+  CHECK(manager.getStates().size() == 1);
+  CHECK(manager.currentState() == expectedRoot);
+}
+
+TEST_CASE("a queued reset state's type participates in module compatibility checks") {
+  Flint::StateManager manager;
+
+  manager.registerStateType<DummyState>();
+
+  manager.queueTransition(Flint::StateManager::TransitionType::RESET,
+                          std::make_unique<DummyState>());
+
+  auto incoming = makeValidOps(Flint::stateTypeId<DummyState>());
+  incoming.size = sizeof(DummyState) + 8;
+
+  CHECK_FALSE(manager.canInstallStateOps(&incoming, 1));
+}
+
+namespace {
+  struct QueueOnExitState : Flint::State {
+      explicit QueueOnExitState(Flint::StateManager &manager)
+        : manager(manager) {
+      }
+
+      void handleInput(Flint::IWindow &) override {
+      }
+
+      void update(float) override {
+      }
+
+      void render(Flint::GPURenderer &, Flint::IWindow &) override {
+      }
+
+      void onExit() override {
+        manager.queueTransition(Flint::StateManager::TransitionType::PUSH,
+                                std::make_unique<DummyState>());
+      }
+
+      Flint::StateManager &manager;
+  };
+}
+
+TEST_CASE("clearStates discards transitions queued during onExit") {
+  Flint::StateManager manager;
+
+  manager.pushState(std::make_unique<QueueOnExitState>(manager));
+
+  manager.clearStates();
+
+  CHECK(manager.empty());
+
+  manager.applyTransitions();
+
+  CHECK(manager.empty());
+}
