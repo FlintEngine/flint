@@ -6,9 +6,9 @@
 
 #include <filesystem>
 #include <string>
+#include <vector>
 
 namespace Flint {
-  // struct BuildCommand;
 
   /**
    * @brief Selects which GPU backend Flint should initialize.

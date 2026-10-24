@@ -205,6 +205,10 @@ namespace Flint {
 
   void Application::initializeCodeHotReload() {
 #if defined(FLINT_ENABLE_CODE_HOT_RELOAD)
+    if (!m_config.codeHotReload.enabled) {
+      return;
+    }
+
     m_codeHotReloadHost = std::make_unique<Internal::CodeHotReloadHost>();
 
     if (!m_codeHotReloadHost->initialize(*this, m_stateManager)) {
