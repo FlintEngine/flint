@@ -210,3 +210,29 @@ TEST_CASE("module operations override permanent operations and fall back when re
   REQUIRE(registry.get(1) != nullptr);
   CHECK(registry.get(1)->size == 64);
 }
+
+TEST_CASE("module operations cannot incompatibly override a live registered state") {
+  Flint::StateManager manager;
+
+  manager.registerStateType<DummyState>();
+  manager.pushState(std::make_unique<DummyState>());
+
+  auto incoming = makeValidOps(Flint::stateTypeId<DummyState>());
+  incoming.size = sizeof(DummyState) + 8;
+
+  CHECK_FALSE(manager.canInstallStateOps(&incoming, 1));
+}
+
+TEST_CASE("module operations cannot incompatibly override a queued registered state") {
+  Flint::StateManager manager;
+
+  manager.registerStateType<DummyState>();
+
+  manager.queueTransition(Flint::StateManager::TransitionType::PUSH,
+                          std::make_unique<DummyState>());
+
+  auto incoming = makeValidOps(Flint::stateTypeId<DummyState>());
+  incoming.size = sizeof(DummyState) + 8;
+
+  CHECK_FALSE(manager.canInstallStateOps(&incoming, 1));
+}

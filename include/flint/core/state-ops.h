@@ -7,6 +7,7 @@
 #include <string_view>
 #include <typeinfo>
 #include <unordered_map>
+#include <utility>
 
 namespace Flint {
 
@@ -16,7 +17,7 @@ namespace Flint {
 
   using StateTypeId = std::uint64_t;
 
-  inline StateTypeId hashStateTypeName(std::string_view name) {
+  [[nodiscard]] constexpr StateTypeId hashStateTypeName(std::string_view name) {
     StateTypeId hash = 14695981039346656037ull;
 
     for (const char character : name) {

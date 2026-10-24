@@ -57,9 +57,7 @@ namespace Flint {
     std::unordered_set<StateTypeId> required;
 
     for (const auto &[state, typeId] : m_stateTypes) {
-      if (m_stateOpsRegistry.hasModuleOps(typeId)) {
-        required.insert(typeId);
-      }
+      required.insert(typeId);
     }
 
     for (const auto &transition : m_transitionQueue) {
@@ -67,14 +65,9 @@ namespace Flint {
                                 transition.type == TransitionType::REPLACE;
 
       if (carriesState && transition.state) {
-        const StateTypeId typeId = typeIdOf(*transition.state);
-
-        if (m_stateOpsRegistry.hasModuleOps(typeId)) {
-          required.insert(typeId);
-        }
+        required.insert(typeIdOf(*transition.state));
       }
     }
-
     return required;
   }
 
@@ -288,9 +281,22 @@ namespace Flint {
       const StateOps *currentOps = m_stateOpsRegistry.get(typeId);
       const auto      it = incoming.find(typeId);
 
-      if (it == incoming.end()) {
+      const bool currentlyModuleOwned = m_stateOpsRegistry.hasModuleOps(typeId);
+
+      if (currentlyModuleOwned && it == incoming.end()) {
         FLINT_ENGINE_ERROR("Rejected state operations: state {:#x} is live or queued "
                            "but missing from the new module",
+                           typeId);
+        return false;
+      }
+
+      if (it == incoming.end()) {
+        continue;
+      }
+
+      if (!currentOps) {
+        FLINT_ENGINE_ERROR("Rejected state operations: live or queued state {:#x} "
+                           "cannot be safely adopted by the module",
                            typeId);
         return false;
       }
