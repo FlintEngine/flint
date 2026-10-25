@@ -169,9 +169,7 @@ namespace Flint::Internal {
 
           if (!m_stateManager->canInstallStateOps(newGameModule->stateOps,
                                                   newGameModule->stateOpsCount)) {
-            FLINT_ENGINE_ERROR("Code hot reload rejected: "
-                               "game state size or alignment changed; "
-                               "restart required");
+            FLINT_ENGINE_ERROR("Code hot reload rejected: incompatible state operations");
 
             m_loader->rejectReload();
             break;
