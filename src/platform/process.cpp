@@ -47,6 +47,7 @@ namespace Flint {
       }
 #else
       pid_t processId = -1;
+      pid_t processGroupId = -1;
 
       void recordStatus(int status) {
         if (WIFEXITED(status)) {
@@ -57,6 +58,51 @@ namespace Flint {
           result = -1;
         }
       }
+
+      [[nodiscard]] bool processGroupExists() const {
+        if (processGroupId <= 0) {
+          return false;
+        }
+
+        if (kill(-processGroupId, 0) == 0) {
+          return true;
+        }
+
+        return errno == EPERM;
+      }
+
+      bool reapChild() {
+        if (processId <= 0) {
+          return true;
+        }
+
+        int status = 0;
+
+        while (true) {
+          const pid_t reaped = waitpid(processId, &status, WNOHANG);
+
+          if (reaped == processId) {
+            recordStatus(status);
+            processId = -1;
+            return true;
+          }
+
+          if (reaped == 0) {
+            return false;
+          }
+
+          if (errno == EINTR) {
+            continue;
+          }
+
+          if (!result) {
+            result = -1;
+          }
+
+          processId = -1;
+          return true;
+        }
+      }
 #endif
 
       bool               running = false;
@@ -64,6 +110,7 @@ namespace Flint {
 
       ~Impl() {
         terminate(std::chrono::milliseconds(2000));
+
 #ifdef _WIN32
         closeProcessHandles();
         closeJob();
@@ -71,11 +118,11 @@ namespace Flint {
       }
 
       void terminate(std::chrono::milliseconds timeout) {
+#ifdef _WIN32
         if (!running) {
           return;
         }
 
-#ifdef _WIN32
         TerminateJobObject(job, 1);
 
         const auto waitMs = static_cast<DWORD>(timeout.count());
@@ -89,19 +136,23 @@ namespace Flint {
 
         closeProcessHandles();
         closeJob();
+
+        running = false;
 #else
-        const auto reapWithin = [&](std::chrono::milliseconds limit) {
+        if (!running && processId <= 0 && processGroupId <= 0) {
+          return;
+        }
+        const auto waitForShutdown = [&](std::chrono::milliseconds limit) {
           const auto deadline = std::chrono::steady_clock::now() + limit;
 
           do {
-            int         status = 0;
-            const pid_t reaped = waitpid(processId, &status, WNOHANG);
+            reapChild();
 
-            if (reaped == processId) {
-              recordStatus(status);
-              return true;
-            }
-            if (reaped < 0 && errno != EINTR) {
+            const bool childGone = processId <= 0;
+            const bool groupGone = !processGroupExists();
+
+            if (childGone && groupGone) {
+              processGroupId = -1;
               return true;
             }
 
@@ -111,17 +162,28 @@ namespace Flint {
           return false;
         };
 
-        kill(-processId, SIGTERM);
-
-        if (!reapWithin(timeout)) {
-          kill(-processId, SIGKILL);
-          reapWithin(std::chrono::milliseconds(500));
+        if (processGroupId > 0 && processGroupExists()) {
+          kill(-processGroupId, SIGTERM);
+        } else if (processId > 0) {
+          kill(processId, SIGTERM);
         }
 
-        processId = -1;
-#endif
+        if (!waitForShutdown(timeout)) {
+          if (processGroupId > 0 && processGroupExists()) {
+            kill(-processGroupId, SIGKILL);
+          } else if (processId > 0) {
+            kill(processId, SIGKILL);
+          }
 
+          waitForShutdown(std::chrono::milliseconds(500));
+        }
+
+        reapChild();
+
+        processId = -1;
+        processGroupId = -1;
         running = false;
+#endif
       }
   };
 
@@ -176,10 +238,12 @@ namespace Flint {
 
     JOBOBJECT_EXTENDED_LIMIT_INFORMATION limits{};
     limits.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
+
     if (!SetInformationJobObject(job, JobObjectExtendedLimitInformation, &limits, sizeof(limits))) {
       CloseHandle(job);
       return false;
     }
+
     const BOOL created = CreateProcessW(
         executable.c_str(), commandLine.data(), nullptr, nullptr, FALSE, CREATE_SUSPENDED, nullptr,
         workingDirectoryString.empty() ? nullptr : workingDirectoryString.c_str(), &startupInfo,
@@ -234,29 +298,51 @@ namespace Flint {
     const std::string workingDirectoryString = workingDirectory.string();
 
     posix_spawn_file_actions_t actions;
-    posix_spawn_file_actions_init(&actions);
+
+    if (posix_spawn_file_actions_init(&actions) != 0) {
+      return false;
+    }
 
     if (!workingDirectoryString.empty()) {
-      posix_spawn_file_actions_addchdir_np(&actions, workingDirectoryString.c_str());
+      if (posix_spawn_file_actions_addchdir_np(&actions, workingDirectoryString.c_str()) != 0) {
+        posix_spawn_file_actions_destroy(&actions);
+        return false;
+      }
     }
 
     posix_spawnattr_t attributes;
-    posix_spawnattr_init(&attributes);
-    posix_spawnattr_setflags(&attributes, POSIX_SPAWN_SETPGROUP);
-    posix_spawnattr_setpgroup(&attributes, 0);
 
-    pid_t     processId = -1;
+    if (posix_spawnattr_init(&attributes) != 0) {
+      posix_spawn_file_actions_destroy(&actions);
+      return false;
+    }
+
+    if (posix_spawnattr_setflags(&attributes, POSIX_SPAWN_SETPGROUP) != 0) {
+      posix_spawnattr_destroy(&attributes);
+      posix_spawn_file_actions_destroy(&actions);
+      return false;
+    }
+
+    if (posix_spawnattr_setpgroup(&attributes, 0) != 0) {
+      posix_spawnattr_destroy(&attributes);
+      posix_spawn_file_actions_destroy(&actions);
+      return false;
+    }
+
+    pid_t processId = -1;
+
     const int error = posix_spawnp(&processId, argumentPointers.front(), &actions, &attributes,
                                    argumentPointers.data(), environ);
 
-    posix_spawn_file_actions_destroy(&actions);
     posix_spawnattr_destroy(&attributes);
+    posix_spawn_file_actions_destroy(&actions);
 
     if (error != 0) {
       return false;
     }
 
     m_impl->processId = processId;
+    m_impl->processGroupId = processId;
     m_impl->running = true;
 
     return true;
@@ -307,27 +393,18 @@ namespace Flint {
 
 #else
 
-    int         status = 0;
-    const pid_t waitResult = waitpid(m_impl->processId, &status, WNOHANG);
+    m_impl->reapChild();
 
-    if (waitResult == 0) {
+    if (m_impl->processId > 0) {
       return;
     }
 
-    if (waitResult < 0) {
-      if (errno == EINTR) {
-        return;
-      }
-
-      m_impl->processId = -1;
-      m_impl->running = false;
-      m_impl->result = -1;
+    if (m_impl->processGroupExists()) {
       return;
     }
 
-    m_impl->processId = -1;
+    m_impl->processGroupId = -1;
     m_impl->running = false;
-    m_impl->recordStatus(status);
 
 #endif
   }
@@ -339,5 +416,4 @@ namespace Flint {
   std::optional<int> Process::exitCode() const {
     return m_impl ? m_impl->result : std::nullopt;
   }
-
 }

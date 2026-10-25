@@ -1,0 +1,161 @@
+// SPDX-License-Identifier: MIT
+// SPDX-FileCopyrightText: 2025-2026 Manuel Osorio
+#include "flint/platform/process.h"
+
+#include <doctest.h>
+
+#ifndef _WIN32
+
+  #include <cerrno>
+  #include <chrono>
+  #include <csignal>
+  #include <filesystem>
+  #include <fstream>
+  #include <thread>
+
+  #include <sys/types.h>
+  #include <unistd.h>
+
+using namespace std::chrono_literals;
+
+namespace {
+
+  bool waitUntil(const auto &predicate, std::chrono::milliseconds timeout = 1000ms) {
+    const auto deadline = std::chrono::steady_clock::now() + timeout;
+
+    do {
+      if (predicate()) {
+        return true;
+      }
+
+      std::this_thread::sleep_for(10ms);
+    } while (std::chrono::steady_clock::now() < deadline);
+
+    return predicate();
+  }
+
+  bool processExists(pid_t pid) {
+    if (pid <= 0) {
+      return false;
+    }
+
+    errno = 0;
+
+    if (kill(pid, 0) == 0) {
+      return true;
+    }
+
+    return errno == EPERM;
+  }
+
+  pid_t readPid(const std::filesystem::path &path) {
+    std::ifstream file(path);
+
+    pid_t pid = -1;
+    file >> pid;
+
+    return pid;
+  }
+
+  std::filesystem::path makePidFile(const char *name) {
+    return std::filesystem::temp_directory_path() /
+           (std::string("flint-") + name + "-" + std::to_string(getpid()) + ".pid");
+  }
+
+}
+
+TEST_CASE("Process retains ownership when root exits before descendant") {
+  const auto pidFile = makePidFile("process-group");
+  std::filesystem::remove(pidFile);
+
+  pid_t childPid = -1;
+
+  {
+    Flint::Process process;
+
+    const std::string command = "sleep 30 & echo $! > " + pidFile.string() + "; exit 0";
+
+    REQUIRE(process.start("/bin/sh", {"-c", command}, {}));
+
+    REQUIRE(waitUntil([&] { return std::filesystem::exists(pidFile); }));
+
+    childPid = readPid(pidFile);
+    REQUIRE(childPid > 0);
+    REQUIRE(processExists(childPid));
+
+    const auto deadline = std::chrono::steady_clock::now() + 250ms;
+
+    while (std::chrono::steady_clock::now() < deadline) {
+      process.update();
+      std::this_thread::sleep_for(10ms);
+    }
+
+    CHECK(process.isRunning());
+    CHECK(processExists(childPid));
+  }
+
+  const bool childGone = waitUntil([&] { return !processExists(childPid); }, 1000ms);
+
+  CHECK(childGone);
+
+  if (!childGone && childPid > 0) {
+    kill(childPid, SIGKILL);
+  }
+
+  std::filesystem::remove(pidFile);
+}
+
+TEST_CASE("Process escalates to SIGKILL when descendant ignores SIGTERM") {
+  const auto pidFile = makePidFile("process-sigkill");
+  std::filesystem::remove(pidFile);
+
+  Flint::Process process;
+
+  const std::string command = "/bin/sh -c '"
+                              "trap \"\" TERM; "
+                              "echo $$ > " +
+                              pidFile.string() +
+                              "; "
+                              "while :; do sleep 1; done"
+                              "' & "
+                              "exit 0";
+
+  REQUIRE(process.start("/bin/sh", {"-c", command}, {}));
+
+  REQUIRE(waitUntil([&] { return std::filesystem::exists(pidFile); }));
+
+  const pid_t childPid = readPid(pidFile);
+
+  REQUIRE(childPid > 0);
+  REQUIRE(processExists(childPid));
+
+  const auto deadline = std::chrono::steady_clock::now() + 250ms;
+
+  while (std::chrono::steady_clock::now() < deadline) {
+    process.update();
+    std::this_thread::sleep_for(10ms);
+  }
+
+  REQUIRE(process.isRunning());
+
+  REQUIRE(kill(childPid, SIGTERM) == 0);
+
+  std::this_thread::sleep_for(50ms);
+
+  REQUIRE(processExists(childPid));
+
+  process.terminate(100ms);
+
+  const bool childGone = waitUntil([&] { return !processExists(childPid); }, 1000ms);
+
+  CHECK(childGone);
+  CHECK_FALSE(process.isRunning());
+
+  if (!childGone && childPid > 0) {
+    kill(childPid, SIGKILL);
+  }
+
+  std::filesystem::remove(pidFile);
+}
+
+#endif
