@@ -31,6 +31,39 @@ namespace {
         .onExit = noopState,
     };
   }
+
+  struct DummyState : Flint::State {
+      void handleInput(Flint::IWindow &) override {
+      }
+
+      void update(float) override {
+      }
+
+      void render(Flint::GPURenderer &, Flint::IWindow &) override {
+      }
+  };
+
+  struct QueueOnEnterState : Flint::State {
+      explicit QueueOnEnterState(Flint::StateManager &manager)
+        : manager(manager) {
+      }
+
+      void handleInput(Flint::IWindow &) override {
+      }
+
+      void update(float) override {
+      }
+
+      void render(Flint::GPURenderer &, Flint::IWindow &) override {
+      }
+
+      void onEnter() override {
+        manager.queueTransition(Flint::StateManager::TransitionType::PUSH,
+                                std::make_unique<DummyState>());
+      }
+
+      Flint::StateManager &manager;
+  };
 }
 
 TEST_CASE("canInstallStateOps accepts a valid table") {
@@ -100,17 +133,6 @@ TEST_CASE("a size or alignment change is allowed when no instance is live") {
 
   CHECK(manager.canInstallStateOps(&changed, 1));
 }
-
-struct DummyState : Flint::State {
-    void handleInput(Flint::IWindow &) override {
-    }
-
-    void update(float) override {
-    }
-
-    void render(Flint::GPURenderer &, Flint::IWindow &) override {
-    }
-};
 
 TEST_CASE("a size or alignment change is rejected while an instance is live") {
   Flint::StateManager manager;
@@ -304,4 +326,148 @@ TEST_CASE("clearStates discards transitions queued during onExit") {
   manager.applyTransitions();
 
   CHECK(manager.empty());
+}
+
+TEST_CASE("CLEAR preserves transitions already queued behind it") {
+  Flint::StateManager manager;
+
+  manager.pushState(std::make_unique<DummyState>());
+
+  auto  newRoot = std::make_unique<DummyState>();
+  auto *expectedRoot = newRoot.get();
+
+  manager.queueTransition(Flint::StateManager::TransitionType::CLEAR, nullptr);
+
+  manager.queueTransition(Flint::StateManager::TransitionType::PUSH, std::move(newRoot));
+
+  manager.applyTransitions();
+
+  CHECK(manager.getStates().size() == 1);
+  CHECK(manager.currentState() == expectedRoot);
+}
+
+TEST_CASE("RESET preserves transitions already queued behind it") {
+  Flint::StateManager manager;
+
+  manager.pushState(std::make_unique<DummyState>());
+
+  auto newRoot = std::make_unique<DummyState>();
+  auto overlay = std::make_unique<DummyState>();
+
+  auto *expectedRoot = newRoot.get();
+  auto *expectedOverlay = overlay.get();
+
+  manager.queueTransition(Flint::StateManager::TransitionType::RESET, std::move(newRoot));
+
+  manager.queueTransition(Flint::StateManager::TransitionType::PUSH, std::move(overlay));
+
+  manager.applyTransitions();
+
+  REQUIRE(manager.getStates().size() == 2);
+
+  CHECK(manager.getStates()[0].get() == expectedRoot);
+  CHECK(manager.getStates()[1].get() == expectedOverlay);
+  CHECK(manager.currentState() == expectedOverlay);
+}
+
+TEST_CASE("CLEAR preserves existing transitions but discards transitions queued during onExit") {
+  Flint::StateManager manager;
+
+  manager.pushState(std::make_unique<QueueOnExitState>(manager));
+
+  auto  expected = std::make_unique<DummyState>();
+  auto *expectedState = expected.get();
+
+  manager.queueTransition(Flint::StateManager::TransitionType::CLEAR, nullptr);
+
+  manager.queueTransition(Flint::StateManager::TransitionType::PUSH, std::move(expected));
+
+  manager.applyTransitions();
+  REQUIRE(manager.getStates().size() == 1);
+  CHECK(manager.currentState() == expectedState);
+}
+
+TEST_CASE("RESET preserves transitions queued by the new root during onEnter") {
+  Flint::StateManager manager;
+
+  manager.pushState(std::make_unique<DummyState>());
+
+  auto  newRoot = std::make_unique<QueueOnEnterState>(manager);
+  auto *expectedRoot = newRoot.get();
+
+  manager.queueTransition(Flint::StateManager::TransitionType::RESET, std::move(newRoot));
+
+  manager.applyTransitions();
+
+  REQUIRE(manager.getStates().size() == 2);
+
+  CHECK(manager.getStates()[0].get() == expectedRoot);
+  CHECK(manager.currentState() != expectedRoot);
+}
+
+namespace {
+  struct TaggedState : Flint::State {
+      explicit TaggedState(int id)
+        : id(id) {
+      }
+
+      void handleInput(Flint::IWindow &) override {
+      }
+
+      void update(float) override {
+      }
+
+      void render(Flint::GPURenderer &, Flint::IWindow &) override {
+      }
+
+      int id;
+  };
+
+  struct QueueTaggedOnEnterState : Flint::State {
+      explicit QueueTaggedOnEnterState(Flint::StateManager &manager)
+        : manager(manager) {
+      }
+
+      void handleInput(Flint::IWindow &) override {
+      }
+
+      void update(float) override {
+      }
+
+      void render(Flint::GPURenderer &, Flint::IWindow &) override {
+      }
+
+      void onEnter() override {
+        manager.queueTransition(Flint::StateManager::TransitionType::PUSH,
+                                std::make_unique<TaggedState>(2));
+      }
+
+      Flint::StateManager &manager;
+  };
+}
+
+TEST_CASE("RESET preserves FIFO order before transitions queued by new root") {
+  Flint::StateManager manager;
+
+  manager.pushState(std::make_unique<DummyState>());
+
+  manager.queueTransition(Flint::StateManager::TransitionType::RESET,
+                          std::make_unique<QueueTaggedOnEnterState>(manager));
+
+  manager.queueTransition(Flint::StateManager::TransitionType::PUSH,
+                          std::make_unique<TaggedState>(1));
+
+  manager.applyTransitions();
+
+  REQUIRE(manager.getStates().size() == 3);
+
+  const auto *first = dynamic_cast<TaggedState *>(manager.getStates()[1].get());
+
+  const auto *second = dynamic_cast<TaggedState *>(manager.getStates()[2].get());
+
+  REQUIRE(first != nullptr);
+  REQUIRE(second != nullptr);
+
+  CHECK(first->id == 1);
+  CHECK(second->id == 2);
 }

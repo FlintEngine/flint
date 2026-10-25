@@ -212,11 +212,35 @@ namespace Flint {
           break;
 
         case TransitionType::CLEAR:
-          clearStates();
-          break;
+          {
+            auto pendingTransitions = std::move(m_transitionQueue);
+            m_transitionQueue.clear();
+
+            clearStates();
+
+            m_transitionQueue = std::move(pendingTransitions);
+
+            break;
+          }
+
         case TransitionType::RESET:
-          resetStates(std::move(transition.state));
-          break;
+          {
+            auto pendingTransitions = std::move(m_transitionQueue);
+            m_transitionQueue.clear();
+
+            resetStates(std::move(transition.state));
+
+            auto newTransitions = std::move(m_transitionQueue);
+
+            m_transitionQueue = std::move(pendingTransitions);
+
+            while (!newTransitions.empty()) {
+              m_transitionQueue.push_back(std::move(newTransitions.front()));
+              newTransitions.pop_front();
+            }
+
+            break;
+          }
       }
     }
   }
