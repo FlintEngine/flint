@@ -39,6 +39,21 @@ namespace Flint {
         processInfo = {};
       }
 
+      [[nodiscard]] bool jobHasActiveProcesses() const {
+        if (!job) {
+          return false;
+        }
+
+        JOBOBJECT_BASIC_ACCOUNTING_INFORMATION accounting{};
+
+        if (!QueryInformationJobObject(job, JobObjectBasicAccountingInformation, &accounting,
+                                       sizeof(accounting), nullptr)) {
+          return false;
+        }
+
+        return accounting.ActiveProcesses > 0;
+      }
+
       void closeJob() {
         if (job) {
           CloseHandle(job);
@@ -245,7 +260,7 @@ namespace Flint {
     }
 
     const BOOL created = CreateProcessW(
-        executable.c_str(), commandLine.data(), nullptr, nullptr, FALSE, CREATE_SUSPENDED, nullptr,
+        nullptr, commandLine.data(), nullptr, nullptr, FALSE, CREATE_SUSPENDED, nullptr,
         workingDirectoryString.empty() ? nullptr : workingDirectoryString.c_str(), &startupInfo,
         &processInfo);
 
@@ -385,14 +400,17 @@ namespace Flint {
       return;
     }
 
-    m_impl->closeProcessHandles();
-    m_impl->closeJob();
-
-    m_impl->running = false;
     m_impl->result = static_cast<int>(exitCode);
 
-#else
+    if (m_impl->jobHasActiveProcesses()) {
+      return;
+    }
 
+    m_impl->closeProcessHandles();
+    m_impl->closeJob();
+    m_impl->running = false;
+
+#else
     m_impl->reapChild();
 
     if (m_impl->processId > 0) {
