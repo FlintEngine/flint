@@ -11,24 +11,43 @@
 #include <utility>
 
 namespace Flint::Internal {
+  namespace {
+    std::filesystem::path normalizePath(std::filesystem::path path) {
+      path = path.lexically_normal();
+
+      while (!path.empty() && path.filename().empty()) {
+        const auto parent = path.parent_path();
+
+        if (parent == path) {
+          break;
+        }
+
+        path = parent;
+      }
+
+      return path;
+    }
+  }
+
   SourceBuildWatcher::SourceBuildWatcher(std::vector<std::filesystem::path> watchDirectories,
                                          std::vector<std::filesystem::path> excludePaths,
                                          ProcessCommand                     buildCommand)
     : m_watchDirectories(std::move(watchDirectories)),
       m_excludePaths(std::move(excludePaths)),
       m_buildCommand(std::move(buildCommand)) {
-    if (m_buildCommand.workingDirectory.is_relative()) {
+    if (m_buildCommand.workingDirectory.empty()) {
+      m_buildCommand.workingDirectory = std::filesystem::current_path();
+    } else if (m_buildCommand.workingDirectory.is_relative()) {
       m_buildCommand.workingDirectory = std::filesystem::absolute(m_buildCommand.workingDirectory);
     }
 
-    m_buildCommand.workingDirectory = m_buildCommand.workingDirectory.lexically_normal();
-
+    m_buildCommand.workingDirectory = normalizePath(m_buildCommand.workingDirectory);
     for (auto &directory : m_watchDirectories) {
       if (directory.is_relative()) {
         directory = m_buildCommand.workingDirectory / directory;
       }
 
-      directory = directory.lexically_normal();
+      directory = normalizePath(directory);
 
       FLINT_ENGINE_DEBUG("Resolved code hot reload watch directory '{}'", directory.string());
 
@@ -42,8 +61,7 @@ namespace Flint::Internal {
       if (excludePath.is_relative()) {
         excludePath = m_buildCommand.workingDirectory / excludePath;
       }
-
-      excludePath = excludePath.lexically_normal();
+      excludePath = normalizePath(excludePath);
 
       FLINT_ENGINE_DEBUG("Resolved code hot reload exclude path '{}'", excludePath.string());
     }
@@ -108,7 +126,7 @@ namespace Flint::Internal {
   }
 
   bool SourceBuildWatcher::isExcluded(const std::filesystem::path &path) const {
-    const auto normalizedPath = path.lexically_normal();
+    const auto normalizedPath = normalizePath(path);
 
     for (const auto &excludePath : m_excludePaths) {
       auto pathIterator = normalizedPath.begin();
