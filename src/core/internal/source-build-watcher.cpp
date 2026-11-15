@@ -76,7 +76,7 @@ namespace Flint::Internal {
     m_process.update();
 
     if (now >= m_nextScan) {
-      m_nextScan = now + std::chrono::milliseconds(100);
+      m_nextScan = now + SOURCE_SCAN_INTERVAL;
 
       if (hasSourceChanged()) {
         m_buildLaunchFailed = false;
@@ -85,7 +85,7 @@ namespace Flint::Internal {
           m_dirty = true;
         } else {
           m_changePending = true;
-          m_changeDetectedAt = now;
+          m_nextBuildAttempt = now + BUILD_DEBOUNCE;
         }
       }
     }
@@ -97,23 +97,30 @@ namespace Flint::Internal {
     if (m_dirty) {
       m_dirty = false;
       m_changePending = true;
-      m_changeDetectedAt = now;
+      m_nextBuildAttempt = now + BUILD_DEBOUNCE;
       return;
     }
 
-    if (m_changePending && now - m_changeDetectedAt >= std::chrono::milliseconds(200)) {
-      m_changePending = false;
-      startBuild();
+    if (m_changePending && now >= m_nextBuildAttempt) {
+      if (startBuild()) {
+        m_changePending = false;
+      } else {
+        m_nextBuildAttempt = now + BUILD_RETRY_DELAY;
+      }
     }
   }
 
   BUILD_STATUS SourceBuildWatcher::getStatus() const {
-    if (m_process.isRunning() || m_dirty || m_changePending) {
+    if (m_process.isRunning() || m_dirty) {
       return BUILD_STATUS::Building;
     }
 
     if (m_buildLaunchFailed) {
       return BUILD_STATUS::Failed;
+    }
+
+    if (m_changePending) {
+      return BUILD_STATUS::Building;
     }
 
     const auto exitCode = m_process.exitCode();
@@ -239,14 +246,21 @@ namespace Flint::Internal {
     return changed;
   }
 
-  void SourceBuildWatcher::startBuild() {
-    m_buildLaunchFailed = false;
+  bool SourceBuildWatcher::startBuild() {
+    const bool alreadyFailed = m_buildLaunchFailed;
+
     if (!m_process.start(m_buildCommand)) {
       m_buildLaunchFailed = true;
-      FLINT_ENGINE_ERROR("Code hot reload: failed to start game module build");
-      return;
+
+      if (!alreadyFailed) {
+        FLINT_ENGINE_ERROR("Code hot reload: failed to start game module build");
+      }
+      return false;
     }
 
+    m_buildLaunchFailed = false;
+
     FLINT_ENGINE_INFO("Game source changed, rebuilding module");
+    return true;
   }
 }

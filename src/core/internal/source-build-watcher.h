@@ -31,7 +31,7 @@ namespace Flint::Internal {
 
     private:
       bool hasSourceChanged();
-      void startBuild();
+      bool startBuild();
 
       bool m_initialScan = true;
 
@@ -47,7 +47,11 @@ namespace Flint::Internal {
       bool m_changePending = false;
       bool m_buildLaunchFailed = false;
 
-      std::chrono::steady_clock::time_point m_changeDetectedAt{};
       std::chrono::steady_clock::time_point m_nextScan{};
+      std::chrono::steady_clock::time_point m_nextBuildAttempt{};
+
+      static constexpr auto SOURCE_SCAN_INTERVAL = std::chrono::milliseconds(100);
+      static constexpr auto BUILD_DEBOUNCE = std::chrono::milliseconds(200);
+      static constexpr auto BUILD_RETRY_DELAY = std::chrono::seconds(1);
   };
 }
