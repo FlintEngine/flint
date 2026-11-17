@@ -39,7 +39,7 @@ namespace Flint {
         processInfo = {};
       }
 
-      [[nodiscard]] bool jobHasActiveProcesses() const {
+      [[nodiscard]] std::optional<bool> jobHasActiveProcesses() const {
         if (!job) {
           return false;
         }
@@ -48,7 +48,7 @@ namespace Flint {
 
         if (!QueryInformationJobObject(job, JobObjectBasicAccountingInformation, &accounting,
                                        sizeof(accounting), nullptr)) {
-          return false;
+          return std::nullopt;
         }
 
         return accounting.ActiveProcesses > 0;
@@ -402,7 +402,13 @@ namespace Flint {
 
     m_impl->result = static_cast<int>(exitCode);
 
-    if (m_impl->jobHasActiveProcesses()) {
+    const auto activeProcesses = m_impl->jobHasActiveProcesses();
+
+    if (!activeProcesses.has_value()) {
+      return;
+    }
+
+    if (*activeProcesses) {
       return;
     }
 
