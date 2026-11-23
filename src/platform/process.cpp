@@ -366,6 +366,7 @@ namespace Flint {
   }
 
   bool Process::start(const ProcessCommand &command) {
+    m_completion = command.completion;
     return start(command.executable, command.arguments, command.workingDirectory);
   }
 
@@ -401,6 +402,13 @@ namespace Flint {
     }
 
     m_impl->result = static_cast<int>(exitCode);
+
+    if (m_completion == ProcessCompletion::RootProcess) {
+      m_impl->closeProcessHandles();
+      m_impl->closeJob();
+      m_impl->running = false;
+      return;
+    }
 
     const auto activeProcesses = m_impl->jobHasActiveProcesses();
 

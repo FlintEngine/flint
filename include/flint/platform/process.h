@@ -13,10 +13,17 @@
 
 namespace Flint {
 
+  enum class ProcessCompletion {
+    RootProcess,
+    ProcessTree
+  };
+
   struct ProcessCommand {
       std::filesystem::path    executable;
       std::vector<std::string> arguments;
       std::filesystem::path    workingDirectory;
+
+      ProcessCompletion completion = ProcessCompletion::ProcessTree;
   };
 
   class Process {
@@ -44,6 +51,7 @@ namespace Flint {
     private:
       struct Impl;
       std::unique_ptr<Impl> m_impl;
+      ProcessCompletion     m_completion = ProcessCompletion::ProcessTree;
   };
 
 }
