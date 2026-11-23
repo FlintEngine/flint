@@ -1,6 +1,6 @@
 -- SPDX-FileCopyrightText: 2025-2026 Manuel Osorio
 -- SPDX-License-Identifier: MIT
-local engine_root = path.getabsolute(".")
+local engine_root = path.getabsolute(_SCRIPT_DIR)
 if not output_dir then
     output_dir = "%{cfg.buildcfg}-%{cfg.system}-%{cfg.architecture}"
 end
@@ -48,6 +48,8 @@ flint_engine_root           = engine_root
 project "Flint"
     kind "StaticLib"
     language "C++"
+    defines { "FLINT_TESTS" }
+
     targetdir ("%{wks.location}/bin/" .. output_dir)
     objdir    ("%{wks.location}/bin-intermediates/" .. output_dir .. "/%{prj.name}")
 
@@ -133,18 +135,9 @@ project "Flint"
         }
 
     filter { "system:windows", "configurations:Debug" }
+        defines { "FLINT_EXPORTS" }
         editandcontinue "Off"
 
-        prelinkcommands {
-            'call "' .. engine_root .. '/scripts/generate-exports.bat" ' ..
-            '"%{cfg.objdir}" ' ..
-            '"%{cfg.objdir}\\Flint.exports.def" ' ..
-            '"$(VCToolsInstallDir)bin\\Hostx64\\x64\\dumpbin.exe"'
-        }
-
-        linkoptions {
-            '/DEF:"%{cfg.objdir}/Flint.exports.def"'
-        }
     filter { "configurations:Release" }
         defines { "NDEBUG", "SDL_STATIC" }
         optimize "On"
@@ -215,11 +208,11 @@ function flint_link_vendor_release()
         }
     filter {}
 end
-
 project "FlintTests"
     kind "ConsoleApp"
     language "C++"
     cppdialect "C++20"
+    defines { "FLINT_TESTS" }
     targetdir ("%{wks.location}/bin/" .. output_dir)
     objdir    ("%{wks.location}/bin-intermediates/" .. output_dir .. "/%{prj.name}")
     files { engine_root .. "/tests/**.cpp" }
@@ -231,6 +224,8 @@ project "FlintTests"
     externalincludedirs(vendor_includes)
     links { "Flint" }
     flags { "MultiProcessorCompile" }
+    filter { "system:windows", "configurations:Debug" }
+        defines { "FLINT_SHARED" }
     filter { "system:windows" }
         buildoptions { "/utf-8" }
     filter { "system:linux" }
