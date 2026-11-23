@@ -17,30 +17,45 @@ if errorlevel 1 (
     exit /b 1
 )
 
-set "CONFIG=%~1"
-if "%CONFIG%"=="" set "CONFIG=All"
+set "CONFIG=All"
+set "FORCE_FLAG="
 
-if /I not "%CONFIG%"=="Debug" if /I not "%CONFIG%"=="Release" if /I not "%CONFIG%"=="All" (
-    echo Usage: %~nx0 [Debug^|Release^|All]
+:parse_args
+if "%~1"=="" goto :args_done
+if /I "%~1"=="--force" (
+    set "FORCE_FLAG=--force"
+) else if /I "%~1"=="-f" (
+    set "FORCE_FLAG=--force"
+) else if /I "%~1"=="Debug" (
+    set "CONFIG=Debug"
+) else if /I "%~1"=="Release" (
+    set "CONFIG=Release"
+) else if /I "%~1"=="All" (
+    set "CONFIG=All"
+) else (
+    echo Usage: %~nx0 [Debug^|Release^|All] [--force]
     exit /b 1
 )
+shift
+goto :parse_args
 
+:args_done
 set "SCRIPT_DIR=%~dp0"
 set "VENDOR_DIR=%SCRIPT_DIR%..\vendor"
 
-call "%SCRIPT_DIR%setup-sdl.bat" "%VENDOR_DIR%\sdl" "%CONFIG%"
+call "%SCRIPT_DIR%setup-sdl.bat" "%VENDOR_DIR%\sdl" "%CONFIG%" %FORCE_FLAG%
 if errorlevel 1 exit /b 1
 
-call "%SCRIPT_DIR%setup-sdl_ttf.bat" "%VENDOR_DIR%\sdl_ttf" "%CONFIG%"
+call "%SCRIPT_DIR%setup-sdl_ttf.bat" "%VENDOR_DIR%\sdl_ttf" "%CONFIG%" %FORCE_FLAG%
 if errorlevel 1 exit /b 1
 
-call "%SCRIPT_DIR%setup-sdl_image.bat" "%VENDOR_DIR%\sdl_image" "%CONFIG%"
+call "%SCRIPT_DIR%setup-sdl_image.bat" "%VENDOR_DIR%\sdl_image" "%CONFIG%" %FORCE_FLAG%
 if errorlevel 1 exit /b 1
 
-call "%SCRIPT_DIR%setup-sdl_mixer.bat" "%VENDOR_DIR%\sdl_mixer" "%CONFIG%"
+call "%SCRIPT_DIR%setup-sdl_mixer.bat" "%VENDOR_DIR%\sdl_mixer" "%CONFIG%" %FORCE_FLAG%
 if errorlevel 1 exit /b 1
 
-call "%SCRIPT_DIR%setup-spdlog.bat" "%VENDOR_DIR%\spdlog" "%CONFIG%"
+call "%SCRIPT_DIR%setup-spdlog.bat" "%VENDOR_DIR%\spdlog" "%CONFIG%" %FORCE_FLAG%
 if errorlevel 1 exit /b 1
 
 endlocal

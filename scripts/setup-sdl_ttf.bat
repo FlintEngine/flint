@@ -8,22 +8,43 @@ setlocal
 set "GIT_REPOSITORY=https://github.com/libsdl-org/SDL_ttf.git"
 set "GIT_TAG=release-3.2.2"
 set "SDL_TTF_DIR=%~1"
-set "CONFIG=%~2"
 
 if "%SDL_TTF_DIR%"=="" (
-    echo Usage: %~nx0 ^<path_to_clone^> [Debug^|Release^|All]
+    echo Usage: %~nx0 ^<path_to_clone^> [Debug^|Release^|All] [--force]
     exit /b 1
 )
+shift
 
-if "%CONFIG%"=="" set "CONFIG=All"
+set "CONFIG=All"
+set "FORCE=0"
 
-if /I not "%CONFIG%"=="Debug" if /I not "%CONFIG%"=="Release" if /I not "%CONFIG%"=="All" (
-    echo Usage: %~nx0 ^<path_to_clone^> [Debug^|Release^|All]
+:parse_args
+if "%~1"=="" goto :args_done
+if /I "%~1"=="--force" (
+    set "FORCE=1"
+) else if /I "%~1"=="-f" (
+    set "FORCE=1"
+) else if /I "%~1"=="Debug" (
+    set "CONFIG=Debug"
+) else if /I "%~1"=="Release" (
+    set "CONFIG=Release"
+) else if /I "%~1"=="All" (
+    set "CONFIG=All"
+) else (
+    echo Usage: %~nx0 ^<path_to_clone^> [Debug^|Release^|All] [--force]
     exit /b 1
 )
+shift
+goto :parse_args
 
+:args_done
 for %%I in ("%SDL_TTF_DIR%\..\sdl\install") do (
     set "SDL_INSTALL_PREFIX=%%~fI"
+)
+
+if not exist "%SDL_INSTALL_PREFIX%" (
+    echo SDL3 install directory not found at %SDL_INSTALL_PREFIX%. Build SDL3 first.
+    exit /b 1
 )
 
 if not exist "%SDL_TTF_DIR%" (
@@ -36,6 +57,18 @@ if not exist "%SDL_TTF_DIR%" (
 
 set "BUILD_DIR=%SDL_TTF_DIR%\build"
 set "INSTALL_DIR=%SDL_TTF_DIR%\install"
+
+if "%FORCE%"=="1" (
+    echo Force rebuild enabled for SDL_ttf ^(%CONFIG%^)...
+    if exist "%BUILD_DIR%" rmdir /s /q "%BUILD_DIR%"
+    if /I "%CONFIG%"=="All" (
+        if exist "%INSTALL_DIR%" rmdir /s /q "%INSTALL_DIR%"
+    ) else if /I "%CONFIG%"=="Debug" (
+        if exist "%INSTALL_DIR%\.built-debug" del /q "%INSTALL_DIR%\.built-debug"
+    ) else if /I "%CONFIG%"=="Release" (
+        if exist "%INSTALL_DIR%\.built-release" del /q "%INSTALL_DIR%\.built-release"
+    )
+)
 
 if /I "%CONFIG%"=="Debug" (
     call :build_debug
@@ -58,6 +91,11 @@ if errorlevel 1 exit /b 1
 exit /b 0
 
 :build_debug
+if exist "%INSTALL_DIR%\.built-debug" (
+    echo SDL_ttf Debug already built. Skipping ^(use --force to rebuild^).
+    exit /b 0
+)
+
 echo Configuring SDL_ttf Debug...
 cmake -S "%SDL_TTF_DIR%" -B "%BUILD_DIR%" ^
     -DBUILD_SHARED_LIBS=ON ^
@@ -75,9 +113,15 @@ echo Installing SDL_ttf Debug...
 cmake --install "%BUILD_DIR%" --config Debug
 if errorlevel 1 exit /b 1
 
+type nul > "%INSTALL_DIR%\.built-debug"
 exit /b 0
 
 :build_release
+if exist "%INSTALL_DIR%\.built-release" (
+    echo SDL_ttf Release already built. Skipping ^(use --force to rebuild^).
+    exit /b 0
+)
+
 echo Configuring SDL_ttf Release...
 cmake -S "%SDL_TTF_DIR%" -B "%BUILD_DIR%" ^
     -DBUILD_SHARED_LIBS=OFF ^
@@ -95,4 +139,5 @@ echo Installing SDL_ttf Release...
 cmake --install "%BUILD_DIR%" --config Release
 if errorlevel 1 exit /b 1
 
+type nul > "%INSTALL_DIR%\.built-release"
 exit /b 0
