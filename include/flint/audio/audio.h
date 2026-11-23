@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: 2025-2026 Manuel Osorio
 #pragma once
+#include "flint/core/api.h"
+
 #include <SDL3_mixer/SDL_mixer.h>
 
 #include <memory>
@@ -29,7 +31,7 @@ namespace Flint {
        * @return true on success, false if SDL_mixer could not be initialized or
        *         the playback device could not be opened.
        */
-      bool init();
+      FLINT_API bool init();
 
       /**
        * @brief Release all audio resources and shut down SDL_mixer.
@@ -37,7 +39,7 @@ namespace Flint {
        * Destroys every loaded track and audio buffer, then tears down the mixer
        * device.
        */
-      void cleanup();
+      FLINT_API void cleanup();
 
       /**
        * @brief Load a sound from an in-memory audio file.
@@ -47,7 +49,7 @@ namespace Flint {
        * @return A positive integer ID that identifies the loaded sound, or -1
        *         on failure.
        */
-      int loadSound(const void *data, const size_t size);
+      FLINT_API int loadSound(const void *data, const size_t size);
 
       /**
        * @brief Begin playback of a previously loaded sound.
@@ -58,7 +60,7 @@ namespace Flint {
        * @param pitch  Frequency ratio (1.0 = original pitch).
        * @return true if playback was started successfully, false otherwise.
        */
-      bool playSound(int id, bool loop = false, float volume = 1.0f, float pitch = 1.0f);
+      FLINT_API bool playSound(int id, bool loop = false, float volume = 1.0f, float pitch = 1.0f);
 
       /**
        * @brief Pause playback of the given sound.
@@ -67,14 +69,14 @@ namespace Flint {
        *
        * @param id Sound ID to pause.
        */
-      void pauseSound(int id);
+      FLINT_API void pauseSound(int id);
 
       /**
        * @brief Resume a paused sound.
        *
        * @param id Sound ID to resume.
        */
-      void resumeSound(int id);
+      FLINT_API void resumeSound(int id);
 
       /**
        * @brief Query whether a sound is currently paused.
@@ -82,19 +84,19 @@ namespace Flint {
        * @param id Sound ID to query.
        * @return true if the sound is currently paused.
        */
-      bool isPaused(const int id) const;
+      FLINT_API bool isPaused(const int id) const;
 
       /**
        * @brief Stop playback of a sound immediately.
        *
        * @param id Sound ID to stop.
        */
-      void stopSound(int id);
+      FLINT_API void stopSound(int id);
 
       /**
        * @brief Stop all currently playing sounds immediately.
        */
-      void stopAllSounds();
+      FLINT_API void stopAllSounds();
 
       /**
        * @brief Set the playback volume for a specific sound.
@@ -102,7 +104,7 @@ namespace Flint {
        * @param id     Sound ID to adjust.
        * @param volume Linear gain in [0, 1].
        */
-      void setVolume(int id, float volume);
+      FLINT_API void setVolume(int id, float volume);
 
       /**
        * @brief Set the playback pitch (frequency ratio) for a specific sound.
@@ -110,7 +112,7 @@ namespace Flint {
        * @param id    Sound ID to adjust.
        * @param pitch Frequency ratio (1.0 = original pitch).
        */
-      void setPitch(int id, float pitch);
+      FLINT_API void setPitch(int id, float pitch);
 
       /**
        * @brief Change the looping state of a currently playing sound.
@@ -121,7 +123,7 @@ namespace Flint {
        * @param id   Sound ID to modify.
        * @param loop true to loop indefinitely, false to play once.
        */
-      void setLooping(int id, bool loop);
+      FLINT_API void setLooping(int id, bool loop);
 
       /**
        * @brief Query whether a sound is currently playing (not stopped or finished).
@@ -129,24 +131,24 @@ namespace Flint {
        * @param id Sound ID to query.
        * @return true if the sound's track is actively playing.
        */
-      bool isPlaying(int id) const;
+      FLINT_API bool isPlaying(int id) const;
 
       /**
        * @brief Pause all tracks on the mixer device.
        */
-      void pauseAll() const;
+      FLINT_API void pauseAll() const;
 
       /**
        * @brief Resume all tracks on the mixer device.
        */
-      void resumeAll() const;
+      FLINT_API void resumeAll() const;
 
       /**
        * @brief Set the master output volume for the entire mixer.
        *
        * @param volume Linear gain in [0, 1] applied to all tracks combined.
        */
-      void setMasterVolume(float volume) const;
+      FLINT_API void setMasterVolume(float volume) const;
 
     private:
       /**

@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2025-2026 Manuel Osorio
 #pragma once
 
+#include "flint/core/api.h"
 #include "flint/graphics/types/color.h"
 #include "flint/ui/ui-canvas.h"
 #include "flint/ui/ui-node.h"
@@ -21,15 +22,15 @@ namespace Flint {
     public:
       /** @brief Instantiates a text label with an initial string payload. */
       UILabel() = default;
-      explicit UILabel(std::string text);
+      FLINT_API explicit UILabel(std::string text);
       ~UILabel() override = default;
       /**
        * @brief Computes text bounds using the system text engine.
        * @note Queries UICanvas::measureText with the current string, font size, and weight.
        */
-      void measure(UIConstraints constraints) override;
-      void arrange(const Rect<float> &rect) override;
-      void render(UICanvas &canvas) const override;
+      FLINT_API void measure(UIConstraints constraints) override;
+      FLINT_API void arrange(const Rect<float> &rect) override;
+      FLINT_API void render(UICanvas &canvas) const override;
   };
 
 }

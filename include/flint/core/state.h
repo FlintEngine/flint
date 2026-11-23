@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: 2025-2026 Manuel Osorio
 #pragma once
+
+#include "flint/core/api.h"
 #include "flint/core/state-ops.h"
 #include "flint/graphics/renderer.h"
 #include "flint/window/IWindow.h"
@@ -82,9 +84,9 @@ namespace Flint {
         m_stateOpsRegistry.registerOps(makeStateOps<T>());
       }
 
-      void handleInput(IWindow &window);
-      void update(float deltaTime);
-      void render(GPURenderer &renderer, IWindow &window);
+      FLINT_API void handleInput(IWindow &window);
+      FLINT_API void update(float deltaTime);
+      FLINT_API void render(GPURenderer &renderer, IWindow &window);
 
       /**
        * @brief Describes the kind of stack operation to perform on transition.
@@ -112,14 +114,14 @@ namespace Flint {
        *
        * @param state State instance to take ownership of and push.
        */
-      void pushState(std::unique_ptr<State> state);
+      FLINT_API void pushState(std::unique_ptr<State> state);
 
       /**
        * @brief Pop the current state and resume the one beneath.
        *
        * Invokes onExit() on the removed state and onEnter() on the revealed one.
        */
-      void popState();
+      FLINT_API void popState();
 
       /**
        * @brief Replace the current state with a new one.
@@ -128,21 +130,21 @@ namespace Flint {
        *
        * @param state Replacement state; if null, the stack simply loses its top.
        */
-      void replaceState(std::unique_ptr<State> state);
+      FLINT_API void replaceState(std::unique_ptr<State> state);
 
       /**
        * @brief Get currently active (top) state.
        *
        * @return Pointer to the top State, or nullptr if the stack is empty.
        */
-      [[nodiscard]] State *currentState() const;
+      [[nodiscard]] FLINT_API State *currentState() const;
 
       /**
        * @brief Check if there are any states in the stack.
        *
        * @return true if the stack is empty, false otherwise.
        */
-      [[nodiscard]] bool empty() const;
+      [[nodiscard]] FLINT_API bool empty() const;
 
       /**
        * @brief Enqueue a state transition to be applied on the next applyTransitions() call.
@@ -150,7 +152,7 @@ namespace Flint {
        * @param type     The transition kind (PUSH, POP, or REPLACE).
        * @param newState The state to push or replace with (ignored for POP).
        */
-      void queueTransition(TransitionType type, std::unique_ptr<State> newState);
+      FLINT_API void queueTransition(TransitionType type, std::unique_ptr<State> newState);
 
       /**
        * @brief Execute all pending transitions in FIFO order.
@@ -159,26 +161,26 @@ namespace Flint {
        * Invokes onExit() on states being removed and onEnter() on states
        * that become the new top.
        */
-      void applyTransitions();
+      FLINT_API void applyTransitions();
 
       /**
        * @brief Remove all states from the stack, calling onExit() on each.
        */
-      void clearStates();
+      FLINT_API void clearStates();
 
       /**
        * @brief Clears all states from the stack and pushes a new root state.
        *
        * @param state The new root state.
        */
-      void resetStates(std::unique_ptr<State> state);
+      FLINT_API void resetStates(std::unique_ptr<State> state);
 
       /**
        * @brief Return read-only access to the full state deque.
        *
        * @return Const reference to the underlying state container (bottom to top).
        */
-      const std::vector<std::unique_ptr<State>> &getStates() const;
+      FLINT_API const std::vector<std::unique_ptr<State>> &getStates() const;
 
       /**
        * @brief Render all states below @p topState in bottom-up order.
@@ -190,7 +192,8 @@ namespace Flint {
        * @param window   Active window passed to each state's render call.
        * @param topState The state to stop at (it is not rendered by this call).
        */
-      void renderAllBelow(GPURenderer &gpuRenderer, IWindow &window, State *topState) const;
+      FLINT_API void renderAllBelow(GPURenderer &gpuRenderer, IWindow &window,
+                                    State *topState) const;
 
       /**
        * @brief Return the state directly below @p top on the stack.
@@ -198,11 +201,11 @@ namespace Flint {
        * @param top The reference state (must be in the stack).
        * @return Pointer to the state below @p top, or nullptr if none exists.
        */
-      State *peekBelow(const State *top) const;
+      FLINT_API State *peekBelow(const State *top) const;
 
-      bool canInstallStateOps(const StateOps *operations, std::size_t count) const;
+      FLINT_API bool canInstallStateOps(const StateOps *operations, std::size_t count) const;
 
-      void installStateOps(const StateOps *operations, std::size_t count);
+      FLINT_API void installStateOps(const StateOps *operations, std::size_t count);
 
     private:
       std::vector<std::unique_ptr<State>> m_states;

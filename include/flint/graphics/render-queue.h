@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: 2025-2026 Manuel Osorio
 #pragma once
+#include "flint/core/api.h"
 #include "flint/graphics/types/custom-draw-fn.h"
 #include "flint/graphics/types/primitive-types.h"
 #include "flint/math/types.h"
@@ -47,7 +48,7 @@ namespace Flint {
        *
        * @param fn Callback executing GPU buffer or texture upload operations.
        */
-      void deferUpload(UploadCallbackFn fn);
+      FLINT_API void deferUpload(UploadCallbackFn fn);
 
       /**
        * @brief Emit a textured world-space quad into the ordered geometry stream.
@@ -69,8 +70,8 @@ namespace Flint {
        *          Higher-level callers such as Sprite perform that adjustment before
        *          calling this method.
        */
-      void quad(GPUTexture *texture, const FloatRect &dst, const FloatRect &srcUV, Color tint,
-                float rotation = 0.f, Vec2f origin = {0.f, 0.f});
+      FLINT_API void quad(GPUTexture *texture, const FloatRect &dst, const FloatRect &srcUV,
+                          Color tint, float rotation = 0.f, Vec2f origin = {0.f, 0.f});
       /**
        * @brief Emit an untextured, solid-colored world-space quad.
        * @param dst Destination rectangle in world-space units.
@@ -78,8 +79,8 @@ namespace Flint {
        * @param rotation Clockwise rotation in radians
        * @param origin Rotation pivot measured from dst position in world-space units.
        */
-      void solidQuad(const FloatRect &dst, Color tint, float rotation = 0.f,
-                     Vec2f origin = {0.f, 0.f});
+      FLINT_API void solidQuad(const FloatRect &dst, Color tint, float rotation = 0.f,
+                               Vec2f origin = {0.f, 0.f});
       /**
        * @brief Emit a circular or ring-shape primitive.
        *
@@ -94,8 +95,8 @@ namespace Flint {
        * produces a filled circle; values greater than 0.f produce a hollow ring.
        *
        */
-      void circle(GPUTexture *texture, Vec2f center, float radius, Color tint, float rotation = 0.f,
-                  float innerRadius = 0.f);
+      FLINT_API void circle(GPUTexture *texture, Vec2f center, float radius, Color tint,
+                            float rotation = 0.f, float innerRadius = 0.f);
 
       /**
        * @brief Emit world-space colored point or line primitives.
@@ -111,7 +112,7 @@ namespace Flint {
        * @warning Separate LineStrip submissions intentionally remain separate;
        *          combining them would introduce a segment between unrelated strips.
        */
-      void lines(std::span<const PrimitiveVertex> verts, PrimitiveType type);
+      FLINT_API void lines(std::span<const PrimitiveVertex> verts, PrimitiveType type);
 
       /**
        * @brief Enqueue a custom rendering callback directly into the execution stream.
@@ -121,7 +122,7 @@ namespace Flint {
        *
        * @param fn Callback receiving active command buffer handles at render time.
        */
-      void custom(CustomDrawFn fn);
+      FLINT_API void custom(CustomDrawFn fn);
 
       /**
        * @brief Get the active camera view rectangle bound to this queue.

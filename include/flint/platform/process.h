@@ -2,6 +2,8 @@
 // SPDX-FileCopyrightText: 2025-2026 Manuel Osorio
 #pragma once
 
+#include "flint/core/api.h"
+
 #include <chrono>
 #include <filesystem>
 #include <memory>
@@ -19,24 +21,25 @@ namespace Flint {
 
   class Process {
     public:
-      Process();
-      ~Process();
+      FLINT_API Process();
+      FLINT_API ~Process();
 
       Process(const Process &) = delete;
       Process &operator=(const Process &) = delete;
 
-      Process(Process &&) noexcept;
-      Process &operator=(Process &&) noexcept;
+      FLINT_API          Process(Process &&) noexcept;
+      FLINT_API Process &operator=(Process &&) noexcept;
 
-      bool start(const std::filesystem::path &executable, const std::vector<std::string> &arguments,
-                 const std::filesystem::path &workingDirectory = {});
-      bool start(const ProcessCommand &command);
-      void update();
+      FLINT_API bool start(const std::filesystem::path    &executable,
+                           const std::vector<std::string> &arguments,
+                           const std::filesystem::path    &workingDirectory = {});
+      FLINT_API bool start(const ProcessCommand &command);
+      FLINT_API void update();
 
-      [[nodiscard]] bool               isRunning() const;
-      [[nodiscard]] std::optional<int> exitCode() const;
+      [[nodiscard]] FLINT_API bool isRunning() const;
+      [[nodiscard]] FLINT_API std::optional<int> exitCode() const;
 
-      void terminate(std::chrono::milliseconds timeout = std::chrono::milliseconds(2000));
+      FLINT_API void terminate(std::chrono::milliseconds timeout = std::chrono::milliseconds(2000));
 
     private:
       struct Impl;

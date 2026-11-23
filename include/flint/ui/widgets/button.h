@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2025-2026 Manuel Osorio
 #pragma once
 
+#include "flint/core/api.h"
 #include "flint/ui/ui-node.h"
 #include "flint/ui/widgets/sprite.h"
 
@@ -24,12 +25,12 @@ namespace Flint {
    */
   class UIButton : public UINode {
     public:
-      UIButton();
-      explicit UIButton(std::string text);
+      FLINT_API UIButton();
+      FLINT_API explicit UIButton(std::string text);
       ~UIButton() override = default;
 
       /** @brief Registers a function callback executed upon click confirmation actions. */
-      void setOnClick(std::function<void()> callback);
+      FLINT_API void setOnClick(std::function<void()> callback);
 
       /** @copydoc UINode::isFocusable
        * @note Returns true.
@@ -40,16 +41,16 @@ namespace Flint {
 
       /** @brief Evaluates spatial needs combining base label text grids with inner icon spacing gap
        * parameters. */
-      void measure(UIConstraints constraints) override;
-      void arrange(const Rect<float> &rect) override;
+      FLINT_API void measure(UIConstraints constraints) override;
+      FLINT_API void arrange(const Rect<float> &rect) override;
 
       /**
        * @brief Intercepts inputs to capture highlight triggers and selection execution operations.
        * @note Specifically watches for UIEventType::MouseClick packages to route execution triggers
        * down to registered callbacks.
        */
-      void handleEvent(const UIEvent &event) override;
-      void render(UICanvas &canvas) const override;
+      FLINT_API void handleEvent(const UIEvent &event) override;
+      FLINT_API void render(UICanvas &canvas) const override;
 
       /** @brief Embeds an asset image graphic item inside the structural margins of the widget. */
       void setIcon(std::unique_ptr<UISprite> icon, IconPlacement placement = IconPlacement::Left) {

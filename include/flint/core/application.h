@@ -3,6 +3,7 @@
 #pragma once
 
 #include "flint/audio/audio.h"
+#include "flint/core/api.h"
 #include "flint/core/asset-loader.h"
 #include "flint/core/config.h"
 #include "flint/core/state.h"
@@ -35,14 +36,14 @@ namespace Flint {
        * @param config Configurations
        * @param assetLoader Asset loader used by the render and games states.
        */
-      Application(const FlintConfig &config, IAssetLoader *assetLoader = nullptr);
+      FLINT_API Application(const FlintConfig &config, IAssetLoader *assetLoader = nullptr);
 
-      Application(const FlintConfig &config, IAssetLoader &assetLoader)
+      FLINT_API Application(const FlintConfig &config, IAssetLoader &assetLoader)
         : Application(config, &assetLoader) {
       }
 
-      virtual ~Application();
-      void run();
+      virtual FLINT_API ~Application();
+      FLINT_API void run();
 
       /** @brief returns A window reference. **/
       IWindow &getWindow() {
@@ -64,7 +65,7 @@ namespace Flint {
         return *m_uiCanvas;
       }
 
-      std::string loadUIContent(const std::string &filePath);
+      FLINT_API std::string loadUIContent(const std::string &filePath);
 
       /** @brief returns A reference to the state manager. **/
       StateManager &getStateManager() {
@@ -93,7 +94,7 @@ namespace Flint {
         return m_config;
       }
 
-      virtual void close();
+      virtual FLINT_API void close();
 
     protected:
       /**

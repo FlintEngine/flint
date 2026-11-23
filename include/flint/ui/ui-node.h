@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: 2025-2026 Manuel Osorio
 #pragma once
+#include "flint/core/api.h"
 #include "flint/graphics/types/color.h"
 #include "flint/math/types.h"
 #include "flint/ui/ui-event.h"
@@ -37,17 +38,17 @@ namespace Flint {
        * cleared to prevent tree lookup failures.
        * @param context Non-owning reference link to the managing UIContext workspace canvas.
        */
-      void setContext(UIContext *context);
+      FLINT_API void setContext(UIContext *context);
 
       /** @brief Inserts a child widget to live inside this layout element container boundary.
        * @note This node assumes complete memory ownership of the sub-element unique pointer.
        * The target child automatically inherits this element's parent tracking context pointers.
        * @param child Unique pointer configuration block wrapper holding the sub-widget instance.
        */
-      void addChild(std::unique_ptr<UINode> child);
+      FLINT_API void addChild(std::unique_ptr<UINode> child);
 
       /** @brief Updates the relative local rendering position coordinates of this element block. */
-      void setPosition(Vec2f position);
+      FLINT_API void setPosition(Vec2f position);
 
       /** @brief Get the node's relative local position.*/
       Vec2f getPosition() const {
@@ -55,7 +56,7 @@ namespace Flint {
       }
 
       /** @brief Assigns a manual static override layout budget footprint dimensions limit. */
-      void setSize(Vec2f size);
+      FLINT_API void setSize(Vec2f size);
 
       /** @brief Get the node's base size. */
       Vec2f getSize() const {
@@ -66,12 +67,12 @@ namespace Flint {
        * @note Passing false completely hides the node (and its children), causing it
        * to not affect the layout of sibling nodes or receive any user interaction.
        */
-      void setVisible(bool visible);
+      FLINT_API void setVisible(bool visible);
 
       /** @brief Enables or disables user interaction for this widget.
        *  @note Disabled widgets remain fully visible but ignore all user interaction.
        */
-      void setEnabled(bool enabled);
+      FLINT_API void setEnabled(bool enabled);
 
       /**
        * @brief Sets a unique string identifier for this node.
@@ -80,12 +81,12 @@ namespace Flint {
        * @param id The unique tracking name string for this widget.
        * @see UIContext::findById
        */
-      void setID(std::string id);
+      FLINT_API void setID(std::string id);
       /** @brief Gets the unique lookup ID string of this node. */
-      [[nodiscard]] const std::string &getId() const;
+      [[nodiscard]] FLINT_API const std::string &getId() const;
 
       /** @brief Gets the final screen-space bounding box calculated during the arrange pass. */
-      [[nodiscard]] const Rect<float> &getLayoutRect() const;
+      [[nodiscard]] FLINT_API const Rect<float> &getLayoutRect() const;
 
       [[nodiscard]] bool isVisible() const {
         return m_visible;
@@ -111,17 +112,17 @@ namespace Flint {
       }
 
       /** @brief Sets the text content for widgets that display text. */
-      void setText(std::string text);
+      FLINT_API void setText(std::string text);
       /** @brief Gets the current text content of the widget. */
-      [[nodiscard]] const std::string &getText() const;
+      [[nodiscard]] FLINT_API const std::string &getText() const;
 
       /** @brief Set the rendering font size in points. */
-      void                   setFontSize(uint16_t fontSize);
-      [[nodiscard]] uint16_t getFontSize() const;
+      FLINT_API void                   setFontSize(uint16_t fontSize);
+      [[nodiscard]] FLINT_API uint16_t getFontSize() const;
 
       /** @brief Sets the base color of the widget. */
-      void                setColor(Color color);
-      [[nodiscard]] Color getColor() const;
+      FLINT_API void                setColor(Color color);
+      [[nodiscard]] FLINT_API Color getColor() const;
 
       /** @brief Sets the base color of the widget.
        *  @deprecated Same as UINode::setColor and will eventually be deleted.
@@ -142,7 +143,7 @@ namespace Flint {
        * @param constraints Spatial boundaries and global display density multipliers passed down by
        * parent vectors.
        */
-      virtual void measure(UIConstraints constraints);
+      virtual FLINT_API void measure(UIConstraints constraints);
 
       /**
        * @brief Pass 2 of the layout engine: Evaluates layout adjustments to pin final screen
@@ -150,15 +151,15 @@ namespace Flint {
        * @param rect The absolute coordinate grid budget segment assigned to this specific node box
        * by the parent manager.
        */
-      virtual void arrange(const Rect<float> &rect);
+      virtual FLINT_API void arrange(const Rect<float> &rect);
 
       /** @brief Traverses active child collections to pass translated physical hardware inputs down
        * to focused widgets. */
-      virtual void handleEvent(const UIEvent &event);
+      virtual FLINT_API void handleEvent(const UIEvent &event);
 
       /** @brief Pushes current styling rules and geometries straight down to the active pipeline
        * vertex drawing queue arrays. */
-      virtual void render(UICanvas &canvas) const;
+      virtual FLINT_API void render(UICanvas &canvas) const;
 
       /** @brief Dictates if keyboard selection trackers or gamepad vectors can snap control focuses
        * onto this item. */
@@ -168,7 +169,7 @@ namespace Flint {
 
       /** @brief Computes true if a vector coordinate sits inside the spatial arrangement
        * bounding tracking layout box. */
-      virtual bool hitTest(Vec2f point) const;
+      virtual FLINT_API bool hitTest(Vec2f point) const;
 
       /** @brief Assigns a custom typography description token mapping back to cached font elements.
        */
@@ -203,17 +204,17 @@ namespace Flint {
         return m_focused;
       }
 
-      void setHorizontalAlign(UIAlign align);
-      void setVerticalAlign(UIAlign align);
+      FLINT_API void setHorizontalAlign(UIAlign align);
+      FLINT_API void setVerticalAlign(UIAlign align);
 
-      [[nodiscard]] UIAlign getHorizontalAlign() const;
-      [[nodiscard]] UIAlign getVerticalAlign() const;
+      [[nodiscard]] FLINT_API UIAlign getHorizontalAlign() const;
+      [[nodiscard]] FLINT_API UIAlign getVerticalAlign() const;
 
       /** @brief Assigns dynamic expansion multipliers used to balance alignment distributions
        * inside sequential layout panels. */
-      void setLayoutGrow(float grow);
+      FLINT_API void setLayoutGrow(float grow);
       /** @brief Gets the dynamic expansion weight used inside stack layout grids. */
-      [[nodiscard]] float getLayoutGrow() const;
+      [[nodiscard]] FLINT_API float getLayoutGrow() const;
 
     protected:
       std::string                          m_id;

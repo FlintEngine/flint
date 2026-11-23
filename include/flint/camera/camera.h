@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2025-2026 Manuel Osorio
 #pragma once
 
+#include "flint/core/api.h"
 #include "flint/math/types.h"
 
 namespace Flint {
@@ -10,7 +11,7 @@ namespace Flint {
     public:
       Camera() = default;
 
-      Camera(Vec2f viewSize, Vec2f worldSize);
+      FLINT_API Camera(Vec2f viewSize, Vec2f worldSize);
 
       /**
        * @brief Soft‑lock camera centre on a target (uses current smoothing).
@@ -19,26 +20,26 @@ namespace Flint {
        *
        * Call once per frame with your player/target centre in *world* coords.
        */
-      void setTargetCenter(Vec2f center);
+      FLINT_API void setTargetCenter(Vec2f center);
 
       /** Update logical view size (e.g. after window resize). */
-      void setViewSize(Vec2f size);
+      FLINT_API void setViewSize(Vec2f size);
 
       /** Update world bounds rectangle. */
-      void setWorldSize(Vec2f size);
+      FLINT_API void setWorldSize(Vec2f size);
 
       /**
        * @brief Adjust smoothing factor (lerp) used by future `setTargetCenter`.
        *
        * @param smoothing 0 = no movement, 1 = instant snap (default 0.25f).
        */
-      void update(float smoothing = 0.25f);
+      FLINT_API void update(float smoothing = 0.25f);
 
       /** Current view rectangle in *world* units. */
-      FloatRect getViewRect() const;
+      FLINT_API FloatRect getViewRect() const;
 
       /** Center of the current view in *world* units. */
-      Vec2f getCenter() const;
+      FLINT_API Vec2f getCenter() const;
 
       /**
        * @brief Transform screen‑space point back to world‑space.
@@ -46,13 +47,13 @@ namespace Flint {
        * @param sp     logical renderer pixel coords (after zoom).
        * @param screen logical size; unused but keeps API parity.
        */
-      Vec2f screenToWorld(const Vec2f &sp, const Vec2i &screen) const;
+      FLINT_API Vec2f screenToWorld(const Vec2f &sp, const Vec2i &screen) const;
 
       /** Set zoom (clamped to \>=0.01 to avoid division‑by‑zero). */
-      void setZoom(float zoom);
+      FLINT_API void setZoom(float zoom);
 
       /** Current zoom factor. */
-      float getZoom() const;
+      FLINT_API float getZoom() const;
 
       /**
        * @brief Follow a target but clamp so that the *view* never leaves map.
@@ -62,8 +63,8 @@ namespace Flint {
        * @param mapPixelSize world/map size in pixels.
        * @param smoothing    lerp factor applied this call (0..1).
        */
-      void followClamped(const Vec2f &targetPos, const Vec2i &bufferSize, const Vec2i &mapPixelSize,
-                         float smoothing = 0.2f);
+      FLINT_API void followClamped(const Vec2f &targetPos, const Vec2i &bufferSize,
+                                   const Vec2i &mapPixelSize, float smoothing = 0.2f);
 
     private:
       float     m_x = 0.f;     /**< World-space X of view top-left. */

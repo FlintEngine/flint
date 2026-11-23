@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2025-2026 Manuel Osorio
 #pragma once
 
+#include "flint/core/api.h"
 #include "flint/graphics/gpu/gpu-texture.h"
 #include "flint/graphics/types/color.h"
 #include "flint/math/types.h"
@@ -188,7 +189,8 @@ namespace Flint {
        * @param weight Specific fallback prioritization code mapped to identify the variant typeface
        * weight.
        */
-      bool loadFont(std::vector<char> &&data, const std::string &fontName, uint16_t weight = 400);
+      FLINT_API bool loadFont(std::vector<char> &&data, const std::string &fontName,
+                              uint16_t weight = 400);
 
       /** @brief Assigns the base default fallback typography name token. */
       void setDefaultFont(const std::string &name) {

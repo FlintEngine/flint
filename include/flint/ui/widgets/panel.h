@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2025-2026 Manuel Osorio
 #pragma once
 
+#include "flint/core/api.h"
 #include "flint/ui/ui-node.h"
 #include "flint/ui/ui-types.h"
 
@@ -21,7 +22,7 @@ namespace Flint {
       ~UIPanel() override = default;
 
       /** @brief Sets the layout axis direction along which children are sequentially stacked. */
-      void setLayout(UILayoutDirection direction);
+      FLINT_API void setLayout(UILayoutDirection direction);
 
       /** @brief Gets the active layout axis stacking direction. */
       [[nodiscard]] UILayoutDirection getLayout() const {
@@ -29,14 +30,14 @@ namespace Flint {
       }
 
       /** @brief Space added inside the panel border on all four sides. */
-      void setPadding(UIPadding padding);
+      FLINT_API void setPadding(UIPadding padding);
 
       [[nodiscard]] const UIPadding &getPadding() const {
         return m_padding;
       }
 
       /** @brief Gap inserted between consecutive children (pixels). Default: 8. */
-      void setGap(float gap);
+      FLINT_API void setGap(float gap);
 
       [[nodiscard]] float getGap() const {
         return m_gap;
@@ -45,15 +46,15 @@ namespace Flint {
       /**
        * @brief Accumulates the child node sizes along the layout axis, adding border paddings.
        */
-      void measure(UIConstraints constraints) override;
+      FLINT_API void measure(UIConstraints constraints) override;
 
       /**
        * @brief Computes and maps specific layout regions for all children.
        * @note Processes flexible spacing grids by dividing unallocated layout spaces
        * based on the layoutGrow properties tracked across child node listings.
        */
-      void arrange(const Rect<float> &rect) override;
-      void render(UICanvas &canvas) const override;
+      FLINT_API void arrange(const Rect<float> &rect) override;
+      FLINT_API void render(UICanvas &canvas) const override;
 
     private:
       UILayoutDirection m_direction = UILayoutDirection::Vertical;

@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2025-2026 Manuel Osorio
 #pragma once
 
+#include "flint/core/api.h"
 #include "flint/graphics/shape.h"
 #include "flint/graphics/types/color.h"
 #include "flint/math/types.h"
@@ -27,14 +28,14 @@ namespace Flint {
        * @param size World-space width (x) and height (y).
        * @param fill Initial fill color (default: opaque white).
        */
-      RectangleShape(Vec2f size, Color fill = {255, 255, 255, 255});
+      FLINT_API RectangleShape(Vec2f size, Color fill = {255, 255, 255, 255});
 
       /**
        * @brief Set the rectangle dimensions.
        *
        * @param newSize New width and height in world-space units.
        */
-      void setSize(Vec2f newSize);
+      FLINT_API void setSize(Vec2f newSize);
 
       /**
        * @brief Set the local pivot point used for rotation and positioning.
@@ -122,7 +123,7 @@ namespace Flint {
       /**
        * @copydoc Drawable::emit
        */
-      void emit(RenderQueue &queue) const override;
+      FLINT_API void emit(RenderQueue &queue) const override;
 
     private:
       Vec2f m_size{0.f, 0.f};

@@ -2,6 +2,8 @@
 // SPDX-FileCopyrightText: 2025-2026 Manuel Osorio
 #pragma once
 
+#include "flint/core/api.h"
+
 #include <format>
 #include <string_view>
 #include <utility>
@@ -25,12 +27,12 @@ namespace Flint {
 
   class Log {
     public:
-      static void init(std::string_view applicationName, LOG_LEVEL engineLevel,
-                       LOG_LEVEL applicationLevel);
+      FLINT_API static void init(std::string_view applicationName, LOG_LEVEL engineLevel,
+                                 LOG_LEVEL applicationLevel);
 
-      [[nodiscard]] static bool isInitialized();
+      [[nodiscard]] FLINT_API static bool isInitialized();
 
-      static void setLevel(LOG_CHANNEL channel, LOG_LEVEL level);
+      FLINT_API static void setLevel(LOG_CHANNEL channel, LOG_LEVEL level);
 
       template <typename... Args>
       static void engine(LOG_LEVEL level, std::format_string<Args...> format, Args &&...args) {
@@ -51,8 +53,8 @@ namespace Flint {
       }
 
     private:
-      [[nodiscard]] static bool shouldLog(LOG_CHANNEL channel, LOG_LEVEL level);
-      static void write(LOG_CHANNEL channel, LOG_LEVEL level, std::string_view message);
+      [[nodiscard]] FLINT_API static bool shouldLog(LOG_CHANNEL channel, LOG_LEVEL level);
+      FLINT_API static void write(LOG_CHANNEL channel, LOG_LEVEL level, std::string_view message);
   };
 
 }
