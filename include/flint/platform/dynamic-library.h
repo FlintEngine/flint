@@ -30,8 +30,8 @@ namespace Flint {
       [[nodiscard]] FLINT_API bool isLoaded() const;
 
     private:
-      bool  loadImpl(const std::filesystem::path &path, bool logFailure);
-      void *getSymbolAddress(const char *name) const;
+      bool            loadImpl(const std::filesystem::path &path, bool logFailure);
+      FLINT_API void *getSymbolAddress(const char *name) const;
 
       void *m_handle = nullptr;
   };
