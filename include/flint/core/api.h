@@ -13,3 +13,9 @@
 #else
   #define FLINT_API
 #endif
+
+#if defined(FLINT_TESTS)
+  #define FLINT_TEST_API FLINT_API
+#else
+  #define FLINT_TEST_API
+#endif

@@ -4,11 +4,13 @@
 
 #ifdef _WIN32
 
+  #include "flint/core/api.h"
+
   #include <string>
 
 namespace Flint::Internal {
 
-  std::wstring escapeWindowsArgument(const std::wstring &argument);
+  FLINT_TEST_API std::wstring escapeWindowsArgument(const std::wstring &argument);
 
 }
 

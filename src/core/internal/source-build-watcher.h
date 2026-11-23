@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: 2025-2026 Manuel Osorio
 #pragma once
+#include "flint/core/api.h"
 #include "flint/platform/process.h"
 
 #include <chrono>
@@ -20,14 +21,14 @@ namespace Flint::Internal {
 
   class SourceBuildWatcher {
     public:
-      SourceBuildWatcher(std::vector<std::filesystem::path> watchDirectories,
-                         std::vector<std::filesystem::path> excludePaths,
-                         ProcessCommand                     buildCommand);
+      FLINT_TEST_API SourceBuildWatcher(std::vector<std::filesystem::path> watchDirectories,
+                                        std::vector<std::filesystem::path> excludePaths,
+                                        ProcessCommand                     buildCommand);
 
-      void update();
+      FLINT_TEST_API void update();
 
-      [[nodiscard]] BUILD_STATUS getStatus() const;
-      [[nodiscard]] bool         isExcluded(const std::filesystem::path &path) const;
+      [[nodiscard]] FLINT_TEST_API BUILD_STATUS getStatus() const;
+      [[nodiscard]] FLINT_TEST_API bool         isExcluded(const std::filesystem::path &path) const;
 
     private:
       bool hasSourceChanged();
