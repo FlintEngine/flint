@@ -366,8 +366,12 @@ namespace Flint {
   }
 
   bool Process::start(const ProcessCommand &command) {
+    if (!start(command.executable, command.arguments, command.workingDirectory)) {
+      return false;
+    }
+
     m_completion = command.completion;
-    return start(command.executable, command.arguments, command.workingDirectory);
+    return true;
   }
 
   void Process::update() {

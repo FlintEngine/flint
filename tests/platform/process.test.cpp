@@ -1,20 +1,24 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: 2025-2026 Manuel Osorio
+
 #include "flint/platform/process.h"
+
+#include <chrono>
+#include <thread>
 
 #include <doctest.h>
 
 #ifndef _WIN32
 
   #include <cerrno>
-  #include <chrono>
   #include <csignal>
   #include <filesystem>
   #include <fstream>
-  #include <thread>
 
   #include <sys/types.h>
   #include <unistd.h>
+
+#endif
 
 using namespace std::chrono_literals;
 
@@ -33,6 +37,26 @@ namespace {
 
     return predicate();
   }
+
+#ifdef _WIN32
+
+  Flint::ProcessCommand makeWindowsTreeCommand(
+      Flint::ProcessCompletion completion = Flint::ProcessCompletion::ProcessTree) {
+    const std::string script =
+        "Start-Process powershell.exe "
+        "-ArgumentList '-NoProfile','-NonInteractive','-Command','Start-Sleep -Seconds 5'; "
+        "Start-Sleep -Milliseconds 500; "
+        "exit 0";
+
+    return {
+        .executable = "powershell.exe",
+        .arguments = {"-NoProfile", "-NonInteractive", "-Command", script},
+        .workingDirectory = {},
+        .completion = completion,
+    };
+  }
+
+#else
 
   bool processExists(pid_t pid) {
     if (pid <= 0) {
@@ -62,7 +86,85 @@ namespace {
            (std::string("flint-") + name + "-" + std::to_string(getpid()) + ".pid");
   }
 
+#endif
+
 }
+
+#ifdef _WIN32
+
+TEST_CASE("ProcessTree waits for descendants after root exits") {
+  Flint::Process process;
+
+  auto command = makeWindowsTreeCommand(Flint::ProcessCompletion::ProcessTree);
+
+  REQUIRE(process.start(command));
+
+  const auto deadline = std::chrono::steady_clock::now() + 1500ms;
+
+  while (std::chrono::steady_clock::now() < deadline) {
+    process.update();
+    std::this_thread::sleep_for(10ms);
+  }
+
+  CHECK(process.isRunning());
+
+  process.terminate(500ms);
+
+  CHECK_FALSE(process.isRunning());
+}
+
+TEST_CASE("RootProcess completes when root exits before descendants") {
+  Flint::Process process;
+
+  auto command = makeWindowsTreeCommand(Flint::ProcessCompletion::RootProcess);
+
+  REQUIRE(process.start(command));
+
+  const bool completed = waitUntil(
+      [&] {
+        process.update();
+        return !process.isRunning();
+      },
+      2000ms);
+
+  CHECK(completed);
+  CHECK_FALSE(process.isRunning());
+
+  REQUIRE(process.exitCode().has_value());
+  CHECK(*process.exitCode() == 0);
+}
+
+TEST_CASE("Rejected start does not change active process completion policy") {
+  Flint::Process process;
+
+  auto treeCommand = makeWindowsTreeCommand(Flint::ProcessCompletion::ProcessTree);
+
+  REQUIRE(process.start(treeCommand));
+
+  Flint::ProcessCommand rejectedCommand{
+      .executable = "cmd.exe",
+      .arguments = {"/C", "exit 0"},
+      .workingDirectory = {},
+      .completion = Flint::ProcessCompletion::RootProcess,
+  };
+
+  CHECK_FALSE(process.start(rejectedCommand));
+
+  const auto deadline = std::chrono::steady_clock::now() + 1500ms;
+
+  while (std::chrono::steady_clock::now() < deadline) {
+    process.update();
+    std::this_thread::sleep_for(10ms);
+  }
+
+  CHECK(process.isRunning());
+
+  process.terminate(500ms);
+
+  CHECK_FALSE(process.isRunning());
+}
+
+#else
 
 TEST_CASE("Process retains ownership when root exits before descendant") {
   const auto pidFile = makePidFile("process-group");
