@@ -14,8 +14,8 @@
 namespace Flint {
 
   enum class ProcessCompletion {
-    /// Completes when the root process exits. On Windows, remaining
-    /// processes in the associated job are terminated on completion.
+    /// Completes when the root process exits. Remaining tracked
+    /// descendants are terminated on completion.
     RootProcess,
 
     /// Completes only after the root process and all tracked descendants exit.
