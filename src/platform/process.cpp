@@ -122,6 +122,7 @@ namespace Flint {
 
       bool               running = false;
       std::optional<int> result;
+      ProcessCompletion  completion = ProcessCompletion::ProcessTree;
 
       ~Impl() {
         terminate(std::chrono::milliseconds(2000));
@@ -370,7 +371,7 @@ namespace Flint {
       return false;
     }
 
-    m_completion = command.completion;
+    m_impl->completion = command.completion;
     return true;
   }
 
@@ -407,7 +408,7 @@ namespace Flint {
 
     m_impl->result = static_cast<int>(exitCode);
 
-    if (m_completion == ProcessCompletion::RootProcess) {
+    if (m_impl->completion == ProcessCompletion::RootProcess) {
       m_impl->closeProcessHandles();
       m_impl->closeJob();
       m_impl->running = false;
