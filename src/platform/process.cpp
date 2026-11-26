@@ -304,10 +304,10 @@ namespace Flint {
 #else
 
     std::vector<std::string> argumentStorage;
-    argumentStorage.reserve(arguments.size() + 1);
-    argumentStorage.emplace_back(executable.string());
+    argumentStorage.reserve(command.arguments.size() + 1);
+    argumentStorage.emplace_back(command.executable.string());
 
-    for (const auto &argument : arguments) {
+    for (const auto &argument : command.arguments) {
       argumentStorage.emplace_back(argument);
     }
 
@@ -320,7 +320,7 @@ namespace Flint {
 
     argumentPointers.push_back(nullptr);
 
-    const std::string workingDirectoryString = workingDirectory.string();
+    const std::string workingDirectoryString = command.workingDirectory.string();
 
     posix_spawn_file_actions_t actions;
 
