@@ -437,6 +437,11 @@ namespace Flint {
       return;
     }
 
+    if (m_impl->completion == ProcessCompletion::RootProcess) {
+      m_impl->terminate(std::chrono::milliseconds(500));
+      return;
+    }
+
     if (m_impl->processGroupExists()) {
       return;
     }

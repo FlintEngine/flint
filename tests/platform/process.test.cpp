@@ -44,12 +44,16 @@ namespace {
       Flint::ProcessCompletion completion = Flint::ProcessCompletion::ProcessTree) {
     return {
         .executable = "cmd.exe",
-        .arguments =
-            {
-                        "/D", "/S",
-                        "/C", "start /B ping.exe 127.0.0.1 -n 6 >NUL & "
-                "ping.exe 127.0.0.1 -n 2 >NUL & "
-                "exit /B 0", },
+        // clang-format off
+        .arguments = {
+          "/D",
+          "/S",
+          "/C",
+          "start /B ping.exe 127.0.0.1 -n 6 >NUL & "
+          "ping.exe 127.0.0.1 -n 2 >NUL & "
+          "exit /B 0",
+        },
+        // clang-format on
         .workingDirectory = {},
         .completion = completion,
     };
@@ -98,12 +102,12 @@ TEST_CASE("ProcessTree waits for descendants after root exits") {
 
   REQUIRE(process.start(command));
 
-  const auto deadline = std::chrono::steady_clock::now() + 1500ms;
-
-  while (std::chrono::steady_clock::now() < deadline) {
-    process.update();
-    std::this_thread::sleep_for(10ms);
-  }
+  REQUIRE(waitUntil(
+      [&] {
+        process.update();
+        return process.exitCode().has_value();
+      },
+      3000ms));
 
   CHECK(process.isRunning());
 
@@ -149,12 +153,12 @@ TEST_CASE("Rejected start does not change active process completion policy") {
 
   CHECK_FALSE(process.start(rejectedCommand));
 
-  const auto deadline = std::chrono::steady_clock::now() + 1500ms;
-
-  while (std::chrono::steady_clock::now() < deadline) {
-    process.update();
-    std::this_thread::sleep_for(10ms);
-  }
+  REQUIRE(waitUntil(
+      [&] {
+        process.update();
+        return process.exitCode().has_value();
+      },
+      3000ms));
 
   CHECK(process.isRunning());
 
@@ -202,6 +206,43 @@ TEST_CASE("Process retains ownership when root exits before descendant") {
   if (!childGone && childPid > 0) {
     kill(childPid, SIGKILL);
   }
+
+  std::filesystem::remove(pidFile);
+}
+
+TEST_CASE("RootProcess completes when root exits before descendants") {
+  const auto pidFile = makePidFile("root-process");
+  std::filesystem::remove(pidFile);
+
+  Flint::Process process;
+
+  const std::string command = "sleep 30 & echo $! > " + pidFile.string() + "; exit 37";
+
+  Flint::ProcessCommand processCommand{
+      .executable = "/bin/sh",
+      .arguments = {"-c", command},
+      .workingDirectory = {},
+      .completion = Flint::ProcessCompletion::RootProcess,
+  };
+
+  REQUIRE(process.start(processCommand));
+  REQUIRE(waitUntil([&] { return std::filesystem::exists(pidFile); }));
+
+  const pid_t childPid = readPid(pidFile);
+  REQUIRE(childPid > 0);
+  REQUIRE(processExists(childPid));
+
+  REQUIRE(waitUntil(
+      [&] {
+        process.update();
+        return !process.isRunning();
+      },
+      3000ms));
+
+  REQUIRE(process.exitCode().has_value());
+  CHECK(*process.exitCode() == 37);
+
+  CHECK(waitUntil([&] { return !processExists(childPid); }));
 
   std::filesystem::remove(pidFile);
 }
