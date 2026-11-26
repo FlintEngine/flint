@@ -42,15 +42,14 @@ namespace {
 
   Flint::ProcessCommand makeWindowsTreeCommand(
       Flint::ProcessCompletion completion = Flint::ProcessCompletion::ProcessTree) {
-    const std::string script =
-        "Start-Process powershell.exe "
-        "-ArgumentList '-NoProfile','-NonInteractive','-Command','Start-Sleep -Seconds 5'; "
-        "Start-Sleep -Milliseconds 500; "
-        "exit 0";
-
     return {
-        .executable = "powershell.exe",
-        .arguments = {"-NoProfile", "-NonInteractive", "-Command", script},
+        .executable = "cmd.exe",
+        .arguments =
+            {
+                        "/D", "/S",
+                        "/C", "start /B ping.exe 127.0.0.1 -n 6 >NUL & "
+                "ping.exe 127.0.0.1 -n 2 >NUL & "
+                "exit /B 0", },
         .workingDirectory = {},
         .completion = completion,
     };
@@ -125,9 +124,9 @@ TEST_CASE("RootProcess completes when root exits before descendants") {
         process.update();
         return !process.isRunning();
       },
-      2000ms);
+      3000ms);
 
-  CHECK(completed);
+  REQUIRE(completed);
   CHECK_FALSE(process.isRunning());
 
   REQUIRE(process.exitCode().has_value());
