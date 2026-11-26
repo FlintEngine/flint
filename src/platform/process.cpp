@@ -222,7 +222,15 @@ namespace Flint {
   bool Process::start(const std::filesystem::path    &executable,
                       const std::vector<std::string> &arguments,
                       const std::filesystem::path    &workingDirectory) {
-    if (!m_impl || m_impl->running) {
+    return start({
+        .executable = executable,
+        .arguments = arguments,
+        .workingDirectory = workingDirectory,
+    });
+  }
+
+  bool Process::start(const ProcessCommand &command) {
+    if (!m_impl || m_impl->running || command.executable.empty()) {
       return false;
     }
 
@@ -230,9 +238,9 @@ namespace Flint {
 
 #ifdef _WIN32
 
-    std::wstring commandLine = Internal::escapeWindowsArgument(executable.wstring());
+    std::wstring commandLine = Internal::escapeWindowsArgument(command.executable.wstring());
 
-    for (const auto &argument : arguments) {
+    for (const auto &argument : command.arguments) {
       commandLine += L" ";
       commandLine += Internal::escapeWindowsArgument(std::filesystem::path(argument).wstring());
     }
@@ -242,9 +250,9 @@ namespace Flint {
 
     PROCESS_INFORMATION processInfo{};
 
-    const std::wstring workingDirectoryString = workingDirectory.empty()
+    const std::wstring workingDirectoryString = command.workingDirectory.empty()
                                                     ? std::wstring{}
-                                                    : workingDirectory.wstring();
+                                                    : command.workingDirectory.wstring();
 
     HANDLE job = CreateJobObjectW(nullptr, nullptr);
 
@@ -288,6 +296,7 @@ namespace Flint {
 
     m_impl->processInfo = processInfo;
     m_impl->job = job;
+    m_impl->completion = command.completion;
     m_impl->running = true;
 
     return true;
@@ -359,20 +368,12 @@ namespace Flint {
 
     m_impl->processId = processId;
     m_impl->processGroupId = processId;
+    m_impl->completion = command.completion;
     m_impl->running = true;
 
     return true;
 
 #endif
-  }
-
-  bool Process::start(const ProcessCommand &command) {
-    if (!start(command.executable, command.arguments, command.workingDirectory)) {
-      return false;
-    }
-
-    m_impl->completion = command.completion;
-    return true;
   }
 
   void Process::update() {
