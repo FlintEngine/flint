@@ -42,6 +42,12 @@ else
     echo "SDL_image already cloned in $SDL_IMAGE_DIR."
 fi
 
+if [ ! -e "$SDL_IMAGE_DIR/.git" ] || [ "$(git -C "$SDL_IMAGE_DIR" tag --points-at HEAD --list "$GIT_TAG")" != "$GIT_TAG" ]; then
+    echo "Error: SDL_image checkout does not match $GIT_TAG."
+    echo "Fetch and check out the required tag, then run setup again."
+    exit 1
+fi
+
 cd "$SDL_IMAGE_DIR"
 SRC_DIR="$(pwd)"
 INSTALL_PREFIX="$SRC_DIR/$INSTALL_DIR"
@@ -71,11 +77,25 @@ if [[ "$OSTYPE" == "darwin"* ]]; then
     PLATFORM_FLAGS+=(-DCMAKE_OSX_ARCHITECTURES="arm64;x86_64")
 fi
 
+has_build_artifact() {
+    local build_dir="$1"
+    local config="$2"
+    if [ "$config" == "Debug" ]; then
+        [ -f "$build_dir/libSDL3_image.so" ] || [ -f "$build_dir/libSDL3_image.dylib" ]
+    else
+        [ -f "$build_dir/libSDL3_image.a" ] || [ -f "$build_dir/libSDL3_image-static.a" ]
+    fi
+}
+
 build_debug() {
-    if [ -f "$INSTALL_PREFIX/.built-debug" ]; then
-        echo "SDL_image Debug already built. Skipping (use --force to rebuild)."
+    if [ -f "$INSTALL_PREFIX/.built-debug" ] &&
+        grep -Fxq -- "$GIT_TAG" "$INSTALL_PREFIX/.built-debug" &&
+        has_build_artifact "$DEBUG_BUILD_DIR" Debug; then
+        echo "SDL_image Debug already built for $GIT_TAG. Skipping (use --force to rebuild)."
         return 0
     fi
+
+    rm -f "$INSTALL_PREFIX/.built-debug"
 
     echo "Configuring SDL_image Debug..."
     cmake -S "$SRC_DIR" -B "$DEBUG_BUILD_DIR" \
@@ -92,14 +112,23 @@ build_debug() {
     echo "Installing SDL_image Debug..."
     cmake --install "$DEBUG_BUILD_DIR"
 
-    touch "$INSTALL_PREFIX/.built-debug"
+    if ! has_build_artifact "$DEBUG_BUILD_DIR" Debug; then
+        echo "Error: Expected SDL_image Debug build artifact missing in $DEBUG_BUILD_DIR."
+        return 1
+    fi
+
+    printf '%s\n' "$GIT_TAG" > "$INSTALL_PREFIX/.built-debug"
 }
 
 build_release() {
-    if [ -f "$INSTALL_PREFIX/.built-release" ]; then
-        echo "SDL_image Release already built. Skipping (use --force to rebuild)."
+    if [ -f "$INSTALL_PREFIX/.built-release" ] &&
+        grep -Fxq -- "$GIT_TAG" "$INSTALL_PREFIX/.built-release" &&
+        has_build_artifact "$RELEASE_BUILD_DIR" Release; then
+        echo "SDL_image Release already built for $GIT_TAG. Skipping (use --force to rebuild)."
         return 0
     fi
+
+    rm -f "$INSTALL_PREFIX/.built-release"
 
     echo "Configuring SDL_image Release..."
     cmake -S "$SRC_DIR" -B "$RELEASE_BUILD_DIR" \
@@ -116,7 +145,12 @@ build_release() {
     echo "Installing SDL_image Release..."
     cmake --install "$RELEASE_BUILD_DIR"
 
-    touch "$INSTALL_PREFIX/.built-release"
+    if ! has_build_artifact "$RELEASE_BUILD_DIR" Release; then
+        echo "Error: Expected SDL_image Release build artifact missing in $RELEASE_BUILD_DIR."
+        return 1
+    fi
+
+    printf '%s\n' "$GIT_TAG" > "$INSTALL_PREFIX/.built-release"
 }
 
 if [ "$CONFIG" == "Debug" ]; then

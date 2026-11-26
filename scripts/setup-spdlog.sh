@@ -47,6 +47,12 @@ else
     echo "spdlog already cloned in $SPDLOG_DIR."
 fi
 
+if [ ! -e "$SPDLOG_DIR/.git" ] || [ "$(git -C "$SPDLOG_DIR" tag --points-at HEAD --list "$GIT_TAG")" != "$GIT_TAG" ]; then
+    echo "Error: spdlog checkout does not match $GIT_TAG."
+    echo "Fetch and check out the required tag, then run setup again."
+    exit 1
+fi
+
 cd "$SPDLOG_DIR"
 SRC_DIR="$(pwd)"
 DEBUG_BUILD_DIR="$SRC_DIR/$BUILD_DIR/Debug"
@@ -69,11 +75,25 @@ if [[ "$OSTYPE" == "darwin"* ]]; then
     PLATFORM_FLAGS+=(-DCMAKE_OSX_ARCHITECTURES="arm64;x86_64")
 fi
 
+has_build_artifact() {
+    local build_dir="$1"
+    local config="$2"
+    if [ "$config" == "Debug" ]; then
+        [ -f "$build_dir/libspdlogd.a" ]
+    else
+        [ -f "$build_dir/libspdlog.a" ]
+    fi
+}
+
 build_debug() {
-    if [ -f "$DEBUG_BUILD_DIR/.built-debug" ]; then
-        echo "spdlog Debug already built. Skipping (use --force to rebuild)."
+    if [ -f "$DEBUG_BUILD_DIR/.built-debug" ] &&
+        grep -Fxq -- "$GIT_TAG" "$DEBUG_BUILD_DIR/.built-debug" &&
+        has_build_artifact "$DEBUG_BUILD_DIR" Debug; then
+        echo "spdlog Debug already built for $GIT_TAG. Skipping (use --force to rebuild)."
         return 0
     fi
+
+    rm -f "$DEBUG_BUILD_DIR/.built-debug"
 
     echo "Configuring spdlog Debug..."
     cmake -S "$SRC_DIR" -B "$DEBUG_BUILD_DIR" \
@@ -83,14 +103,23 @@ build_debug() {
     echo "Building spdlog Debug..."
     cmake --build "$DEBUG_BUILD_DIR" --parallel
 
-    touch "$DEBUG_BUILD_DIR/.built-debug"
+    if ! has_build_artifact "$DEBUG_BUILD_DIR" Debug; then
+        echo "Error: Expected spdlog Debug build artifact missing in $DEBUG_BUILD_DIR."
+        return 1
+    fi
+
+    printf '%s\n' "$GIT_TAG" > "$DEBUG_BUILD_DIR/.built-debug"
 }
 
 build_release() {
-    if [ -f "$RELEASE_BUILD_DIR/.built-release" ]; then
-        echo "spdlog Release already built. Skipping (use --force to rebuild)."
+    if [ -f "$RELEASE_BUILD_DIR/.built-release" ] &&
+        grep -Fxq -- "$GIT_TAG" "$RELEASE_BUILD_DIR/.built-release" &&
+        has_build_artifact "$RELEASE_BUILD_DIR" Release; then
+        echo "spdlog Release already built for $GIT_TAG. Skipping (use --force to rebuild)."
         return 0
     fi
+
+    rm -f "$RELEASE_BUILD_DIR/.built-release"
 
     echo "Configuring spdlog Release..."
     cmake -S "$SRC_DIR" -B "$RELEASE_BUILD_DIR" \
@@ -100,7 +129,12 @@ build_release() {
     echo "Building spdlog Release..."
     cmake --build "$RELEASE_BUILD_DIR" --parallel
 
-    touch "$RELEASE_BUILD_DIR/.built-release"
+    if ! has_build_artifact "$RELEASE_BUILD_DIR" Release; then
+        echo "Error: Expected spdlog Release build artifact missing in $RELEASE_BUILD_DIR."
+        return 1
+    fi
+
+    printf '%s\n' "$GIT_TAG" > "$RELEASE_BUILD_DIR/.built-release"
 }
 
 if [ "$CONFIG" == "Debug" ]; then

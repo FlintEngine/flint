@@ -36,7 +36,7 @@ if /I "%~1"=="--force" (
     echo Usage: %~nx0 [Debug^|Release^|All] [--force]
     exit /b 1
 )
-shift
+shift /1
 goto :parse_args
 
 :args_done
