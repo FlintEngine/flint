@@ -46,8 +46,9 @@ namespace Flint {
        * @param assetLoader Asset loader used to load built-in shader bytecode.
        * @param shaderFormat Active GPU shader format (SPIR-V, MSL, or DXIL).
        */
-      explicit GPURenderer(IWindow *window, IAssetLoader &assetLoader, ShaderFormat shaderFormat);
-      virtual ~GPURenderer();
+      FLINT_API explicit GPURenderer(IWindow *window, IAssetLoader &assetLoader,
+                                     ShaderFormat shaderFormat);
+      FLINT_API virtual ~GPURenderer();
 
       /**
        * @brief Acquire the next swapchain texture and prepare the initial GPU command buffer.
@@ -209,7 +210,7 @@ namespace Flint {
 
       /** @brief Return legacy SDL_Renderer handle if running alongside an SDL software fallback
        * pass. */
-      [[nodiscard]] SDL_Renderer *getSDLRenderer() const;
+      [[nodiscard]] FLINT_API SDL_Renderer *getSDLRenderer() const;
 
       /** @brief Return reference to the UI pipeline wrapper. */
       [[nodiscard]] UIPipeline &getUIPipeline() {
