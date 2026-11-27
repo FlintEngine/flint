@@ -2,8 +2,8 @@
 html/
 latex/
 doxygen
-.doxygen
 .doxygen.bak
+docs/
 
 # Compiled artifacts
 *.spv
