@@ -111,6 +111,9 @@ if errorlevel 1 exit /b 1
 exit /b 0
 
 :build_debug
+if exist "%INSTALL_DIR%\cmake\SDL3_ttfConfig.cmake" ^
+if exist "%INSTALL_DIR%\cmake\SDL3_ttf-shared-targets.cmake" ^
+if exist "%INSTALL_DIR%\cmake\SDL3_ttf-shared-targets-debug.cmake" ^
 if exist "%INSTALL_DIR%\.built-debug" if exist "%BUILD_DIR%\Debug\SDL3_ttf.lib" if exist "%BUILD_DIR%\Debug\SDL3_ttf.dll" (
     findstr /x /l /c:"%GIT_TAG%" "%INSTALL_DIR%\.built-debug" >nul
     if not errorlevel 1 (
@@ -152,6 +155,9 @@ if errorlevel 1 exit /b 1
 exit /b 0
 
 :build_release
+if exist "%INSTALL_DIR%\cmake\SDL3_ttfConfig.cmake" ^
+if exist "%INSTALL_DIR%\cmake\SDL3_ttf-static-targets.cmake" ^
+if exist "%INSTALL_DIR%\cmake\SDL3_ttf-static-targets-release.cmake" ^
 if exist "%INSTALL_DIR%\.built-release" if exist "%BUILD_DIR%\Release\SDL3_ttf-static.lib" (
     findstr /x /l /c:"%GIT_TAG%" "%INSTALL_DIR%\.built-release" >nul
     if not errorlevel 1 (

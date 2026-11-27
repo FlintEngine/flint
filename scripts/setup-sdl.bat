@@ -103,7 +103,12 @@ if errorlevel 1 exit /b 1
 exit /b 0
 
 :build_debug
-if exist "%INSTALL_DIR%\.built-debug" if exist "%BUILD_DIR%\Debug\SDL3.lib" if exist "%BUILD_DIR%\Debug\SDL3.dll" (
+if exist "%INSTALL_DIR%\.built-debug" ^
+if exist "%BUILD_DIR%\Debug\SDL3.lib" ^
+if exist "%BUILD_DIR%\Debug\SDL3.dll" ^
+if exist "%INSTALL_DIR%\cmake\SDL3Config.cmake" ^
+if exist "%INSTALL_DIR%\cmake\SDL3sharedTargets.cmake" ^
+if exist "%INSTALL_DIR%\cmake\SDL3sharedTargets-debug.cmake" (
     findstr /x /l /c:"%GIT_TAG%" "%INSTALL_DIR%\.built-debug" >nul
     if not errorlevel 1 (
         echo SDL3 Debug already built for %GIT_TAG%. Skipping ^(use --force to rebuild^).
@@ -146,7 +151,11 @@ if errorlevel 1 exit /b 1
 exit /b 0
 
 :build_release
-if exist "%INSTALL_DIR%\.built-release" if exist "%BUILD_DIR%\Release\SDL3-static.lib" (
+if exist "%INSTALL_DIR%\.built-release" ^
+if exist "%BUILD_DIR%\Release\SDL3-static.lib" ^
+if exist "%INSTALL_DIR%\cmake\SDL3Config.cmake" ^
+if exist "%INSTALL_DIR%\cmake\SDL3staticTargets.cmake" ^
+if exist "%INSTALL_DIR%\cmake\SDL3staticTargets-release.cmake" (
     findstr /x /l /c:"%GIT_TAG%" "%INSTALL_DIR%\.built-release" >nul
     if not errorlevel 1 (
         echo SDL3 Release already built for %GIT_TAG%. Skipping ^(use --force to rebuild^).

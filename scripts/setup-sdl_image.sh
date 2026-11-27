@@ -87,10 +87,26 @@ has_build_artifact() {
     fi
 }
 
+has_install_files() {
+    local file
+
+    for file in "$@"; do
+        if [ -z "$(find "$INSTALL_PREFIX" -type f -name "$file" -print)" ]; then
+            return 1
+        fi
+    done
+
+    return 0
+}
+
 build_debug() {
     if [ -f "$INSTALL_PREFIX/.built-debug" ] &&
         grep -Fxq -- "$GIT_TAG" "$INSTALL_PREFIX/.built-debug" &&
-        has_build_artifact "$DEBUG_BUILD_DIR" Debug; then
+        has_build_artifact "$DEBUG_BUILD_DIR" Debug &&
+        has_install_files \
+            "SDL3_imageConfig.cmake" \
+            "SDL3_image-shared-targets.cmake" \
+            "SDL3_image-shared-targets-debug.cmake"; then
         echo "SDL_image Debug already built for $GIT_TAG. Skipping (use --force to rebuild)."
         return 0
     fi
@@ -123,7 +139,11 @@ build_debug() {
 build_release() {
     if [ -f "$INSTALL_PREFIX/.built-release" ] &&
         grep -Fxq -- "$GIT_TAG" "$INSTALL_PREFIX/.built-release" &&
-        has_build_artifact "$RELEASE_BUILD_DIR" Release; then
+        has_build_artifact "$RELEASE_BUILD_DIR" Release &&
+        has_install_files \
+            "SDL3_imageConfig.cmake" \
+            "SDL3_image-static-targets.cmake" \
+            "SDL3_image-static-targets-release.cmake"; then
         echo "SDL_image Release already built for $GIT_TAG. Skipping (use --force to rebuild)."
         return 0
     fi
