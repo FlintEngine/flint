@@ -138,6 +138,13 @@ project "Flint"
         defines { "FLINT_EXPORTS" }
         editandcontinue "Off"
 
+        postbuildcommands {
+          '{COPYFILE} "' .. engine_root .. '/vendor/sdl/build/Debug/SDL3.dll" "%{cfg.targetdir}"',
+          '{COPYFILE} "' .. engine_root .. '/vendor/sdl_image/build/Debug/SDL3_image.dll" "%{cfg.targetdir}"',
+          '{COPYFILE} "' .. engine_root .. '/vendor/sdl_ttf/build/Debug/SDL3_ttf.dll" "%{cfg.targetdir}"',
+          '{COPYFILE} "' .. engine_root .. '/vendor/sdl_mixer/build/Debug/SDL3_mixer.dll" "%{cfg.targetdir}"',
+        }
+
     filter { "configurations:Release" }
         defines { "NDEBUG", "SDL_STATIC" }
         optimize "On"
