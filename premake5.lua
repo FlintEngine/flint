@@ -8,8 +8,23 @@ end
 local is_standalone = path.getabsolute(_MAIN_SCRIPT_DIR):lower() == engine_root:lower()
 
 if is_standalone then
+    newoption {
+        trigger = "xcode-config",
+        value = "CONFIG",
+        description = "Configuration to generate for Xcode",
+        allowed = {
+            { "Debug", "Shared Flint with hot reload" },
+            { "Release", "Static Flint without hot reload" },
+        },
+    }
+
+    local xcode_config = nil
+    if _ACTION == "xcode4" then
+        xcode_config = _OPTIONS["xcode-config"] or "Debug"
+    end
+
     workspace "Flint"
-        configurations { "Debug", "Release" }
+        configurations(xcode_config and { xcode_config } or { "Debug", "Release" })
         startproject "FlintTests"
         filter "system:macosx"
             architecture "ARM64"
