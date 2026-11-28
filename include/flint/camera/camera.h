@@ -14,11 +14,11 @@ namespace Flint {
       FLINT_API Camera(Vec2f viewSize, Vec2f worldSize);
 
       /**
-       * @brief Soft‑lock camera centre on a target (uses current smoothing).
+       * @brief Soft-lock camera center on a target (uses current smoothing).
        *
-       * @param center Target centre in *world* coordinates.
+       * @param center Target center in *world* coordinates.
        *
-       * Call once per frame with your player/target centre in *world* coords.
+       * Call once per frame with your player/target center in *world* coords.
        */
       FLINT_API void setTargetCenter(Vec2f center);
 
@@ -31,7 +31,7 @@ namespace Flint {
       /**
        * @brief Adjust smoothing factor (lerp) used by future `setTargetCenter`.
        *
-       * @param smoothing 0 = no movement, 1 = instant snap (default 0.25f).
+       * @param smoothing 0 = no movement, 1 = instant snap (default 0.25f).
        */
       FLINT_API void update(float smoothing = 0.25f);
 
