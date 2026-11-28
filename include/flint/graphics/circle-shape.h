@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: 2025-2026 Manuel Osorio
 #pragma once
+#include "flint/core/api.h"
 #include "flint/graphics/shape.h"
 #include "flint/graphics/types/color.h"
 #include "flint/math/types.h"
@@ -22,14 +23,14 @@ namespace Flint {
        * @param radius Circle radius in world-space units.
        * @param fill   Initial fill color (default: opaque white).
        */
-      CircleShape(float radius, Color fill = {255, 255, 255, 255});
+      FLINT_API CircleShape(float radius, Color fill = {255, 255, 255, 255});
 
       /**
        * @brief Set the circle radius.
        *
        * @param radius New radius in world-space units.
        */
-      void setRadius(float radius);
+      FLINT_API void setRadius(float radius);
 
       /**
        * @brief Set the local pivot point used as the rotation and positioning origin.
@@ -85,7 +86,7 @@ namespace Flint {
       /**
        * @copydoc Drawable::emit
        */
-      void emit(RenderQueue &queue) const override;
+      FLINT_API void emit(RenderQueue &queue) const override;
 
     private:
       float m_radius = 0;

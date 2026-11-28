@@ -36,6 +36,12 @@ SPDX-FileCopyrightText = "Lee Thomason (www.grinninglizard.com)"
 SPDX-License-Identifier = "Zlib"
 
 [[annotations]]
+path = "vendor/doctest/**"
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2016-2023 Viktor Kirilov"
+SPDX-License-Identifier = "MIT"
+
+[[annotations]]
 path = "vendor/bin/premake/**"
 precedence = "aggregate"
 SPDX-FileCopyrightText = "Copyright (c) 2021 - 2023 jothepro"

@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2025-2026 Manuel Osorio
 #pragma once
 
+#include "flint/core/api.h"
 #include "flint/core/asset-loader.h"
 #include "flint/graphics/gpu/gpu-texture.h"
 #include "flint/time/time.h"
@@ -193,7 +194,7 @@ namespace Flint {
        * @return Reference to the cached @ref GPUTexture.
        * @throws std::runtime_error if the asset cannot be retrieved or uploaded.
        */
-      GPUTexture &getTexture(const std::string &path);
+      FLINT_API GPUTexture &getTexture(const std::string &path);
 
       /**
        * @brief Register a callback to be invoked whenever @p path is reloaded.
@@ -215,7 +216,7 @@ namespace Flint {
        * @param callback Function called with @p path when the asset changes.
        * @return A move-only handle whose lifetime controls the watch registration.
        */
-      [[nodiscard]] WatchHandle watch(const std::string &path, ReloadCallback callback);
+      [[nodiscard]] FLINT_API WatchHandle watch(const std::string &path, ReloadCallback callback);
 
       /**
        * @brief Poll for hot-reload changes and fire pending callbacks.
@@ -230,7 +231,7 @@ namespace Flint {
        * revision drops to 0 is logged once as missing, and its cached copy is
        * kept until it reappears.
        */
-      void update();
+      FLINT_API void update();
 
       /**
        * @brief Return a reference to the underlying asset loader.
@@ -269,7 +270,7 @@ namespace Flint {
       std::shared_ptr<ManagerLifetime> m_managerLifetime = std::make_shared<ManagerLifetime>();
 
       /** @brief Remove the watch entry with the given @p id. */
-      void unwatch(uint64_t id);
+      FLINT_API void unwatch(uint64_t id);
 
       /** @brief Per-path texture cache entry. */
       struct CachedTexture {

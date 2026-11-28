@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2025-2026 Manuel Osorio
 #pragma once
 
+#include "flint/core/api.h"
 #include "flint/input/event.h"
 #include "flint/window/IWindow.h"
 
@@ -33,10 +34,10 @@ namespace Flint {
    */
   namespace InputManager {
     /** @brief True when the most recently active input source was a gamepad. */
-    extern bool isControllerActive;
+    extern FLINT_API bool isControllerActive;
 
     /** @brief Handle to the currently open gamepad, or nullptr if none is connected. */
-    extern SDL_Gamepad *g_gamepad;
+    extern FLINT_API SDL_Gamepad *g_gamepad;
 
     /**
      * @brief Build a snapshot of the current state of all input devices.
@@ -47,7 +48,7 @@ namespace Flint {
      * @return An InputSnapshot capturing keyboard keys, gamepad buttons,
      *         analogue sticks, and the right trigger.
      */
-    InputSnapshot pollCurrentState();
+    FLINT_API InputSnapshot pollCurrentState();
 
     /**
      * @brief Return the set of keyboard keys that are currently held down.
@@ -56,7 +57,7 @@ namespace Flint {
      *
      * @return A set of SDL_Keycode values for all currently pressed keys.
      */
-    std::set<SDL_Keycode> pollKeyboardState();
+    FLINT_API std::set<SDL_Keycode> pollKeyboardState();
 
     /**
      * @brief Detect and open the first available gamepad.
@@ -65,7 +66,7 @@ namespace Flint {
      * the handle in g_gamepad and setting isControllerActive to true.  Safe
      * to call when a controller is already open; the existing handle is reused.
      */
-    void detectController();
+    FLINT_API void detectController();
 
     /**
      * @brief Update isControllerActive based on recent device activity.
@@ -78,7 +79,7 @@ namespace Flint {
      *
      * @param window The window whose open state gates input processing.
      */
-    void updateInputSource(const IWindow &window);
+    FLINT_API void updateInputSource(const IWindow &window);
 
     /**
      * @brief Trigger a rumble effect on the active gamepad.
@@ -90,7 +91,8 @@ namespace Flint {
      * @param highFrequencyStrength Intensity of the high-frequency motor in [0, 1].
      * @param durationMs            Duration in milliseconds.
      */
-    void rumble(float lowFrequencyStrength, float highFrequencyStrength, Uint32 durationMs);
+    FLINT_API void rumble(float lowFrequencyStrength, float highFrequencyStrength,
+                          Uint32 durationMs);
 
     /**
      * @brief Reset SDL's internal keyboard state, clearing any stuck keys.
@@ -98,7 +100,7 @@ namespace Flint {
      * Call after focus changes or synthetic input injection to ensure the next
      * poll reflects actual hardware state.
      */
-    void resetKeyboardState();
+    FLINT_API void resetKeyboardState();
 
     /**
      * @brief Shut down the input system and release all resources.
@@ -106,7 +108,7 @@ namespace Flint {
      * Closes the active gamepad (if any) and clears g_gamepad.  Gamepad
      * operations become no-ops until detectController() is called again.
      */
-    void shutdown();
+    FLINT_API void shutdown();
 
     /**
      * @brief Schedule a one-shot keyboard state restore.
@@ -115,7 +117,7 @@ namespace Flint {
      * Intended for use when an external event (e.g. focus change) requires a
      * keyboard state refresh on the next frame.  Thread-safe.
      */
-    void requestKeyboardRestore();
+    FLINT_API void requestKeyboardRestore();
 
     /**
      * @brief Consume and return any pending keyboard-restore request.
@@ -126,7 +128,7 @@ namespace Flint {
      *
      * @return true if a restore was requested since the last check.
      */
-    bool consumeKeyboardRestoreRequest();
+    FLINT_API bool consumeKeyboardRestoreRequest();
 
     static constexpr float AXIS_MAX_POSITIVE = 32767.f;
     static constexpr float AXIS_MAX_NEGATIVE = 32768.f;

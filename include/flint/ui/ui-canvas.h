@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2025-2026 Manuel Osorio
 #pragma once
 
+#include "flint/core/api.h"
 #include "flint/graphics/gpu/gpu-texture.h"
 #include "flint/graphics/types/color.h"
 #include "flint/math/types.h"
@@ -107,13 +108,13 @@ namespace Flint {
     public:
       /** @brief Binds the UI renderer subsystem to the master application graphics context layout
        * tree. */
-      explicit UICanvas(GPURenderer &renderer);
-      ~UICanvas();
+      FLINT_API explicit UICanvas(GPURenderer &renderer);
+      FLINT_API ~UICanvas();
 
       UICanvas(const UICanvas &) = delete;
       UICanvas &operator=(const UICanvas &) = delete;
 
-      void emit(RenderQueue &queue);
+      FLINT_API void emit(RenderQueue &queue);
       /**
        * @brief Pass 1 of the render loop: Synchronizes local vertex lists down to the physical GPU
        * VRAM.
@@ -121,7 +122,7 @@ namespace Flint {
        * commands are submitted. Maps memory ranges and transfers shape allocations alongside
        * generating new rasterized GpuTextItems.
        */
-      void uploadGeometry(SDL_GPUCommandBuffer *cmd);
+      FLINT_API void uploadGeometry(SDL_GPUCommandBuffer *cmd);
 
       /**
        * @brief Pass 2 of the render loop: Binds graphics pipelines and triggers draw execution
@@ -129,11 +130,12 @@ namespace Flint {
        * @warning Must execute within an open active render pass window. Unreferenced text strings
        * are automatically calculated and erased from VRAM at the conclusion of this pass step.
        */
-      void flushDrawCalls(SDL_GPURenderPass *renderPass, SDL_GPUCommandBuffer *commandBuffer);
+      FLINT_API void flushDrawCalls(SDL_GPURenderPass    *renderPass,
+                                    SDL_GPUCommandBuffer *commandBuffer);
 
       /** @brief Syncs internal display bounding metrics to transform absolute screen pixel bounds
        * cleanly. */
-      void setScreenSize(Vec2f size);
+      FLINT_API void setScreenSize(Vec2f size);
 
       /**
        * @brief Submits a flat quad drawing sequence down to the current active runtime pipeline
@@ -142,7 +144,7 @@ namespace Flint {
        * boundary.
        * @param color The target uniform tint vector applied to the shape primitive.
        */
-      void drawRect(Rect<float> rect, Color color);
+      FLINT_API void drawRect(Rect<float> rect, Color color);
 
       /**
        * @brief Enqueues a string draw command record to be processed during the geometry generation
@@ -150,8 +152,8 @@ namespace Flint {
        * @note The string text layout is processed out of an optimized instance lookup map to
        * prevent redundant generation passes.
        */
-      void drawText(std::string text, float x, float y, float fontSize, Color color,
-                    std::string fontName = "", uint16_t weight = 400);
+      FLINT_API void drawText(std::string text, float x, float y, float fontSize, Color color,
+                              std::string fontName = "", uint16_t weight = 400);
 
       /**
        * @brief Appends a geometric quad textured draw record down to the dynamic vertex batch
@@ -160,8 +162,8 @@ namespace Flint {
        * @param rect Final spatial destination pixel bounds on the display grid canvas.
        * @param tint Global multiplicative color modifier channel adjustments.
        */
-      void drawTexture(const GPUTexture &texture, Rect<float> rect,
-                       Color tint = {255, 255, 255, 255});
+      FLINT_API void drawTexture(const GPUTexture &texture, Rect<float> rect,
+                                 Color tint = {255, 255, 255, 255});
 
       /** @brief Returns the active window coordinates representing the screen boundaries. */
       Vec2f getScreenSize() const {
@@ -175,11 +177,11 @@ namespace Flint {
        * flows.
        * @return A dimensions vector tracking absolute horizontal and vertical pixel bounds.
        */
-      Vec2f measureText(const std::string &text, float fontSize, const std::string &fontName = "",
-                        uint16_t weight = 400);
+      FLINT_API Vec2f measureText(const std::string &text, float fontSize,
+                                  const std::string &fontName = "", uint16_t weight = 400);
 
-      float getGlyphCenterOffset(const std::string &text, float fontSize,
-                                 const std::string &fontName = "", uint16_t weight = 400);
+      FLINT_API float getGlyphCenterOffset(const std::string &text, float fontSize,
+                                           const std::string &fontName = "", uint16_t weight = 400);
 
       /**
        * @brief Registers raw binary TTF font file data into the subsystem memory allocator.
@@ -188,7 +190,8 @@ namespace Flint {
        * @param weight Specific fallback prioritization code mapped to identify the variant typeface
        * weight.
        */
-      bool loadFont(std::vector<char> &&data, const std::string &fontName, uint16_t weight = 400);
+      FLINT_API bool loadFont(std::vector<char> &&data, const std::string &fontName,
+                              uint16_t weight = 400);
 
       /** @brief Assigns the base default fallback typography name token. */
       void setDefaultFont(const std::string &name) {
@@ -197,7 +200,7 @@ namespace Flint {
 
       /** @brief Instantly clears local staging arrays, abandoning all un-flushed vector and
        * character draw steps. */
-      void discardDrawCalls();
+      FLINT_API void discardDrawCalls();
 
     private:
       /** @struct RectVertex

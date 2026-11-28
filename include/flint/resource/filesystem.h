@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2025-2026 Manuel Osorio
 #pragma once
 
+#include "flint/core/api.h"
 #include "flint/core/asset-loader.h"
 
 #include <cstdint>
@@ -50,7 +51,7 @@ namespace Flint {
        * @throws std::runtime_error if the file cannot be opened, its size cannot be
        *         determined, the read fails, or @p path is invalid.
        */
-      std::vector<char> getAsset(const std::string &path) override;
+      FLINT_API std::vector<char> getAsset(const std::string &path) override;
 
       /**
        * @brief Return the file's last-write-time tick count as a revision.
@@ -62,7 +63,7 @@ namespace Flint {
        * @return Tick count of `last_write_time`, or 0 if the path is invalid,
        *         absent, not a regular file, or a filesystem error occurs.
        */
-      uint64_t getAssetRevision(const std::string &path) const override;
+      FLINT_API uint64_t getAssetRevision(const std::string &path) const override;
 
       /**
        * @brief Check whether a regular file exists at @p path.
@@ -70,7 +71,7 @@ namespace Flint {
        * @param path Asset path relative to the root directory.
        * @return @c true if the path resolves to an existing regular file.
        */
-      bool hasAsset(const std::string &path) const override;
+      FLINT_API bool hasAsset(const std::string &path) const override;
 
       /**
        * @brief Always @c true; FileSystem is synchronous with no background loading phase.

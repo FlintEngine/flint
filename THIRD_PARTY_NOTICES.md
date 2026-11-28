@@ -27,6 +27,7 @@ or builds against several third-party components, each under its own license.
 | spdlog            | `v1.17.0`                              | MIT                    | Logging                                                                 |
 | {fmt}             | Determined by selected spdlog revision | MIT WITH fmt-exception | Formatting implementation bundled by Flint's spdlog configuration       |
 | tinyxml2          | `11.0.0`                               | Zlib                   | `.flml` UI markup parsing                                               |
+| Doctest           | `2.5.0`                                | MIT                    | C++ test framework                                                      |
 | Noto Sans Regular | `2.015`                                | OFL-1.1                | Default UI font embedded in Flint                                       |
 | Premake           | `5.0.0-beta3`                          | BSD-3-Clause           | Build-system generator; not part of a shipped game unless redistributed |
 

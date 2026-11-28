@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2025-2026 Manuel Osorio
 #pragma once
 
+#include "flint/core/api.h"
 #include "flint/graphics/gpu/gpu-texture.h"
 #include "flint/ui/ui-event.h"
 #include "flint/ui/ui-node.h"
@@ -27,8 +28,8 @@ namespace Flint {
   class UIContext {
     public:
       /** @brief Instantiates a named user interface workspace canvas. */
-      explicit UIContext(std::string name);
-      ~UIContext();
+      FLINT_API explicit UIContext(std::string name);
+      FLINT_API ~UIContext();
 
       UIContext(const UIContext &) = delete;
       UIContext &operator=(const UIContext &) = delete;
@@ -37,7 +38,7 @@ namespace Flint {
 
       /** @brief Returns the identifier lookup key string assigned to this workspace context layer.
        */
-      [[nodiscard]] const std::string &getName() const;
+      [[nodiscard]] FLINT_API const std::string &getName() const;
 
       /**
        * @brief Sets the root node of the UI hierarchy.
@@ -48,14 +49,14 @@ namespace Flint {
        * @param root Unique pointer to the new root widget node.
        * @see UINode::setContext
        */
-      void setRoot(std::unique_ptr<UINode> root);
+      FLINT_API void setRoot(std::unique_ptr<UINode> root);
 
       /** @brief Extracts a non-owning pointer to the base root element layout tracking map. */
-      [[nodiscard]] UINode *getRoot() const;
+      [[nodiscard]] FLINT_API UINode *getRoot() const;
 
       /** @brief Advances internal animation chronometers or custom ticking scripts linked across
        * the canvas layer. */
-      void update(float deltaTime);
+      FLINT_API void update(float deltaTime);
 
       /**
        * @brief Intercepts semantic UI framework event packets to calculate canvas spatial routing
@@ -66,7 +67,7 @@ namespace Flint {
        * @param event The translated input payload configuration packet.
        * @see UIInputMode, UIEventType
        */
-      void handleEvent(const UIEvent &event);
+      FLINT_API void handleEvent(const UIEvent &event);
 
       /**
        * @brief Intercepts semantic UI framework event packets to calculate canvas spatial routing
@@ -77,7 +78,7 @@ namespace Flint {
        * @param event The translated input payload configuration packet.
        * @see UIInputMode, UIEventType
        */
-      void render(UICanvas &canvas) const;
+      FLINT_API void render(UICanvas &canvas) const;
 
       /**
        * @brief Performs a linear tree-search traversal to locate a specific element matching the
@@ -88,19 +89,19 @@ namespace Flint {
        * @return Pointer to the targeted object element, or nullptr if no matching ID block is
        * found.
        */
-      [[nodiscard]] UINode *findById(const std::string &id) const;
+      [[nodiscard]] FLINT_API UINode *findById(const std::string &id) const;
 
       /** @brief Returns a non-owning pointer to the interactive widget currently sitting directly
        * beneath the mouse cursor bounding box. */
-      [[nodiscard]] UINode *getHoveredNode() const;
+      [[nodiscard]] FLINT_API UINode *getHoveredNode() const;
 
       /** @brief Returns a non-owning pointer to the interactive widget currently holding active
        * keyboard or gamepad directional input priorities. */
-      [[nodiscard]] UINode *getFocusedNode() const;
+      [[nodiscard]] FLINT_API UINode *getFocusedNode() const;
 
       /** @brief Extracts the persistent context tracking mode used to choose visual layouts and
        * prompt glyph representations. */
-      [[nodiscard]] UIInputMode getInputMode() const;
+      [[nodiscard]] FLINT_API UIInputMode getInputMode() const;
 
       /**
        * @brief Explicitly shifts directional focus priorities straight to a target element node.
@@ -109,11 +110,11 @@ namespace Flint {
        * @param node Non-owning raw reference pointer mapping to the prioritized target widget
        * element.
        */
-      void setFocusedNode(UINode *node);
+      FLINT_API void setFocusedNode(UINode *node);
 
       /** @brief Strips focus flags cleanly away from all active tree elements, returning the canvas
        * interaction state back to resting values. */
-      void clearFocus();
+      FLINT_API void clearFocus();
 
       /** @brief Sets a local resolution scale coefficient factor to properly offset layout metrics
        * for DPI matching targets. */
@@ -125,7 +126,7 @@ namespace Flint {
       }
 
       /** @brief Modifies the active user interaction mode tracker state context. */
-      void setInputMode(UIInputMode mode);
+      FLINT_API void setInputMode(UIInputMode mode);
 
       /** @brief Extracts the local scale coefficient factor used to translate base pixel assets for
        * resolution alignment metrics. */

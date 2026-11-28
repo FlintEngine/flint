@@ -1,12 +1,15 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: 2025-2026 Manuel Osorio
 #pragma once
-#include "log.h"
+#include "flint/core/log.h"
+#include "flint/platform/process.h"
 
 #include <filesystem>
 #include <string>
+#include <vector>
 
 namespace Flint {
+
   /**
    * @brief Selects which GPU backend Flint should initialize.
    *
@@ -125,12 +128,20 @@ namespace Flint {
 #endif
   };
 
+  struct CodeHotReloadConfig {
+      bool                               enabled = false;
+      std::vector<std::filesystem::path> watchDirectories;
+      std::vector<std::filesystem::path> excludePaths;
+      ProcessCommand                     buildCommand;
+  };
+
   /**
    * @brief Aggregate configuration passed to the engine bootstrap code.
    */
   struct FlintConfig {
-      ApplicationConfig app{};    /**< Application-level metadata/window defaults. */
-      EngineConfig      engine{}; /**< Engine runtime toggles and backend selection. */
-      LoggingConfig     logging{};
+      ApplicationConfig   app{};    /**< Application-level metadata/window defaults. */
+      EngineConfig        engine{}; /**< Engine runtime toggles and backend selection. */
+      LoggingConfig       logging{};
+      CodeHotReloadConfig codeHotReload{};
   };
 }

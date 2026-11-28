@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: 2025-2026 Manuel Osorio
 #pragma once
+
+#include "flint/core/api.h"
 #include "flint/graphics/gpu/gpu-texture.h"
 #include "flint/ui/ui-node.h"
 
@@ -19,14 +21,14 @@ namespace Flint {
 
       /** @brief Hooks the sprite wrapper directly to a non-owning raw handle texture resource
        * asset. */
-      explicit UISprite(GPUTexture &texture);
+      FLINT_API explicit UISprite(GPUTexture &texture);
       ~UISprite() override = default;
 
-      void setTexture(GPUTexture &texture);
+      FLINT_API void setTexture(GPUTexture &texture);
 
-      void measure(UIConstraints constraints) override;
-      void arrange(const Rect<float> &rect) override;
-      void render(UICanvas &canvas) const override;
+      FLINT_API void measure(UIConstraints constraints) override;
+      FLINT_API void arrange(const Rect<float> &rect) override;
+      FLINT_API void render(UICanvas &canvas) const override;
 
     private:
       GPUTexture *m_texture = nullptr;

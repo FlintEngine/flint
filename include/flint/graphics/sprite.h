@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2025-2026 Manuel Osorio
 #pragma once
 
+#include "flint/core/api.h"
 #include "flint/graphics/drawable.h"
 #include "flint/graphics/gpu/gpu-texture.h"
 #include "flint/graphics/types/color.h"
@@ -23,71 +24,71 @@ namespace Flint {
        * @param texture Non-owning pointer to the GPU texture.  Must remain
        *                valid for the lifetime of this Sprite.
        */
-      explicit Sprite(GPUTexture *texture);
+      FLINT_API explicit Sprite(GPUTexture *texture);
 
       /**
        * @copydoc Drawable::emit
        */
-      void emit(RenderQueue &queue) const override;
+      FLINT_API void emit(RenderQueue &queue) const override;
 
       /**
        * @brief Set the source rectangle (sub-region) within the texture.
        *
        * @param rect Integer pixel rectangle in texture space.
        */
-      void setTextureRect(const IntRect &rect);
+      FLINT_API void setTextureRect(const IntRect &rect);
       /**
        * @brief Set the world-space position of the sprite's local origin.
        *
        * @param pos World-space position of the sprite origin.
        */
-      void setPosition(const Vec2f &pos);
+      FLINT_API void setPosition(const Vec2f &pos);
       /**
        * @brief Set per-axis scale factors.
        *
        * @param scale Scale (1, 1) = original texture size.
        */
-      void setScale(const Vec2f &scale);
+      FLINT_API void setScale(const Vec2f &scale);
       /**
        * @brief Set the local pivot point used for rotation and positioning.
        *
        * @param origin Pivot in local (object) space.
        */
-      void setOrigin(const Vec2f &origin);
+      FLINT_API void setOrigin(const Vec2f &origin);
       /**
        * @brief Set the rotation angle.
        *
        * @param rotation Angle in radians.
        */
-      void setRotation(float rotation);
+      FLINT_API void setRotation(float rotation);
       /**
        * @brief Set the RGBA tint color multiplied against the texture.
        *
        * @param color Tint color (white = no tint).
        */
-      void setColor(const Color &color);
+      FLINT_API void setColor(const Color &color);
       /**
        * @brief Translate the sprite by @p offset.
        *
        * @param offset World-space delta to add to the current position.
        */
-      void move(const Vec2f &offset);
+      FLINT_API void move(const Vec2f &offset);
 
       /** @brief Get the current source rectangle in texture space.*/
-      const FloatRect &getSrcRect() const;
+      FLINT_API const FloatRect &getSrcRect() const;
 
       /** @brief Get the current destination rectangle in world space.*/
-      const FloatRect &getDstRect() const;
+      FLINT_API const FloatRect &getDstRect() const;
       /** @brief Get the current world-space position. */
-      const Vec2f &getPosition() const;
+      FLINT_API const Vec2f &getPosition() const;
       /** @brief Get the current scale factors. */
-      const Vec2f &getScale() const;
+      FLINT_API const Vec2f &getScale() const;
       /** @brief Get the current rotation angle in radians.*/
-      float getRotation() const;
+      FLINT_API float getRotation() const;
       /** @brief Get the current local pivot point.*/
-      const Vec2f &getOrigin() const;
+      FLINT_API const Vec2f &getOrigin() const;
       /** @brief Get the current tint color.*/
-      const Color &getColor() const;
+      FLINT_API const Color &getColor() const;
 
     private:
       FloatRect m_srcRect = {

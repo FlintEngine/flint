@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: 2025-2026 Manuel Osorio
 #pragma once
+
 #include "flint/audio/audio.h"
+#include "flint/core/api.h"
 #include "flint/core/asset-loader.h"
 #include "flint/core/config.h"
 #include "flint/core/state.h"
@@ -14,6 +16,10 @@
 #include <string>
 
 namespace Flint {
+  namespace Internal {
+    class CodeHotReloadHost;
+  }
+
   class GPURenderer;
 
   /**
@@ -30,14 +36,14 @@ namespace Flint {
        * @param config Configurations
        * @param assetLoader Asset loader used by the render and games states.
        */
-      Application(const FlintConfig &config, IAssetLoader *assetLoader = nullptr);
+      FLINT_API Application(const FlintConfig &config, IAssetLoader *assetLoader = nullptr);
 
-      Application(const FlintConfig &config, IAssetLoader &assetLoader)
+      FLINT_API Application(const FlintConfig &config, IAssetLoader &assetLoader)
         : Application(config, &assetLoader) {
       }
 
-      virtual ~Application();
-      void run();
+      virtual FLINT_API ~Application();
+      FLINT_API void run();
 
       /** @brief returns A window reference. **/
       IWindow &getWindow() {
@@ -59,7 +65,7 @@ namespace Flint {
         return *m_uiCanvas;
       }
 
-      std::string loadUIContent(const std::string &filePath);
+      FLINT_API std::string loadUIContent(const std::string &filePath);
 
       /** @brief returns A reference to the state manager. **/
       StateManager &getStateManager() {
@@ -88,7 +94,7 @@ namespace Flint {
         return m_config;
       }
 
-      virtual void close();
+      virtual FLINT_API void close();
 
     protected:
       /**
@@ -108,6 +114,10 @@ namespace Flint {
       virtual void onInit() {
       }
 
+      virtual void onUpdate(float deltaTime) {
+        (void)deltaTime;
+      }
+
       /**
        * @brief Optional hook called just before the engine shuts down.
        *
@@ -120,6 +130,10 @@ namespace Flint {
       void init();
       void setupGlobalEvents();
       void updateDisplayScale();
+
+      void initializeCodeHotReload();
+      void updateCodeHotReload();
+      void shutdownCodeHotReload();
 
       SDL_GPUPresentMode getPresentMode(GRAPHICS_PRESENT_MODE presentMode);
 
@@ -135,5 +149,7 @@ namespace Flint {
       std::unique_ptr<UICanvas>     m_uiCanvas;
       StateManager                  m_stateManager;
       bool                          m_minimized = false;
+
+      std::unique_ptr<Internal::CodeHotReloadHost> m_codeHotReloadHost;
   };
 }

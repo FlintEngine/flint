@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: 2025-2026 Manuel Osorio
 #pragma once
+#include "flint/core/api.h"
 #include "flint/graphics/drawable.h"
 #include "flint/graphics/renderer.h"
 #include "flint/graphics/types/color.h"
@@ -32,7 +33,7 @@ namespace Flint {
         : m_type(type) {
       }
 
-      ~PrimitiveArray() override;
+      FLINT_API ~PrimitiveArray() override;
 
       /**
        * @brief Change the primitive topology.
@@ -85,13 +86,13 @@ namespace Flint {
        *
        * @return SDL_GPUPrimitiveType suitable for pipeline binding.
        */
-      SDL_GPUPrimitiveType getSDLPrimitiveType() const;
+      FLINT_API SDL_GPUPrimitiveType getSDLPrimitiveType() const;
 
       /**
        *
        * @copydoc Drawable::emit
        */
-      void emit(RenderQueue &queue) const override;
+      FLINT_API void emit(RenderQueue &queue) const override;
 
       /**
        * @brief Return a pointer to the most recently transformed vertex data.

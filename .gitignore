@@ -25,9 +25,11 @@ Makefile
 *.make
 
 # 3rd party dependencies
-vendor/
+!vendor/
+vendor/*
 !vendor/bin
 !vendor/tinyxml
+!vendor/doctest
 
 
 

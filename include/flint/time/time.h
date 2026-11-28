@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: 2025-2026 Manuel Osorio
 #pragma once
+
+#include "flint/core/api.h"
+
 #include <SDL3/SDL.h>
 
 namespace Flint {
@@ -18,19 +21,19 @@ namespace Flint {
        * Has no effect if the clock is already running. Resumes from the
        * time at which it was last stopped.
        */
-      void start();
+      FLINT_API void start();
 
       /**
        * @brief Stop the clock, preserving the current elapsed time.
        *
        * Has no effect if the clock is not running.
        */
-      void stop();
+      FLINT_API void stop();
 
       /**
        * @brief Reset the elapsed time to zero and start the clock.
        */
-      void restart();
+      FLINT_API void restart();
 
       /**
        * @brief Return the elapsed time in milliseconds.
@@ -38,17 +41,17 @@ namespace Flint {
        * Returns the accumulated time when stopped, or the live elapsed
        * time when running.
        */
-      Uint64 getElapsedMilliseconds() const;
+      FLINT_API Uint64 getElapsedMilliseconds() const;
 
       /**
        * @brief Return the elapsed time in seconds.
        */
-      float getElapsedSeconds() const;
+      FLINT_API float getElapsedSeconds() const;
 
       /**
        * @brief Return true if the clock is currently running.
        */
-      bool isRunning() const;
+      FLINT_API bool isRunning() const;
 
     private:
       Uint64 m_startTime = 0;
@@ -67,7 +70,7 @@ namespace Flint {
        * @param ms Duration in milliseconds.
        * @return The same value as a Uint64.
        */
-      static Uint64 s_milliseconds(Uint64 ms);
+      FLINT_API static Uint64 s_milliseconds(Uint64 ms);
 
       /**
        * @brief Convert seconds to milliseconds.
@@ -75,6 +78,6 @@ namespace Flint {
        * @param sec Duration in seconds.
        * @return Equivalent duration in milliseconds, rounded to the nearest ms.
        */
-      static Uint64 s_seconds(float sec);
+      FLINT_API static Uint64 s_seconds(float sec);
   };
 }

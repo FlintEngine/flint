@@ -7,6 +7,7 @@
 #include "flint/utils/utils.h"
 
 #include <filesystem>
+#include <sstream>
 
 namespace Flint {
   bool UIParser::loadFromFile(const std::string &filePath, IAssetLoader *assetLoader) {

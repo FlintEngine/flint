@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2025-2026 Manuel Osorio
 #pragma once
 
+#include "flint/core/api.h"
 #include "flint/ui/ui-context.h"
 
 #include <memory>
@@ -36,27 +37,27 @@ namespace Flint {
        *  @param name The identification key token for runtime lookups.
        *  @return A safe, non-owning reference pointer to the generated canvas workspace.
        */
-      UIContext *createContext(std::string name);
+      FLINT_API UIContext *createContext(std::string name);
 
       /** @brief Completely unloads the targeted context container and immediately releases its
        * bound VRAM elements.
        *  @warning If the targets match the current active context pointer, the engine state safely
        * switches back to nullptr.
        */
-      void destroyContext(std::string name);
+      FLINT_API void destroyContext(std::string name);
 
       /** @brief Queries the context map registry to extract a specific UI canvas reference block.
        *  @param name The target lookup tracking key string.
        *  @return A non-owning pointer to the matching context element, or nullptr if unrecognized.
        */
-      [[nodiscard]] UIContext *getContext(const std::string &name) const;
+      [[nodiscard]] FLINT_API UIContext *getContext(const std::string &name) const;
 
       /** @brief Fetches the current user interface workspace layer targeted for frame inputs and
        *  draw pipelines.
        *  @return Pointer to the active operational UIContext canvas, or nullptr if none is
        *  currently focused.
        */
-      [[nodiscard]] UIContext *getActiveContext() const;
+      [[nodiscard]] FLINT_API UIContext *getActiveContext() const;
 
       /** @brief Returns the current resolution scalar factor applied across the layout metric
        * generation loop. */
@@ -70,22 +71,22 @@ namespace Flint {
        *  filters.
        *  @param name The identifier token string of the targeted context canvas.
        */
-      void setActiveContext(const std::string &name);
+      FLINT_API void setActiveContext(const std::string &name);
 
       /** @brief Sets the global layout transformation multiplier factor to support clean
        *  high-DPI/resolution rendering.
        *  @note Instantly propagates down into the active context tree view layer to mark text
        *  boundaries as dirty.
        */
-      void setDisplayScale(float scale);
+      FLINT_API void setDisplayScale(float scale);
 
       /** @brief De-allocates focus assignments, forcing the active layout view track to return to
        *  null. */
-      void clearActiveContext();
+      FLINT_API void clearActiveContext();
 
       /** @brief Advances frame animation trackers and ticking metrics within the currently active
        * UI context tree. */
-      void update(float deltaTime) const;
+      FLINT_API void update(float deltaTime) const;
 
       /**
        * @brief Translates raw platform engine input messages into structured, semantic UIEvent
@@ -100,7 +101,7 @@ namespace Flint {
        * @param event The incoming platform-level raw application data wrapper.
        * @see UIContext::handleEvent, toUiEvent
        */
-      void handleEvent(const AppEvent &event);
+      FLINT_API void handleEvent(const AppEvent &event);
 
       /**
        * @brief Dispatches the active context layout node tree to push text structures and
@@ -110,7 +111,7 @@ namespace Flint {
        * @param renderer The graphics submission batch instance that transforms node rectangles into
        * physical hardware drawing pipelines.
        */
-      void render(UICanvas &canvas) const;
+      FLINT_API void render(UICanvas &canvas) const;
 
     private:
       std::unordered_map<std::string, std::unique_ptr<UIContext>>

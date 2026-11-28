@@ -3,6 +3,7 @@
 #pragma once
 
 #include "flint/camera/camera.h"
+#include "flint/core/api.h"
 #include "flint/core/asset-loader.h"
 #include "flint/graphics/drawable.h"
 #include "flint/graphics/pipelines/batch-pipeline.h"
@@ -45,8 +46,9 @@ namespace Flint {
        * @param assetLoader Asset loader used to load built-in shader bytecode.
        * @param shaderFormat Active GPU shader format (SPIR-V, MSL, or DXIL).
        */
-      explicit GPURenderer(IWindow *window, IAssetLoader &assetLoader, ShaderFormat shaderFormat);
-      virtual ~GPURenderer();
+      FLINT_API explicit GPURenderer(IWindow *window, IAssetLoader &assetLoader,
+                                     ShaderFormat shaderFormat);
+      FLINT_API virtual ~GPURenderer();
 
       /**
        * @brief Acquire the next swapchain texture and prepare the initial GPU command buffer.
@@ -55,7 +57,7 @@ namespace Flint {
        *
        * @return true if swapchain texture acquisition succeeded, false otherwise.
        */
-      bool beginFrame();
+      FLINT_API bool beginFrame();
 
       /**
        * @brief Execute all queued draw commands in layer and submission order.
@@ -68,13 +70,13 @@ namespace Flint {
        * 5. Re-opens the render pass and dispatches batched geometry, line, and custom draw runs.
        * 6. Clears commands and resets transient frame data storage.
        */
-      void draw(const std::function<void(RenderQueue &)> &overlayEmit = {});
+      FLINT_API void draw(const std::function<void(RenderQueue &)> &overlayEmit = {});
       /**
        * @brief Close active render passes, submit the command buffer to the GPU, and present.
        *
        * Must be called once per frame after draw().
        */
-      void endFrame();
+      FLINT_API void endFrame();
 
       /**
        * @brief Queue a shared Drawable for rendering in the current frame.
@@ -82,7 +84,8 @@ namespace Flint {
        * @param drawable Drawable to render (shared ownership).
        * @param layer Render layer sorting priority; defaults to DrawLayer::Midground.
        */
-      void submit(std::shared_ptr<const Drawable> drawable, DrawLayer layer = DrawLayer::Midground);
+      FLINT_API void submit(std::shared_ptr<const Drawable> drawable,
+                            DrawLayer                       layer = DrawLayer::Midground);
 
       /**
        * @brief Queue a raw Drawable pointer for rendering in the current frame.
@@ -94,25 +97,25 @@ namespace Flint {
        * @param layer Render layer sorting priority; defaults to DrawLayer::Midground.
        */
       [[deprecated("Use submit(std::shared_ptr<const Drawable>, DrawLayer) instead.")]]
-      void submit(const Drawable *drawable, DrawLayer layer = DrawLayer::Midground);
+      FLINT_API void submit(const Drawable *drawable, DrawLayer layer = DrawLayer::Midground);
 
       /**
        * @brief Set the RGBA clear color applied at the start of each frame.
        * @param color Clear color values.
        */
-      void setClearColor(Color color);
+      FLINT_API void setClearColor(Color color);
 
       /**
        * @brief Set or override the default rendering viewport.
        * @param viewport Target GPU viewport bounds.
        */
-      void setViewport(const SDL_GPUViewport &viewport);
+      FLINT_API void setViewport(const SDL_GPUViewport &viewport);
 
       /**
        * @brief Update the active camera view transform used for batch coordinate projection.
        * @param camera Active world camera.
        */
-      void setCamera(const Camera &camera);
+      FLINT_API void setCamera(const Camera &camera);
 
       /**
        * @brief Factory method creating a new Shader instance bound to this GPU device.
@@ -127,14 +130,14 @@ namespace Flint {
        * @param basePath Base path to shader asset without file extension.
        * @return std::vector<char> Shader binary data buffer.
        */
-      [[nodiscard]] std::vector<char> loadShader(const std::string &basePath) const;
+      [[nodiscard]] FLINT_API std::vector<char> loadShader(const std::string &basePath) const;
 
       /**
        * @brief Get the full asset path for a shader base name including system format extension.
        * @param basePath Base shader path.
        * @return std::string Resolved shader asset path.
        */
-      [[nodiscard]] std::string getShaderPath(const std::string &basePath) const;
+      [[nodiscard]] FLINT_API std::string getShaderPath(const std::string &basePath) const;
 
       /** @brief Get the active GPU shader format. */
       [[nodiscard]] ShaderFormat getShaderFormat() const {
@@ -207,7 +210,7 @@ namespace Flint {
 
       /** @brief Return legacy SDL_Renderer handle if running alongside an SDL software fallback
        * pass. */
-      [[nodiscard]] SDL_Renderer *getSDLRenderer() const;
+      [[nodiscard]] FLINT_API SDL_Renderer *getSDLRenderer() const;
 
       /** @brief Return reference to the UI pipeline wrapper. */
       [[nodiscard]] UIPipeline &getUIPipeline() {

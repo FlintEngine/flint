@@ -2,6 +2,8 @@
 // SPDX-FileCopyrightText: 2025-2026 Manuel Osorio
 #include "flint/core/application.h"
 
+#include "internal/code-hot-reload-host.h"
+
 #include "flint/fonts/noto-sans-regular.h"
 #include "flint/graphics/renderer.h"
 #include "flint/input/input.h"
@@ -201,6 +203,39 @@ namespace Flint {
     m_uiSystem.setDisplayScale(scale);
   }
 
+  void Application::initializeCodeHotReload() {
+#if defined(FLINT_ENABLE_CODE_HOT_RELOAD)
+    if (!m_config.codeHotReload.enabled) {
+      return;
+    }
+
+    m_codeHotReloadHost = std::make_unique<Internal::CodeHotReloadHost>();
+
+    if (!m_codeHotReloadHost->initialize(*this, m_stateManager)) {
+      FLINT_ENGINE_ERROR("Failed to initialize code hot reload");
+
+      m_codeHotReloadHost.reset();
+    }
+#endif
+  }
+
+  void Application::updateCodeHotReload() {
+#if defined(FLINT_ENABLE_CODE_HOT_RELOAD)
+    if (m_codeHotReloadHost) {
+      m_codeHotReloadHost->update();
+    }
+#endif
+  }
+
+  void Application::shutdownCodeHotReload() {
+#if defined(FLINT_ENABLE_CODE_HOT_RELOAD)
+    if (m_codeHotReloadHost) {
+      m_codeHotReloadHost->shutdown();
+      m_codeHotReloadHost.reset();
+    }
+#endif
+  }
+
   SDL_GPUPresentMode Application::getPresentMode(GRAPHICS_PRESENT_MODE presentMode) {
     SDL_GPUPresentMode desired = SDL_GPU_PRESENTMODE_VSYNC;
     switch (presentMode) {
@@ -220,6 +255,8 @@ namespace Flint {
   void Application::run() {
     onInit();
 
+    initializeCodeHotReload();
+
     m_stateManager.queueTransition(StateManager::TransitionType::REPLACE, createInitialState());
     m_stateManager.applyTransitions();
 
@@ -238,7 +275,7 @@ namespace Flint {
         break;
       }
 
-      state->handleInput(*m_window);
+      m_stateManager.handleInput(*m_window);
 
       m_stateManager.applyTransitions();
       state = m_stateManager.currentState();
@@ -246,14 +283,18 @@ namespace Flint {
         break;
       }
 
-      state->update(dt);
+      onUpdate(dt);
+
+      updateCodeHotReload();
+
+      m_stateManager.update(dt);
 
       if (m_assetManager) {
         m_assetManager->update();
       }
 
       if (!m_minimized && m_gpuRenderer && m_gpuRenderer->beginFrame()) {
-        state->render(*m_gpuRenderer, *m_window);
+        m_stateManager.render(*m_gpuRenderer, *m_window);
         const auto sz = m_window->getSize();
         m_uiCanvas->setScreenSize({static_cast<float>(sz.x), static_cast<float>(sz.y)});
         m_uiSystem.render(*m_uiCanvas);
@@ -278,6 +319,8 @@ namespace Flint {
     }
 
     onShutdown();
+
+    shutdownCodeHotReload();
   }
 
   std::string Application::loadUIContent(const std::string &filePath) {
