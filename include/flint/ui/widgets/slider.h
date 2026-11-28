@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: 2025-2026 Manuel Osorio
 #pragma once
+
+#include "flint/core/api.h"
 #include "flint/ui/ui-node.h"
 
 #include <functional>
@@ -39,29 +41,29 @@ namespace Flint {
       UISlider() = default;
       ~UISlider() noexcept override = default;
       /** @brief Assigns minimum, maximum, and quantization stepping properties. */
-      void setProperties(SliderProperties properties);
+      FLINT_API void setProperties(SliderProperties properties);
 
       /** @brief Sets the absolute functional minimum and maximum selection boundaries. */
-      void setRange(float min, float max);
+      FLINT_API void setRange(float min, float max);
 
       /** @brief Overrides the visual style parameters for the track and slider handles. */
-      void setStyle(const SliderStyle &style);
-      void setTrackHeight(float height);
-      void setThumbWidth(float width);
-      void setThumbHeight(float height);
-      void setThumbColor(const Color &color);
-      void setFillColor(const Color &color);
-      void setTrackColor(const Color &color);
+      FLINT_API void setStyle(const SliderStyle &style);
+      FLINT_API void setTrackHeight(float height);
+      FLINT_API void setThumbWidth(float width);
+      FLINT_API void setThumbHeight(float height);
+      FLINT_API void setThumbColor(const Color &color);
+      FLINT_API void setFillColor(const Color &color);
+      FLINT_API void setTrackColor(const Color &color);
 
       /**
        * @brief Snaps a raw value to the nearest incremental step boundary configuration.
        * @param value The raw unbound scalar input value.
        * @return The value rounded to the nearest active incremental step.
        */
-      float applyStep(float value) const;
+      FLINT_API float applyStep(float value) const;
 
       /** @brief Sets the tracking selection value directly, applying steps and clamps. */
-      void setValue(float value);
+      FLINT_API void setValue(float value);
 
       [[nodiscard]] const SliderProperties &getProperties() const {
         return m_properties;
@@ -76,19 +78,19 @@ namespace Flint {
         return m_value;
       }
 
-      void setFocused(bool focused) override;
-      void measure(UIConstraints constraints) override;
-      void arrange(const Rect<float> &rect) override;
+      FLINT_API void setFocused(bool focused) override;
+      FLINT_API void measure(UIConstraints constraints) override;
+      FLINT_API void arrange(const Rect<float> &rect) override;
 
       /**
        * @brief Routes interaction updates, translating drag motions and directional navigations.
        * @note Catches UIEventType::NavigateLeft and UIEventType::NavigateRight packets
        * while focused to allow gamepad/keyboard modifications.
        */
-      void handleEvent(const UIEvent &event) override;
+      FLINT_API void handleEvent(const UIEvent &event) override;
 
       /** @brief Draws the slider track background, active fill bar, and handle quad. */
-      void render(UICanvas &canvas) const override;
+      FLINT_API void render(UICanvas &canvas) const override;
 
       /** @copydoc UINode::consumesDirectionalInput
        * @note Returns true to block focus shifts while adjusting slider values.
@@ -106,14 +108,14 @@ namespace Flint {
 
       /** @brief Registers a function callback to execute whenever the slider value mutations occur.
        */
-      void onChange(std::function<void(float)> callback);
+      FLINT_API void onChange(std::function<void(float)> callback);
 
-      bool hitTest(Vec2f point) const override;
+      FLINT_API bool hitTest(Vec2f point) const override;
 
     protected:
       /** @brief Resolves handle colors by evaluating hover, active focus, and dragging parameters.
        */
-      const Color &currentColor() const override;
+      FLINT_API const Color &currentColor() const override;
 
     private:
       void                setValueInternal(float value, bool notify);
