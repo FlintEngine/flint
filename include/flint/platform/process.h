@@ -12,24 +12,44 @@
 #include <vector>
 
 namespace Flint {
-
+  /**
+   * @brief Determines when a managed process is considered complete.
+   */
   enum class ProcessCompletion {
-    /// Completes when the root process exits. Remaining tracked
-    /// descendants are terminated on completion.
-    RootProcess,
+    RootProcess, /**< Complete when the root process exits and terminate
+                      remaining tracked descendants. */
 
-    /// Completes only after the root process and all tracked descendants exit.
-    ProcessTree
+    ProcessTree /**< Complete after the root process and all tracked
+                     descendants exit. */
   };
 
+  /**
+   * @brief Configuration for launching an external process.
+   */
   struct ProcessCommand {
-      std::filesystem::path    executable;
-      std::vector<std::string> arguments;
-      std::filesystem::path    workingDirectory;
+      std::filesystem::path    executable;       /**< Executable name or path. */
+      std::vector<std::string> arguments;        /**< Arguments passed to the executable. */
+      std::filesystem::path    workingDirectory; /**< Initial working directory.
+                                                      If empty, inherits the caller's
+                                                      working directory. */
 
-      ProcessCompletion completion = ProcessCompletion::ProcessTree;
+      ProcessCompletion completion =
+          ProcessCompletion::ProcessTree; /**< Process completion policy. */
   };
 
+  /**
+   * @class Process
+   * @brief Cross-platform external process and process-tree management.
+   *
+   * Owns the launched process and its associated platform resources.
+   * Remaining managed processes are terminated on destruction.
+   *
+   * @note Call update() periodically to refresh process state and
+   *       perform completion cleanup.
+   *
+   * @see ProcessCommand
+   * @see ProcessCompletion
+   */
   class Process {
     public:
       FLINT_API Process();
@@ -38,18 +58,69 @@ namespace Flint {
       Process(const Process &) = delete;
       Process &operator=(const Process &) = delete;
 
-      FLINT_API          Process(Process &&) noexcept;
+      FLINT_API Process(Process &&) noexcept;
+
+      /**
+       * @brief Transfer process ownership, terminating any previously
+       *        managed process.
+       */
       FLINT_API Process &operator=(Process &&) noexcept;
 
+      /**
+       * @brief Starts an external process.
+       *
+       * @param executable @copydetails ProcessCommand::executable
+       * @param arguments @copydetails ProcessCommand::arguments
+       * @param workingDirectory @copydetails ProcessCommand::workingDirectory
+       *
+       * @return true if the process was started, false otherwise.
+       *
+       * @note Returns false if this instance is already managing an active process.
+       *
+       */
       FLINT_API bool start(const std::filesystem::path    &executable,
                            const std::vector<std::string> &arguments,
                            const std::filesystem::path    &workingDirectory = {});
+      /**
+       * @brief Starts an external process using the provided config.
+       *
+       * @param command Process launch configuration.
+       * @return true if the process was started, false if launching failed or a process
+       * is already active.
+       *
+       * @note Returns false if this instance is already managing
+       * an active process.
+       */
       FLINT_API bool start(const ProcessCommand &command);
+
+      /**
+       * @brief Refresh process state and perform completion cleanup.
+       *
+       * @note RootProcess completion may block while remaining tracked descendants are terminated
+       * on POSIX platforms.
+       */
       FLINT_API void update();
 
+      /** @brief Return the last observed process state. */
       [[nodiscard]] FLINT_API bool isRunning() const;
+
+      /**
+       * @brief Return the recorded root process exit status.
+       *
+       * @return Exit code, or std::nullopt if unavailable.
+       *
+       * @note An exit code may be available before all tracked
+       * descendants have exited.
+       */
       [[nodiscard]] FLINT_API std::optional<int> exitCode() const;
 
+      /**
+       * @brief Terminate the managed process and its tracked descendants.
+       *
+       * @param timeout Duration to wait for process termination.
+       *
+       * @note Additional forced termination on POSIX platforms may exceed the supplied timeout.
+       */
       FLINT_API void terminate(std::chrono::milliseconds timeout = std::chrono::milliseconds(2000));
 
     private:
