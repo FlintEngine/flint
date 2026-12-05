@@ -1,5 +1,18 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: 2025-2026 Manuel Osorio
+
+/**
+ * @file
+ * @brief State type identification and operation table management.
+ *
+ * Provides the state operation tables and registry used to dispatch
+ * state behavior during normal execution and game module hot reloading.
+ *
+ * @see Flint::StateOps
+ * @see Flint::StateOpsRegistry
+ * @see Flint::StateManager
+ */
+
 #pragma once
 
 #include <cstddef>
