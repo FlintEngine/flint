@@ -44,14 +44,14 @@ SPDX-License-Identifier = "MIT"
 [[annotations]]
 path = "vendor/bin/premake/**"
 precedence = "aggregate"
-SPDX-FileCopyrightText = "Copyright (c) 2021 - 2023 jothepro"
-SPDX-License-Identifier = "MIT License"
+SPDX-FileCopyrightText = "2003-2022 Jess Perkins and individual contributors"
+SPDX-License-Identifier = "BSD-3-Clause"
 
 [[annotations]]
 path = "documentation/themes/**"
 precedence = "aggregate"
-SPDX-FileCopyrightText = "2003-2022 Jess Perkins and individual contributors"
-SPDX-License-Identifier = "BSD-3-Clause"
+SPDX-FileCopyrightText = "Copyright (c) 2021 - 2023 jothepro"
+SPDX-License-Identifier = "MIT"
 
 
 [[annotations]]
@@ -62,6 +62,7 @@ path = [
     ".gitattributes",
     ".gitignore",
     ".pre-commit-config.yaml",
+    ".doxygen"
 ]
 precedence = "aggregate"
 SPDX-FileCopyrightText = "2026 Manuel Osorio"
