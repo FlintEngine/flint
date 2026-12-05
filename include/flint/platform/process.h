@@ -67,29 +67,30 @@ namespace Flint {
       FLINT_API Process &operator=(Process &&) noexcept;
 
       /**
-       * @brief Starts an external process.
+       * @brief Start an external process.
        *
-       * @param executable @copydetails ProcessCommand::executable
-       * @param arguments @copydetails ProcessCommand::arguments
-       * @param workingDirectory @copydetails ProcessCommand::workingDirectory
+       * Uses ProcessCompletion::ProcessTree as the completion policy.
+       *
+       * @param executable Executable name or path.
+       * @param arguments Arguments passed to the executable.
+       * @param workingDirectory Initial working directory. If empty,
+       * inherits the caller's working directory.
        *
        * @return true if the process was started, false otherwise.
        *
-       * @note Returns false if this instance is already managing an active process.
-       *
+       * @see start(const ProcessCommand &)
        */
       FLINT_API bool start(const std::filesystem::path    &executable,
                            const std::vector<std::string> &arguments,
                            const std::filesystem::path    &workingDirectory = {});
+
       /**
-       * @brief Starts an external process using the provided config.
+       * @brief Start an external process using the supplied configuration.
        *
        * @param command Process launch configuration.
-       * @return true if the process was started, false if launching failed or a process
-       * is already active.
+       * @return true if the process was started, false otherwise.
        *
-       * @note Returns false if this instance is already managing
-       * an active process.
+       * @note Returns false if this instance is already managing an active process.
        */
       FLINT_API bool start(const ProcessCommand &command);
 

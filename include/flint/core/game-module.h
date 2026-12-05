@@ -10,13 +10,16 @@
 
 namespace Flint {
   /**
-   * @brief ABI version of the game module interface
+   * @brief ABI version of the game module interface.
    *
    * Increment when introducing incompatible changes to the game module
    * contract.
    *
    * @note A matching ABI version does not guarantee compatibility
-   *       between individual state layouts.
+   * between individual state layouts.
+   *
+   * @warning The game module interface is intended for development-time
+   * hot reloading and does not provide a stable binary plugin ABI.
    */
   constexpr std::uint32_t GAME_MODULE_ABI_VERSION = 4;
 

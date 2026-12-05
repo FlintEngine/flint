@@ -147,8 +147,9 @@ namespace Flint {
        * Releases active, pending, and retired libraries and attempts to
        * remove their associated shadow copies.
        *
-       * @warning All objects and callbacks that depend on these libraries
-       * must cease to be used before unloading.
+       * @warning All objects requiring code from managed generations must be
+       * destroyed before unloading. Callbacks referencing these generations
+       * must no longer be invoked.
        */
       void unload();
 
