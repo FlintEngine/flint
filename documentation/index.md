@@ -12,6 +12,7 @@ Flint is a modular **C++20 2D game engine** built around SDL3.
 - \subpage assets "Assets and Packaging"
 - \subpage input-window "Input and Windows"
 - \subpage state-management "State Management"
+- \subpage game-module-hot-reload "Game Module Hot Reload"
 - \subpage ui-flml "UI and FLML"
 - \subpage examples "Examples"
 - \subpage contributing "Contributing to the Documentation"
@@ -22,7 +23,9 @@ Flint is a modular **C++20 2D game engine** built around SDL3.
 
 ## API reference
 
-Browse **Classes** and **Namespaces** using the site navigation. The API reference is generated from Flint's public headers under `include/flint`.
+Browse **Classes**, **Namespaces**, and **Files** using the site
+navigation. The API reference is generated from Flint's public
+headers under `include/flint`.
 
 ## Project status
 

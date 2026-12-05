@@ -1,5 +1,17 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: 2025-2026 Manuel Osorio
+
+/**
+ * @file
+ * @brief Cross-platform process management and completion policies.
+ *
+ * Provides facilities for launching, monitoring, and terminating
+ * external processes and their tracked descendants.
+ *
+ * @see Flint::Process
+ * @see Flint::ProcessCommand
+ * @see Flint::ProcessCompletion
+ */
 #pragma once
 
 #include "flint/core/api.h"
