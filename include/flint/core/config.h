@@ -80,8 +80,9 @@ namespace Flint {
    * @brief User-facing metadata and window defaults for a Flint-powered application.
    */
   struct ApplicationConfig {
-      std::string appName = "Flint App"; /**< Display name shown in logs/overlays. */
-      std::string appVersion = "0.1.0";  /**< Semantic version exposed to the OS. */
+      std::string appName =
+          "Flint App"; /**< Application name used in logs and game module filename resolution. */
+      std::string appVersion = "0.1.0"; /**< Semantic version exposed to the OS. */
       std::string appIdentifier = "com.example.flint-app"; /**< Bundle/app identifier string. */
 
       std::string windowTitle = "Flint"; /**< Title-bar text for the main window. */
@@ -128,11 +129,36 @@ namespace Flint {
 #endif
   };
 
+  /**
+   * @struct CodeHotReloadConfig
+   * @brief Configuration for game module hot reloading.
+   *
+   * Supports reloading externally rebuilt game modules and automatically
+   * triggering builds when watched source files change.
+   *
+   * Automatic builds require at least one watch directory and a valid
+   * build command.
+   *
+   * Relative watch and exclusion paths are resolved against the build
+   * command's working directory.
+   *
+   * @note Requires the engine to be compiled with
+   * FLINT_ENABLE_CODE_HOT_RELOAD.
+   *
+   * @see ProcessCommand
+   * @see GameModuleLoader
+   */
   struct CodeHotReloadConfig {
-      bool                               enabled = false;
+      bool enabled = false; /**< Enable game module hot reloading. */
+
       std::vector<std::filesystem::path> watchDirectories;
+      /**< Directories recursively monitored for source file changes. */
+
       std::vector<std::filesystem::path> excludePaths;
-      ProcessCommand                     buildCommand;
+      /**< Files and directories excluded from source monitoring. */
+
+      ProcessCommand buildCommand;
+      /**< Command used to rebuild the game module when source files change. */
   };
 
   /**
@@ -142,6 +168,6 @@ namespace Flint {
       ApplicationConfig   app{};    /**< Application-level metadata/window defaults. */
       EngineConfig        engine{}; /**< Engine runtime toggles and backend selection. */
       LoggingConfig       logging{};
-      CodeHotReloadConfig codeHotReload{};
+      CodeHotReloadConfig codeHotReload{}; /**< Game module hot reload configuration. */
   };
 }

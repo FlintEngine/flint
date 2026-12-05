@@ -56,7 +56,7 @@ namespace Flint {
       }
 
       /**
-       * @brief Called immediately before this state is removed from the top of the stack.
+       * @brief Called when this state is deactivated or removed from the stack.
        *
        * Override to persist data, stop sounds, or clean up transient resources.
        */
@@ -68,24 +68,58 @@ namespace Flint {
   };
 
   /**
+   * @class StateManager
    * @brief Manages a stack of States and applies queued transitions.
    *
-   * Transitions are deferred: call queueTransition() any time during a frame
-   * and the actual push/pop/replace will happen when applyTransitions() is
-   * called (typically once per frame before update/render).
+   * Transitions are deferred through queueTransition() and executed when
+   * applyTransitions() is called, typically once per frame before update/render.
+   *
+   * State behavior is dispatched through StateOps when available, falling back
+   * to virtual dispatch otherwise. Module-provided operations take precedence
+   * over registered operations, allowing game module reloads to update state
+   * behavior without recreating existing state instances.
+   *
+   * @see State
+   * @see StateOps
+   * @see StateOpsRegistry
    */
   class StateManager {
     public:
       StateManager() = default;
       virtual ~StateManager() = default;
 
+      /**
+       * @brief Register the default operations for a concrete state type.
+       *
+       * Registered operations are used when no corresponding module-provided
+       * operations are available.
+       *
+       * @tparam T Concrete State-derived type.
+       *
+       * @see makeStateOps
+       */
       template <typename T>
       void registerStateType() {
         m_stateOpsRegistry.registerOps(makeStateOps<T>());
       }
 
+      /**
+       * @brief Dispatch input handling to the active state.
+       * @param window Window providing input state.
+       */
       FLINT_API void handleInput(IWindow &window);
+
+      /**
+       * @brief Advance the simulation of the active state.
+       * @param deltaTime Time elapsed since the previous frame, in seconds.
+       */
       FLINT_API void update(float deltaTime);
+
+      /**
+       * @brief Render the active state.
+       * @param renderer Renderer used for submitting GPU work.
+       * @param window Window supplying viewport and swap-chain context.
+       */
       FLINT_API void render(GPURenderer &renderer, IWindow &window);
 
       /**
@@ -104,7 +138,7 @@ namespace Flint {
        */
       struct PendingTransition {
           TransitionType         type;  /**< Operation to perform on the stack. */
-          std::unique_ptr<State> state; /**< State instance associated with PUSH/REPLACE */
+          std::unique_ptr<State> state; /**< Owned state associated with PUSH, REPLACE, or RESET. */
       };
 
       /**
@@ -113,6 +147,8 @@ namespace Flint {
        * Calls onExit() on the outgoing top (if any) and onEnter() on the new state.
        *
        * @param state State instance to take ownership of and push.
+       *
+       * @pre The supplied state must not be null.
        */
       FLINT_API void pushState(std::unique_ptr<State> state);
 
@@ -147,10 +183,16 @@ namespace Flint {
       [[nodiscard]] FLINT_API bool empty() const;
 
       /**
-       * @brief Enqueue a state transition to be applied on the next applyTransitions() call.
+       * @brief Enqueue a state transition for deferred execution.
        *
-       * @param type     The transition kind (PUSH, POP, or REPLACE).
-       * @param newState The state to push or replace with (ignored for POP).
+       * @param type Transition kind (PUSH, POP, REPLACE, CLEAR, or RESET).
+       * @param newState State instance to transfer ownership of.
+       * Required for PUSH, REPLACE, and RESET.
+       *
+       * @note Transitions requiring a state are not enqueued if @p newState
+       * is null. A warning is logged.
+       *
+       * @see applyTransitions()
        */
       FLINT_API void queueTransition(TransitionType type, std::unique_ptr<State> newState);
 
@@ -164,19 +206,23 @@ namespace Flint {
       FLINT_API void applyTransitions();
 
       /**
-       * @brief Remove all states from the stack, calling onExit() on each.
+       * @brief Remove all states and discard pending transitions.
+       *
+       * Invokes onExit() on each state before destroying it.
        */
       FLINT_API void clearStates();
 
       /**
-       * @brief Clears all states from the stack and pushes a new root state.
+       * @brief Clear all states and pending transitions, then push a new root state.
        *
        * @param state The new root state.
+       *
+       * @pre The supplied state must not be null.
        */
       FLINT_API void resetStates(std::unique_ptr<State> state);
 
       /**
-       * @brief Return read-only access to the full state deque.
+       * @brief Return read-only access to the full state stack.
        *
        * @return Const reference to the underlying state container (bottom to top).
        */
@@ -203,8 +249,50 @@ namespace Flint {
        */
       FLINT_API State *peekBelow(const State *top) const;
 
+      /**
+       * @brief Validate a replacement module operation table.
+       *
+       * Rejects malformed operation tables, duplicate state type identifiers,
+       * and operations incompatible with existing or queued state instances.
+       *
+       * State types currently using module-provided operations must remain
+       * available in the replacement table while their instances are live
+       * or queued.
+       *
+       * @param operations Pointer to the candidate operation table.
+       * @param count Number of entries in the table.
+       * @return true if the table passes validation, false otherwise.
+       *
+       * @note Does not modify the currently installed operations.
+       *
+       * @warning Compatibility validation compares state type identifiers,
+       * size, and alignment. Changes to state layouts that preserve size
+       * and alignment cannot be detected.
+       *
+       * @see installStateOps()
+       */
       FLINT_API bool canInstallStateOps(const StateOps *operations, std::size_t count) const;
 
+      /**
+       * @brief Replace the currently installed module-provided state operations.
+       *
+       * Copies the supplied operation table into the state operation registry
+       * without recreating existing or queued state instances.
+       *
+       * Registered operations remain available as a fallback.
+       *
+       * @param operations Pointer to the replacement operation table.
+       * @param count Number of entries in the table.
+       *
+       * @pre The operation table must pass canInstallStateOps() validation.
+       *
+       * @warning Does not perform compatibility validation. Libraries containing
+       * installed callback implementations must remain loaded while those
+       * callbacks are in use.
+       *
+       * @see canInstallStateOps()
+       * @see StateOpsRegistry
+       */
       FLINT_API void installStateOps(const StateOps *operations, std::size_t count);
 
     private:
