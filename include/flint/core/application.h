@@ -23,7 +23,18 @@ namespace Flint {
   class GPURenderer;
 
   /**
+   * @class Application
    * @brief Entry-point base class for a Flint application.
+   *
+   * Owns and manages the engine's runtime systems, including the window,
+   * renderer, audio engine, asset manager, UI system, and state manager.
+   *
+   * Provides lifecycle hooks for application-specific initialization,
+   * per-frame updates, and shutdown.
+   *
+   * @see FlintConfig
+   * @see StateManager
+   * @see CodeHotReloadConfig
    */
   class Application {
     public:
@@ -43,6 +54,18 @@ namespace Flint {
       }
 
       virtual FLINT_API ~Application();
+
+      /**
+       * @brief Execute the application lifecycle and main loop.
+       *
+       * Invokes onInit(), initializes code hot reloading if enabled and supported,
+       * and installs the initial state before entering the main loop.
+       *
+       * Processes input, state transitions, application updates, hot reloading,
+       * state updates, and rendering until the application exits.
+       *
+       * Invokes onShutdown() before shutting down code hot reloading.
+       */
       FLINT_API void run();
 
       /** @brief returns A window reference. **/
@@ -98,30 +121,44 @@ namespace Flint {
 
     protected:
       /**
-       * @brief Factory method that creates the game state pushed into the stack.
+       * @brief Factory method that creates the initial game state.
        *
-       * Called once in during run() before the main loop begins.
+       * Called during run() after onInit() and code hot reload initialization,
+       * before the main loop begins.
        *
        * @return Owning pointer to the initial State.
        */
       virtual std::unique_ptr<State> createInitialState() = 0;
 
       /**
-       * @brief Optional hook called after engine is fully initialized.
+       * @brief Optional hook called after engine systems are initialized.
        *
-       * Override to perform an additional one-time setup before the first frame.
+       * Override to perform additional one-time setup before code hot reload
+       * initialization and initial state creation.
        */
       virtual void onInit() {
       }
 
+      /**
+       * @brief Optional hook for per-frame application updates.
+       *
+       * Called after pending state transitions are applied and before code
+       * hot reload processing and state simulation updates.
+       *
+       * @param deltaTime Time elapsed since the previous frame, in seconds,
+       * clamped to a maximum of 0.25 seconds.
+       */
       virtual void onUpdate(float deltaTime) {
         (void)deltaTime;
       }
 
       /**
-       * @brief Optional hook called just before the engine shuts down.
+       * @brief Optional hook called after the main loop exits.
        *
-       * Override to release resources that depend on the engine still being alive.
+       * Override to release application-specific resources that depend on
+       * engine systems or loaded game module generations.
+       *
+       * @note Called before code hot reload shutdown and module unloading.
        */
       virtual void onShutdown() {
       }
