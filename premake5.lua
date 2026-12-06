@@ -238,6 +238,7 @@ project "FlintTests"
     targetdir ("%{wks.location}/bin/" .. output_dir)
     objdir    ("%{wks.location}/bin-intermediates/" .. output_dir .. "/%{prj.name}")
     files { engine_root .. "/tests/**.cpp" }
+    removefiles { engine_root .. "/tests/sdk/**" }
     includedirs {
         engine_root .. "/include",
         engine_root .. "/src",
