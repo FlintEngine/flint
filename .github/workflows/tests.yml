@@ -1,5 +1,6 @@
 # SPDX-FileCopyrightText: 2025-2026 Manuel Osorio
 # SPDX-License-Identifier: MIT
+
 name: Tests
 
 on:
@@ -15,6 +16,7 @@ concurrency:
 
 env:
   CMAKE_BUILD_PARALLEL_LEVEL: 4
+
 permissions:
   contents: read
 
@@ -23,6 +25,7 @@ jobs:
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
+
     strategy:
       fail-fast: false
       matrix:
@@ -42,7 +45,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            clang glslc xxd \
+            clang ninja-build glslc xxd \
             libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxfixes-dev \
             libxi-dev libxinerama-dev libxrender-dev libxss-dev libxkbcommon-dev \
             libwayland-dev libegl1-mesa-dev libgl1-mesa-dev libudev-dev \
@@ -51,7 +54,14 @@ jobs:
 
       - name: Install macOS dependencies
         if: runner.os == 'macOS'
-        run: brew install shaderc spirv-cross
+        shell: bash
+        run: |
+          brew install shaderc spirv-cross ninja
+
+          if ! command -v xxd >/dev/null 2>&1; then
+            brew install vim
+            echo "$(brew --prefix vim)/bin" >> "$GITHUB_PATH"
+          fi
 
       - name: Install Vulkan SDK (glslc)
         if: runner.os == 'Windows'
@@ -72,156 +82,167 @@ jobs:
           Copy-Item "C:\Program Files\Git\usr\bin\msys-2.0.dll" $dir
           Add-Content $env:GITHUB_PATH $dir
 
-      - name: Add MSBuild to PATH
-        if: runner.os == 'Windows'
-        uses: microsoft/setup-msbuild@v2
+      - name: Verify build tools
+        shell: pwsh
+        run: |
+          $tools = @(
+            "cmake"
+            "ninja"
+            "glslc"
+            "xxd"
+          )
 
-      - name: Cache vendor libraries
-        id: vendor-cache
+          if ($env:RUNNER_OS -eq "macOS") {
+            $tools += "spirv-cross"
+          }
+
+          foreach ($tool in $tools) {
+            $command = Get-Command $tool -ErrorAction Stop
+            Write-Host "${tool}: $($command.Source)"
+          }
+
+          cmake --version
+          ninja --version
+          glslc --version
+          xxd -v
+
+      - name: Cache dependency sources
+        id: dependency-cache
         uses: actions/cache@v4
         with:
-          path: |
-            vendor/sdl
-            vendor/sdl_image
-            vendor/sdl_ttf
-            vendor/sdl_mixer
-            vendor/spdlog
-          key: vendor-${{ runner.os }}-${{ hashFiles('scripts/setup*') }}
+          path: build/debug/_deps/*-src
+          key: flint-deps-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('cmake/Dependencies.cmake') }}
 
-      - name: Build vendor libraries
-        if: steps.vendor-cache.outputs.cache-hit != 'true' && runner.os != 'Windows'
-        shell: bash
-        run: |
-          chmod +x scripts/*.sh
-          ./scripts/setup.sh
+      - name: Setup compiler cache
+        uses: hendrikmuhs/ccache-action@v1.2
+        with:
+          variant: ${{ runner.os == 'Windows' && 'sccache' || 'ccache' }}
+          key: flint-${{ matrix.os }}-${{ runner.arch }}
+          max-size: 1G
 
-      - name: Build vendor libraries
-        if: steps.vendor-cache.outputs.cache-hit != 'true' && runner.os == 'Windows'
-        shell: cmd
-        run: call scripts\setup.bat
-
-      - name: Fetch doctest
-        shell: bash
-        run: |
-          if [ ! -f vendor/doctest/doctest.h ]; then
-            mkdir -p vendor/doctest
-            curl -sSfL -o vendor/doctest/doctest.h \
-              https://raw.githubusercontent.com/doctest/doctest/v2.5.0/doctest/doctest.h
-          fi
-
-      - name: Generate Makefiles
-        if: runner.os != 'Windows'
-        shell: bash
-        run: |
-          chmod +x scripts/*.sh vendor/bin/premake/premake5_*
-          if [ "$RUNNER_OS" = "macOS" ]; then
-            PREMAKE=vendor/bin/premake/premake5_macos
-          else
-            PREMAKE=vendor/bin/premake/premake5_linux
-          fi
-          "$PREMAKE" gmake2 --cc=clang
-      - name: Generate Visual Studio project
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: vendor\bin\premake\premake5.exe vs2022
-      - name: Build Debug
-        if: runner.os != 'Windows'
-        shell: bash
-        run: |
-          jobs=$(getconf _NPROCESSORS_ONLN 2>/dev/null || sysctl -n hw.ncpu)
-          make \
-            -j"$jobs" \
-            config=debug \
-            FlintTests
-      - name: Build Debug
-        if: runner.os == 'Windows'
+      - name: Configure, build and test
         shell: pwsh
         run: |
-          msbuild Flint.sln `
-            /t:FlintTests `
-            /p:Configuration=Debug `
-            /p:Platform=x64 `
-            /m `
-            /nologo `
-            /v:m
+          if ($env:RUNNER_OS -eq "Windows") {
+            $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
 
-      - name: Run Debug tests
-        shell: bash
-        run: |
-          if [ "$RUNNER_OS" = "Windows" ]; then
-            for d in \
-              vendor/sdl \
-              vendor/sdl_image \
-              vendor/sdl_ttf \
-              vendor/sdl_mixer \
-              vendor/spdlog
-            do
-              export PATH="$PWD/$d/build/Debug:$PATH"
-            done
-          elif [ "$RUNNER_OS" = "Linux" ]; then
-            export LD_LIBRARY_PATH="$PWD/bin/Debug-linux-x86_64:$LD_LIBRARY_PATH"
-            for d in \
-              vendor/sdl \
-              vendor/sdl_image \
-              vendor/sdl_ttf \
-              vendor/sdl_mixer \
-              vendor/spdlog
-            do
-              export LD_LIBRARY_PATH="$PWD/$d/build/Debug:$LD_LIBRARY_PATH"
-            done
-          elif [ "$RUNNER_OS" = "macOS" ]; then
-            for d in \
-              vendor/sdl \
-              vendor/sdl_image \
-              vendor/sdl_ttf \
-              vendor/sdl_mixer \
-              vendor/spdlog
-            do
-              export DYLD_LIBRARY_PATH="$PWD/$d/build/Debug:$DYLD_LIBRARY_PATH"
-            done
-          fi
-          exe=$(find bin -type f \
-            \( -name FlintTests -o -name FlintTests.exe \) \
-            -path "*Debug*" \
-            | head -n1)
-          if [ -z "$exe" ]; then
-            echo "Debug FlintTests executable not found."
-            find bin -maxdepth 3 -type f
-            exit 1
-          fi
-          echo "Running $exe"
-          "$exe"
-      - name: Build Release
-        if: runner.os != 'Windows'
-        shell: bash
-        run: |
-          jobs=$(getconf _NPROCESSORS_ONLN 2>/dev/null || sysctl -n hw.ncpu)
-          make \
-            -j"$jobs" \
-            config=release \
-            FlintTests
-      - name: Build Release
-        if: runner.os == 'Windows'
+            $vsPath = & $vswhere -latest -products '*' `
+              -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 `
+              -property installationPath
+
+            if (-not $vsPath) {
+              throw "MSVC toolchain not found."
+            }
+
+            & "$vsPath\Common7\Tools\Launch-VsDevShell.ps1" `
+              -Arch amd64 `
+              -HostArch amd64 `
+              -SkipAutomaticLocation
+
+            $compilerArgs = @(
+              "-DCMAKE_C_COMPILER=cl"
+              "-DCMAKE_CXX_COMPILER=cl"
+              "-DCMAKE_C_COMPILER_LAUNCHER=sccache"
+              "-DCMAKE_CXX_COMPILER_LAUNCHER=sccache"
+              "-DCMAKE_POLICY_DEFAULT_CMP0141=NEW"
+              '-DCMAKE_MSVC_DEBUG_INFORMATION_FORMAT=$<$<CONFIG:Debug,RelWithDebInfo>:Embedded>'
+            )
+
+            Get-Command cl -ErrorAction Stop
+            Get-Command link -ErrorAction Stop
+            Get-Command sccache -ErrorAction Stop
+          }
+          else {
+            $compilerArgs = @(
+              "-DCMAKE_C_COMPILER=clang"
+              "-DCMAKE_CXX_COMPILER=clang++"
+              "-DCMAKE_C_COMPILER_LAUNCHER=ccache"
+              "-DCMAKE_CXX_COMPILER_LAUNCHER=ccache"
+            )
+
+            Get-Command clang -ErrorAction Stop
+            Get-Command clang++ -ErrorAction Stop
+            Get-Command ccache -ErrorAction Stop
+          }
+
+          $dependencies = [ordered]@{
+            SDL3       = "sdl3"
+            SDL3_IMAGE = "sdl3_image"
+            SDL3_TTF   = "sdl3_ttf"
+            SDL3_MIXER = "sdl3_mixer"
+            SPDLOG     = "spdlog"
+          }
+
+          foreach ($config in @("debug", "release")) {
+            $dependencyArgs = @()
+
+            # Reuse cached or previously downloaded dependency sources.
+            foreach ($dependency in $dependencies.GetEnumerator()) {
+              $sourceDir = Join-Path `
+                $env:GITHUB_WORKSPACE `
+                "build/debug/_deps/$($dependency.Value)-src"
+
+              if (Test-Path "$sourceDir/CMakeLists.txt") {
+                Write-Host "Reusing $($dependency.Key): $sourceDir"
+
+                $dependencyArgs += `
+                  "-DFETCHCONTENT_SOURCE_DIR_$($dependency.Key)=$sourceDir"
+              }
+            }
+
+            # Configure.
+
+            Write-Host "::group::Configure $config"
+
+            cmake --preset $config `
+              -DFLINT_BUILD_TESTS=ON `
+              @compilerArgs `
+              @dependencyArgs
+
+            if ($LASTEXITCODE -ne 0) {
+              exit $LASTEXITCODE
+            }
+
+            Write-Host "::endgroup::"
+
+            # Build.
+
+            Write-Host "::group::Build $config"
+
+            cmake --build --preset $config --target FlintTests
+
+            if ($LASTEXITCODE -ne 0) {
+              exit $LASTEXITCODE
+            }
+
+            Write-Host "::endgroup::"
+
+            # Test.
+
+            Write-Host "::group::Test $config"
+
+            ctest --preset $config `
+              --output-on-failure `
+              --no-tests=error
+
+            if ($LASTEXITCODE -ne 0) {
+              exit $LASTEXITCODE
+            }
+
+            Write-Host "::endgroup::"
+          }
+
+      - name: Compiler cache statistics
+        if: always()
         shell: pwsh
         run: |
-          msbuild Flint.sln `
-            /t:FlintTests `
-            /p:Configuration=Release `
-            /p:Platform=x64 `
-            /m `
-            /nologo `
-            /v:m
-      - name: Run Release tests
-        shell: bash
-        run: |
-          exe=$(find bin -type f \
-            \( -name FlintTests -o -name FlintTests.exe \) \
-            -path "*Release*" \
-            | head -n1)
-          if [ -z "$exe" ]; then
-            echo "Release FlintTests executable not found."
-            find bin -maxdepth 3 -type f
-            exit 1
-          fi
-          echo "Running $exe"
-          "$exe"
+          if ($env:RUNNER_OS -eq "Windows") {
+            if (Get-Command sccache -ErrorAction SilentlyContinue) {
+              sccache --show-stats
+            }
+          }
+          else {
+            if (Get-Command ccache -ErrorAction SilentlyContinue) {
+              ccache --show-stats
+            }
+          }
