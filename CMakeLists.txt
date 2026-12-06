@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
 # SPDX-FileCopyrightText: 2025-2026 Manuel Osorio
 
-cmake_minimum_required(VERSION 3.24)
+cmake_minimum_required(VERSION 3.25)
 
 project(Flint LANGUAGES C CXX)
 
@@ -13,6 +13,7 @@ set(FLINT_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}")
 
 include(FlintConfig)
 include(Dependencies)
+include(CompilerOptions)
 
 # Determine library type.
 if(FLINT_BUILD_SHARED)
@@ -37,21 +38,26 @@ target_sources(Flint PRIVATE
         "${FLINT_TINYXML2_DIR}/tinyxml2.h"
 )
 
+# Suppress warnings from third-party source files.
+set_source_files_properties(
+        "${FLINT_TINYXML2_DIR}/tinyxml2.cpp"
+        PROPERTIES
+        COMPILE_OPTIONS "$<IF:$<CXX_COMPILER_ID:MSVC>,/W0,-w>"
+)
+
 # Include directories.
 target_include_directories(Flint
         PUBLIC
         "${FLINT_SOURCE_DIR}/include"
         PRIVATE
         "${FLINT_SOURCE_DIR}/src"
+)
+
+target_include_directories(Flint SYSTEM PRIVATE
         "${FLINT_TINYXML2_DIR}"
 )
 
-# Language requirements.
-target_compile_features(Flint PUBLIC cxx_std_20)
-
-set_target_properties(Flint PROPERTIES
-        CXX_EXTENSIONS OFF
-)
+flint_configure_compiler(Flint)
 
 # Third-party dependencies.
 target_link_libraries(Flint PUBLIC

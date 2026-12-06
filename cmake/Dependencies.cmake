@@ -10,6 +10,7 @@ FetchContent_Declare(
         GIT_TAG release-3.4.12
         GIT_SHALLOW TRUE
         OVERRIDE_FIND_PACKAGE
+        SYSTEM
 )
 
 FetchContent_Declare(
@@ -18,6 +19,7 @@ FetchContent_Declare(
         GIT_TAG release-3.4.4
         GIT_SHALLOW TRUE
         GIT_SUBMODULES_RECURSE TRUE
+        SYSTEM
 )
 
 FetchContent_Declare(
@@ -26,6 +28,7 @@ FetchContent_Declare(
         GIT_TAG release-3.2.2
         GIT_SHALLOW TRUE
         GIT_SUBMODULES_RECURSE TRUE
+        SYSTEM
 )
 
 FetchContent_Declare(
@@ -33,6 +36,7 @@ FetchContent_Declare(
         GIT_REPOSITORY https://github.com/libsdl-org/SDL_mixer.git
         GIT_TAG release-3.2.4
         GIT_SHALLOW TRUE
+        SYSTEM
 )
 
 FetchContent_Declare(
@@ -40,6 +44,7 @@ FetchContent_Declare(
         GIT_REPOSITORY https://github.com/gabime/spdlog.git
         GIT_TAG v1.17.0
         GIT_SHALLOW TRUE
+        SYSTEM
 )
 
 
