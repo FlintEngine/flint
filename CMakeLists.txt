@@ -15,6 +15,7 @@ include(FlintConfig)
 include(Dependencies)
 include(CompilerOptions)
 include(Platform)
+include(Shaders)
 
 # Determine library type.
 if(FLINT_BUILD_SHARED)
@@ -60,6 +61,7 @@ target_include_directories(Flint SYSTEM PRIVATE
 
 flint_configure_compiler(Flint)
 flint_configure_platform(Flint)
+flint_configure_shaders(Flint)
 
 # Third-party dependencies.
 target_link_libraries(Flint PUBLIC
