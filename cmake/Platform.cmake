@@ -14,6 +14,12 @@ function(flint_configure_platform target)
     )
   endif()
 
+  if(FLINT_ENABLE_GPU_TRACKER)
+    target_compile_definitions(${target} PUBLIC
+            FLINT_ENABLE_GPU_TRACKER
+    )
+  endif()
+
   if(FLINT_BUILD_TESTS)
     target_compile_definitions(${target} PRIVATE
             FLINT_TESTS
@@ -42,7 +48,6 @@ endfunction()
 
 function(flint_stage_runtime_dependencies target)
   if(WIN32 AND FLINT_BUILD_SHARED)
-
     add_custom_command(
             TARGET ${target}
             POST_BUILD
@@ -54,6 +59,5 @@ function(flint_stage_runtime_dependencies target)
             COMMAND_EXPAND_LISTS
             VERBATIM
     )
-
   endif()
 endfunction()
