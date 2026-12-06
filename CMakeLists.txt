@@ -17,9 +17,9 @@ include(CompilerOptions)
 
 # Determine library type.
 if(FLINT_BUILD_SHARED)
-    add_library(Flint SHARED)
+  add_library(Flint SHARED)
 else()
-    add_library(Flint STATIC)
+  add_library(Flint STATIC)
 endif()
 
 add_library(Flint::Flint ALIAS Flint)
