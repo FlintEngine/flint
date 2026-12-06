@@ -1,0 +1,63 @@
+# SPDX-License-Identifier: MIT
+# SPDX-FileCopyrightText: 2025-2026 Manuel Osorio
+
+cmake_minimum_required(VERSION 3.24)
+
+project(Flint LANGUAGES C CXX)
+
+list(APPEND CMAKE_MODULE_PATH
+        "${CMAKE_CURRENT_SOURCE_DIR}/cmake"
+)
+
+set(FLINT_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}")
+
+include(FlintConfig)
+include(Dependencies)
+
+# Determine library type.
+if(FLINT_BUILD_SHARED)
+    add_library(Flint SHARED)
+else()
+    add_library(Flint STATIC)
+endif()
+
+add_library(Flint::Flint ALIAS Flint)
+
+# Collect engine sources.
+file(GLOB_RECURSE FLINT_SOURCES CONFIGURE_DEPENDS
+        "${FLINT_SOURCE_DIR}/src/*.cpp"
+        "${FLINT_SOURCE_DIR}/src/*.h"
+        "${FLINT_SOURCE_DIR}/include/*.h"
+)
+
+# Register sources.
+target_sources(Flint PRIVATE
+        ${FLINT_SOURCES}
+        "${FLINT_TINYXML2_DIR}/tinyxml2.cpp"
+        "${FLINT_TINYXML2_DIR}/tinyxml2.h"
+)
+
+# Include directories.
+target_include_directories(Flint
+        PUBLIC
+        "${FLINT_SOURCE_DIR}/include"
+        PRIVATE
+        "${FLINT_SOURCE_DIR}/src"
+        "${FLINT_TINYXML2_DIR}"
+)
+
+# Language requirements.
+target_compile_features(Flint PUBLIC cxx_std_20)
+
+set_target_properties(Flint PROPERTIES
+        CXX_EXTENSIONS OFF
+)
+
+# Third-party dependencies.
+target_link_libraries(Flint PUBLIC
+        SDL3::SDL3
+        SDL3_image::SDL3_image
+        SDL3_ttf::SDL3_ttf
+        SDL3_mixer::SDL3_mixer
+        spdlog::spdlog
+)
