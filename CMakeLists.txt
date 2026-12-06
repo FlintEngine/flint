@@ -14,6 +14,7 @@ set(FLINT_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}")
 include(FlintConfig)
 include(Dependencies)
 include(CompilerOptions)
+include(Platform)
 
 # Determine library type.
 if(FLINT_BUILD_SHARED)
@@ -58,6 +59,7 @@ target_include_directories(Flint SYSTEM PRIVATE
 )
 
 flint_configure_compiler(Flint)
+flint_configure_platform(Flint)
 
 # Third-party dependencies.
 target_link_libraries(Flint PUBLIC
@@ -67,3 +69,5 @@ target_link_libraries(Flint PUBLIC
         SDL3_mixer::SDL3_mixer
         spdlog::spdlog
 )
+
+flint_stage_runtime_dependencies(Flint)
