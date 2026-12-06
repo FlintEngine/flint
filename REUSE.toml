@@ -57,12 +57,14 @@ SPDX-License-Identifier = "MIT"
 [[annotations]]
 path = [
     ".clang-format",
+    ".clang-format-ignore",
     ".clang-tidy",
     ".editorconfig",
     ".gitattributes",
     ".gitignore",
     ".pre-commit-config.yaml",
-    ".doxygen"
+    ".doxygen",
+    "CMakePresets.json"
 ]
 precedence = "aggregate"
 SPDX-FileCopyrightText = "2026 Manuel Osorio"
