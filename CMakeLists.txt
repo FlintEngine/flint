@@ -73,3 +73,8 @@ target_link_libraries(Flint PUBLIC
 )
 
 flint_stage_runtime_dependencies(Flint)
+
+if(FLINT_BUILD_TESTS)
+  enable_testing()
+  add_subdirectory(tests)
+endif()
