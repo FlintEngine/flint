@@ -60,7 +60,7 @@ set(FLINT_TINYXML2_URL
 
 file(MAKE_DIRECTORY "${FLINT_TINYXML2_DIR}")
 
-foreach(FILE_NAME IN ITEMS tinyxml2.cpp tinyxml2.h)
+foreach(FILE_NAME IN ITEMS tinyxml2.cpp tinyxml2.h LICENSE.txt)
   set(FILE_PATH "${FLINT_TINYXML2_DIR}/${FILE_NAME}")
 
   if(NOT EXISTS "${FILE_PATH}")

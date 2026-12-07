@@ -5,6 +5,7 @@ include_guard(DIRECTORY)
 
 include(GNUInstallDirs)
 include(CMakePackageConfigHelpers)
+include(Licenses)
 
 function(flint_configure_install target)
   install(TARGETS ${target}
@@ -35,4 +36,6 @@ function(flint_configure_install target)
           FILES "${CMAKE_CURRENT_BINARY_DIR}/FlintConfig.cmake"
           DESTINATION "${CMAKE_INSTALL_LIBDIR}/cmake/Flint"
   )
+
+  flint_configure_licenses()
 endfunction()
