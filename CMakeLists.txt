@@ -16,6 +16,7 @@ include(Dependencies)
 include(CompilerOptions)
 include(Platform)
 include(Shaders)
+include(Install)
 
 # Determine library type.
 if(FLINT_BUILD_SHARED)
@@ -50,7 +51,8 @@ set_source_files_properties(
 # Include directories.
 target_include_directories(Flint
         PUBLIC
-        "${FLINT_SOURCE_DIR}/include"
+        $<BUILD_INTERFACE:${FLINT_SOURCE_DIR}/include>
+        $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>
         PRIVATE
         "${FLINT_SOURCE_DIR}/src"
 )
@@ -72,7 +74,10 @@ target_link_libraries(Flint PUBLIC
         spdlog::spdlog
 )
 
+
 flint_stage_runtime_dependencies(Flint)
+
+flint_configure_install(Flint)
 
 if(FLINT_BUILD_TESTS)
   enable_testing()

@@ -13,17 +13,19 @@ option(FLINT_WARNINGS_AS_ERRORS
         OFF
 )
 
-# Flint Build Default Debug
-if(PROJECT_IS_TOP_LEVEL
-        AND NOT CMAKE_BUILD_TYPE
-        AND NOT CMAKE_CONFIGURATION_TYPES)
+if(PROJECT_IS_TOP_LEVEL AND NOT CMAKE_BUILD_TYPE)
   set(CMAKE_BUILD_TYPE Debug CACHE STRING "Build type" FORCE)
 endif()
 
-if(CMAKE_CONFIGURATION_TYPES)
+get_property(FLINT_MULTI_CONFIG GLOBAL PROPERTY GENERATOR_IS_MULTI_CONFIG)
+if(FLINT_MULTI_CONFIG)
+  if(NOT CMAKE_BUILD_TYPE)
     message(FATAL_ERROR
-            "Flint currently requires a single-configuration generator."
+            "Pass -DCMAKE_BUILD_TYPE=Debug or Release to select the Flint flavor."
     )
+  endif()
+  set(CMAKE_CONFIGURATION_TYPES "${CMAKE_BUILD_TYPE}" CACHE STRING
+      "Flint builds one configuration per build tree" FORCE)
 endif()
 
 if(CMAKE_BUILD_TYPE STREQUAL "Debug")

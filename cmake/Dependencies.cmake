@@ -60,7 +60,7 @@ set(FLINT_TINYXML2_URL
 
 file(MAKE_DIRECTORY "${FLINT_TINYXML2_DIR}")
 
-foreach(FILE_NAME IN ITEMS tinyxml2.cpp tinyxml2.h)
+foreach(FILE_NAME IN ITEMS tinyxml2.cpp tinyxml2.h LICENSE.txt)
   set(FILE_PATH "${FLINT_TINYXML2_DIR}/${FILE_NAME}")
 
   if(NOT EXISTS "${FILE_PATH}")
@@ -100,7 +100,7 @@ function(flint_configure_dependencies)
   set(SDL_TEST_LIBRARY OFF)
   set(SDL_TESTS OFF)
   set(SDL_EXAMPLES OFF)
-  set(SDL_INSTALL OFF)
+  set(SDL_INSTALL ON)
 
   if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     set(SDL_X11_XSCRNSAVER OFF)
@@ -116,7 +116,7 @@ function(flint_configure_dependencies)
   set(SDLIMAGE_AVIF OFF)
   set(SDLIMAGE_SAMPLES OFF)
   set(SDLIMAGE_TESTS OFF)
-  set(SDLIMAGE_INSTALL OFF)
+  set(SDLIMAGE_INSTALL ON)
 
   if(WIN32)
     set(SDLIMAGE_VENDORED ON)
@@ -126,7 +126,7 @@ function(flint_configure_dependencies)
 
   # SDL_ttf
   set(SDLTTF_SAMPLES OFF)
-  set(SDLTTF_INSTALL OFF)
+  set(SDLTTF_INSTALL ON)
 
   if(WIN32 OR APPLE)
     set(SDLTTF_VENDORED ON)
@@ -138,7 +138,7 @@ function(flint_configure_dependencies)
   set(SDLMIXER_VENDORED OFF)
   set(SDLMIXER_TESTS OFF)
   set(SDLMIXER_EXAMPLES OFF)
-  set(SDLMIXER_INSTALL OFF)
+  set(SDLMIXER_INSTALL ON)
 
   FetchContent_MakeAvailable(SDL3_mixer)
 
@@ -149,7 +149,7 @@ function(flint_configure_dependencies)
   set(SPDLOG_BUILD_EXAMPLE OFF)
   set(SPDLOG_BUILD_TESTS OFF)
   set(SPDLOG_BUILD_BENCH OFF)
-  set(SPDLOG_INSTALL OFF)
+  set(SPDLOG_INSTALL ON)
   set(SPDLOG_FMT_EXTERNAL OFF)
 
   FetchContent_MakeAvailable(spdlog)

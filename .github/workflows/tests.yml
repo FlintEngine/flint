@@ -120,7 +120,7 @@ jobs:
           key: flint-${{ matrix.os }}-${{ runner.arch }}
           max-size: 1G
 
-      - name: Configure, build and test
+      - name: Configure, build, test and validate SDK
         shell: pwsh
         run: |
           if ($env:RUNNER_OS -eq "Windows") {
@@ -209,7 +209,7 @@ jobs:
 
             Write-Host "::group::Build $config"
 
-            cmake --build --preset $config --target FlintTests
+            cmake --build --preset $config
 
             if ($LASTEXITCODE -ne 0) {
               exit $LASTEXITCODE
@@ -224,6 +224,71 @@ jobs:
             ctest --preset $config `
               --output-on-failure `
               --no-tests=error
+
+            if ($LASTEXITCODE -ne 0) {
+              exit $LASTEXITCODE
+            }
+
+            Write-Host "::endgroup::"
+
+            # Install the SDK.
+
+            Write-Host "::group::Install SDK $config"
+
+            $sdk = Join-Path $env:GITHUB_WORKSPACE "install/$config"
+            $sdkBuild = Join-Path $env:GITHUB_WORKSPACE "build/sdk-$config"
+            $buildType = if ($config -eq "debug") { "Debug" } else { "Release" }
+
+            cmake --install "build/$config" --prefix "$sdk"
+
+            if ($LASTEXITCODE -ne 0) {
+              exit $LASTEXITCODE
+            }
+
+            Write-Host "::endgroup::"
+
+            # Configure and build an independent SDK consumer.
+
+            Write-Host "::group::Build SDK smoke test $config"
+
+            $sdkCompilerArgs = @($compilerArgs | Where-Object {
+              $_ -notmatch '^-DCMAKE_C_(COMPILER|COMPILER_LAUNCHER)='
+            })
+
+            cmake -S tests/sdk `
+              -B "$sdkBuild" `
+              -G Ninja `
+              "-DCMAKE_BUILD_TYPE:STRING=$buildType" `
+              "-DCMAKE_PREFIX_PATH=$sdk" `
+              @sdkCompilerArgs
+
+            if ($LASTEXITCODE -ne 0) {
+              exit $LASTEXITCODE
+            }
+
+            cmake --build "$sdkBuild"
+
+            if ($LASTEXITCODE -ne 0) {
+              exit $LASTEXITCODE
+            }
+
+            Write-Host "::endgroup::"
+
+            # Run against the installed libraries.
+
+            Write-Host "::group::Run SDK smoke test $config"
+
+            $executable = Join-Path $sdkBuild "FlintSDKSmoke"
+
+            if ($env:RUNNER_OS -eq "Windows") {
+              if (Test-Path "$sdk/bin") {
+                Get-ChildItem "$sdk/bin" -Filter "*.dll" -File -ErrorAction Stop |
+                Copy-Item -Destination $sdkBuild -Force -ErrorAction Stop
+              }
+
+              $executable += ".exe"
+            }
+            & $executable
 
             if ($LASTEXITCODE -ne 0) {
               exit $LASTEXITCODE
