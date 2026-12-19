@@ -1,10 +1,19 @@
+// SPDX-License-Identifier: MIT
+// SPDX-FileCopyrightText: 2025-2026 Manuel Osorio
+
 #include <memory>
+#include <string_view>
 
 #include <flint/core/application.h>
 
 namespace {
   class ExampleState final : public Flint::State {
     public:
+      ExampleState(bool validate, int &renderedFrames)
+        : m_validate(validate),
+          m_renderedFrames(renderedFrames) {
+      }
+
       void handleInput(Flint::IWindow &window) override {
         window.pollEvents([](const Flint::AppEvent &) {
           // Application-specific event handling.
@@ -17,19 +26,31 @@ namespace {
 
       void render(Flint::GPURenderer &renderer, Flint::IWindow &window) override {
         (void)renderer;
-        (void)window;
+
+        if (m_validate && ++m_renderedFrames >= 3) {
+          window.close();
+        }
       }
+
+    private:
+      bool m_validate;
+      int &m_renderedFrames;
   };
 
   class ExampleApplication final : public Flint::Application {
     public:
-      explicit ExampleApplication(const Flint::FlintConfig &config)
-        : Application(config) {
+      explicit ExampleApplication(const Flint::FlintConfig &config, bool validate)
+        : Application(config),
+          m_validate(validate) {
+      }
+
+      bool validationPassed() const {
+        return m_renderedFrames >= 3;
       }
 
     protected:
       std::unique_ptr<Flint::State> createInitialState() override {
-        return std::make_unique<ExampleState>();
+        return std::make_unique<ExampleState>(m_validate, m_renderedFrames);
       }
 
       void onInit() override {
@@ -37,10 +58,16 @@ namespace {
 
         FLINT_APP_INFO("Hello, Flint!");
       }
+
+    private:
+      bool m_validate;
+      int  m_renderedFrames = 0;
   };
 }
 
-int main() {
+int main(int argc, char **argv) {
+  const bool validate = argc > 1 && std::string_view(argv[1]) == "--validate";
+
   Flint::FlintConfig config;
 
   config.app.appName = "HelloFlint";
@@ -53,9 +80,16 @@ int main() {
   config.app.resizable = true;
   config.app.assetRoot = "assets";
 
-  ExampleApplication app(config);
+  if (validate) {
+    config.engine.enableAudio = false;
+    config.engine.enableGamepads = false;
+    config.engine.enableHaptics = false;
+    config.engine.enableAssetHotReload = false;
+  }
+
+  ExampleApplication app(config, validate);
 
   app.run();
 
-  return 0;
+  return validate && !app.validationPassed() ? 1 : 0;
 }
