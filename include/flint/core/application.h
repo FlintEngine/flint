@@ -49,9 +49,7 @@ namespace Flint {
        */
       FLINT_API Application(const FlintConfig &config, IAssetLoader *assetLoader = nullptr);
 
-      FLINT_API Application(const FlintConfig &config, IAssetLoader &assetLoader)
-        : Application(config, &assetLoader) {
-      }
+      FLINT_API Application(const FlintConfig &config, IAssetLoader &assetLoader);
 
       virtual FLINT_API ~Application();
 

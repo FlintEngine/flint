@@ -27,6 +27,10 @@ namespace Flint {
     setupGlobalEvents();
   }
 
+  Application::Application(const FlintConfig &config, IAssetLoader &assetLoader)
+    : Application(config, &assetLoader) {
+  }
+
   Application::~Application() {
     Application::close();
   }
