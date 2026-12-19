@@ -334,6 +334,7 @@ Use separate build directories for Debug and Release.
 |---|---|
 | `CMAKE_BUILD_TYPE` | Selects Debug or Release |
 | `FLINT_BUILD_TESTS` | Builds the Flint test suite |
+| `FLINT_BUILD_EXAMPLES` | Builds Flint example applications (default: OFF) |
 | `FLINT_WARNINGS_AS_ERRORS` | Treats compiler warnings as errors |
 | `CMAKE_INSTALL_PREFIX` | Specifies the SDK installation directory |
 
@@ -430,6 +431,8 @@ find_package(Flint CONFIG REQUIRED)
 add_executable(YourGame main.cpp)
 
 target_link_libraries(YourGame PRIVATE Flint::Flint)
+
+flint_stage_runtime_dependencies(YourGame)
 ```
 
 Configure your application against the installed Flint SDK:
@@ -472,6 +475,8 @@ FetchContent_MakeAvailable(Flint)
 add_executable(YourGame main.cpp)
 
 target_link_libraries(YourGame PRIVATE Flint::Flint)
+
+flint_stage_runtime_dependencies(YourGame)
 ```
 
 Select Debug or Release when configuring the application.
@@ -481,6 +486,34 @@ Replace the example tag with an available Flint release tag or an exact commit.
 Flint exposes SDL3, SDL3_image, SDL3_ttf, SDL3_mixer, and spdlog as public dependencies. Linking against `Flint::Flint` provides the corresponding transitive dependencies.
 
 ## Minimal Example
+
+The repository includes a working [minimal application](examples/minimal)
+that can be built alongside Flint or independently using an installed SDK.
+
+### Building alongside Flint
+
+```bash
+cmake --preset debug -DFLINT_BUILD_EXAMPLES=ON
+cmake --build --preset debug --target MinimalExample
+```
+
+### Building against an installed SDK
+
+After installing the Flint SDK, configure the example independently:
+
+```bash
+cd examples/minimal
+
+cmake --preset debug \
+    -DCMAKE_PREFIX_PATH=/path/to/flint/install/debug
+
+cmake --build --preset debug
+```
+
+Use the corresponding Release preset and SDK installation for Release builds.
+Ensure the example uses a compatible compiler and toolchain.
+
+### Application Structure
 
 A Flint application derives from `Flint::Application` and provides an initial game state.
 
@@ -538,6 +571,17 @@ Flint handles the application lifecycle, window creation, engine initialization,
 
 The application supplies its own game states and gameplay behavior.
 
+### Automated Validation
+
+The minimal application supports an automated validation mode that exits after
+three render callbacks without requiring user interaction.
+
+```bash
+ctest --preset debug -R MinimalExample.Validation --output-on-failure
+```
+
+Validation requires a compatible SDL3 GPU backend.
+
 ## Testing
 
 Flint uses Doctest for automated engine testing.
@@ -557,12 +601,16 @@ ctest --preset release
 Continuous integration validates:
 
 - Debug and Release engine builds.
-- Automated engine tests.
-- SDK installation.
-- Independent SDK consumer compilation.
-- Independent SDK consumer execution.
+- Automated engine unit tests.
+- Integrated example application builds.
+- SDK installation and runtime dependency staging.
+- Independent SDK consumer compilation and execution.
+- Standalone example application builds.
+- Graphical application lifecycle validation on Linux.
 
-These checks run across Windows, Linux, and macOS.
+Engine builds and SDK consumption are validated across Windows,
+Linux, and macOS. Graphical execution in CI currently uses a
+virtual display and software Vulkan implementation on Linux.
 
 ## Architecture
 
@@ -601,12 +649,13 @@ The engine provides reusable infrastructure while the application remains respon
 flint/
 ├── cmake/            # CMake configuration and SDK installation
 ├── documentation/    # Documentation, guides, and examples
+├── examples/         # Standalone and integrated example applications
 ├── images/           # Branding assets
 ├── include/flint/    # Public engine headers
 ├── res/              # Engine resources and shader sources
 ├── scripts/          # Development and build utilities
 ├── src/              # Engine implementation
-├── tests/            # Engine tests and SDK smoke tests
+├── tests/            # Engine unit tests and SDK validation
 ├── vendor/           # Legacy tooling and vendored components
 ├── LICENSES/         # License texts
 ├── CMakeLists.txt
