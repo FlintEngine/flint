@@ -50,7 +50,9 @@ jobs:
             libxi-dev libxinerama-dev libxrender-dev libxss-dev libxkbcommon-dev \
             libwayland-dev libegl1-mesa-dev libgl1-mesa-dev libudev-dev \
             libasound2-dev libpulse-dev libdbus-1-dev \
-            libfreetype-dev libharfbuzz-dev
+            libfreetype-dev libharfbuzz-dev \
+            xvfb xauth \
+            libvulkan1 mesa-vulkan-drivers vulkan-validationlayers
 
       - name: Install macOS dependencies
         if: runner.os == 'macOS'
@@ -87,6 +89,7 @@ jobs:
         run: |
           $tools = @(
             "cmake"
+            "ctest"
             "ninja"
             "glslc"
             "xxd"
@@ -96,12 +99,17 @@ jobs:
             $tools += "spirv-cross"
           }
 
+          if ($env:RUNNER_OS -eq "Linux") {
+            $tools += "xvfb-run"
+          }
+
           foreach ($tool in $tools) {
             $command = Get-Command $tool -ErrorAction Stop
             Write-Host "${tool}: $($command.Source)"
           }
 
           cmake --version
+          ctest --version
           ninja --version
           glslc --version
           xxd -v
@@ -165,6 +173,11 @@ jobs:
             Get-Command ccache -ErrorAction Stop
           }
 
+          if ($env:RUNNER_OS -eq "Linux") {
+            $env:SDL_VIDEO_DRIVER = "x11"
+            $env:SDL_GPU_DRIVER = "vulkan"
+          }
+
           $dependencies = [ordered]@{
             SDL3       = "sdl3"
             SDL3_IMAGE = "sdl3_image"
@@ -190,12 +203,13 @@ jobs:
               }
             }
 
-            # Configure.
+            # Configure the engine.
 
             Write-Host "::group::Configure $config"
 
             cmake --preset $config `
               -DFLINT_BUILD_TESTS=ON `
+              -DFLINT_BUILD_EXAMPLES=ON `
               @compilerArgs `
               @dependencyArgs
 
@@ -205,7 +219,7 @@ jobs:
 
             Write-Host "::endgroup::"
 
-            # Build.
+            # Build the engine, tests and examples.
 
             Write-Host "::group::Build $config"
 
@@ -217,13 +231,21 @@ jobs:
 
             Write-Host "::endgroup::"
 
-            # Test.
+            # Validate the engine.
 
             Write-Host "::group::Test $config"
 
-            ctest --preset $config `
-              --output-on-failure `
-              --no-tests=error
+            if ($env:RUNNER_OS -eq "Linux") {
+              xvfb-run -a ctest --preset $config `
+                --output-on-failure `
+                --no-tests=error
+            }
+            else {
+              ctest --preset $config `
+                -LE graphics `
+                --output-on-failure `
+                --no-tests=error
+            }
 
             if ($LASTEXITCODE -ne 0) {
               exit $LASTEXITCODE
@@ -237,6 +259,7 @@ jobs:
 
             $sdk = Join-Path $env:GITHUB_WORKSPACE "install/$config"
             $sdkBuild = Join-Path $env:GITHUB_WORKSPACE "build/sdk-$config"
+            $exampleBuild = Join-Path $env:GITHUB_WORKSPACE "build/example-$config"
             $buildType = if ($config -eq "debug") { "Debug" } else { "Release" }
 
             cmake --install "build/$config" --prefix "$sdk"
@@ -247,9 +270,9 @@ jobs:
 
             Write-Host "::endgroup::"
 
-            # Configure and build an independent SDK consumer.
+            # Configure and build the independent SDK validation project.
 
-            Write-Host "::group::Build SDK smoke test $config"
+            Write-Host "::group::Build SDK validation $config"
 
             $sdkCompilerArgs = @($compilerArgs | Where-Object {
               $_ -notmatch '^-DCMAKE_C_(COMPILER|COMPILER_LAUNCHER)='
@@ -260,6 +283,7 @@ jobs:
               -G Ninja `
               "-DCMAKE_BUILD_TYPE:STRING=$buildType" `
               "-DCMAKE_PREFIX_PATH=$sdk" `
+              -DBUILD_TESTING=ON `
               @sdkCompilerArgs
 
             if ($LASTEXITCODE -ne 0) {
@@ -274,24 +298,59 @@ jobs:
 
             Write-Host "::endgroup::"
 
-            # Run against the installed libraries.
+            # Validate the installed SDK.
 
-            Write-Host "::group::Run SDK smoke test $config"
+            Write-Host "::group::Validate SDK $config"
 
-            $executable = Join-Path $sdkBuild "FlintSDKSmoke"
-
-            if ($env:RUNNER_OS -eq "Windows") {
-              if (Test-Path "$sdk/bin") {
-                Get-ChildItem "$sdk/bin" -Filter "*.dll" -File -ErrorAction Stop |
-                Copy-Item -Destination $sdkBuild -Force -ErrorAction Stop
-              }
-
-              $executable += ".exe"
-            }
-            & $executable
+            ctest --test-dir "$sdkBuild" `
+              --output-on-failure `
+              --no-tests=error
 
             if ($LASTEXITCODE -ne 0) {
               exit $LASTEXITCODE
+            }
+
+            Write-Host "::endgroup::"
+
+            # Configure and build a standalone application.
+
+            Write-Host "::group::Build standalone example $config"
+
+            cmake -S examples/minimal `
+              -B "$exampleBuild" `
+              -G Ninja `
+              "-DCMAKE_BUILD_TYPE:STRING=$buildType" `
+              "-DCMAKE_PREFIX_PATH=$sdk" `
+              -DBUILD_TESTING=ON `
+              @sdkCompilerArgs
+
+            if ($LASTEXITCODE -ne 0) {
+              exit $LASTEXITCODE
+            }
+
+            cmake --build "$exampleBuild"
+
+            if ($LASTEXITCODE -ne 0) {
+              exit $LASTEXITCODE
+            }
+
+            Write-Host "::endgroup::"
+
+            # Validate the standalone application's lifecycle.
+
+            Write-Host "::group::Validate standalone example $config"
+
+            if ($env:RUNNER_OS -eq "Linux") {
+              xvfb-run -a ctest --test-dir "$exampleBuild" `
+                --output-on-failure `
+                --no-tests=error
+
+              if ($LASTEXITCODE -ne 0) {
+                exit $LASTEXITCODE
+              }
+            }
+            else {
+              Write-Host "Graphical validation skipped: GPU availability not established."
             }
 
             Write-Host "::endgroup::"
