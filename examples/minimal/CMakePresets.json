@@ -42,14 +42,6 @@
       "name": "release",
       "configurePreset": "release"
     },
-    {
-      "name": "run-debug",
-      "inherits": "debug"
-    },
-    {
-      "name": "run-release",
-      "inherits": "release"
-    }
   ],
   "testPresets": [
     {
