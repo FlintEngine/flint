@@ -86,6 +86,10 @@ namespace Flint {
   template <typename T>
   struct Rect {
       union {
+#if defined(__GNUC__) || defined(__clang__)
+  #pragma GCC diagnostic push
+  #pragma GCC diagnostic ignored "-Wpedantic"
+#endif
           struct {
               Vec2<T> position; /**< Top-left corner of the rectangle. */
               Vec2<T> size;     /**< Width (x) and height (y) of the rectangle. */
@@ -94,6 +98,9 @@ namespace Flint {
           struct {
               T x, y, w, h;
           };
+#if defined(__GNUC__) || defined(__clang__)
+  #pragma GCC diagnostic pop
+#endif
       };
 
       Rect() = default;

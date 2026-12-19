@@ -174,7 +174,8 @@ namespace Flint {
        * @param pipelineInfo Partially populated create-info struct.
        * @return true to proceed, false to abort pipeline creation.
        */
-      virtual bool configurePipeline(SDL_GPUGraphicsPipelineCreateInfo &pipelineInfo) {
+      virtual bool
+      configurePipeline([[maybe_unused]] SDL_GPUGraphicsPipelineCreateInfo &pipelineInfo) {
         return true;
       }
 
