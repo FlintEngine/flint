@@ -67,3 +67,7 @@ vendor/*
 *.msp
 *.txz
 
+#editor configs
+.idea
+.idea/.idea.*.cmake
+CMakeLists.*.user
