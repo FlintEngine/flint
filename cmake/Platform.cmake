@@ -3,6 +3,8 @@
 
 include_guard(DIRECTORY)
 
+include(RuntimeDependencies)
+
 function(flint_configure_platform target)
   target_compile_definitions(${target} PUBLIC
           $<$<CONFIG:Debug>:FLINT_DEBUG>
@@ -44,20 +46,4 @@ function(flint_configure_platform target)
   target_link_libraries(${target} PRIVATE
           Threads::Threads
   )
-endfunction()
-
-function(flint_stage_runtime_dependencies target)
-  if(WIN32 AND FLINT_BUILD_SHARED)
-    add_custom_command(
-            TARGET ${target}
-            POST_BUILD
-
-            COMMAND ${CMAKE_COMMAND} -E copy_if_different
-            $<TARGET_RUNTIME_DLLS:${target}>
-            $<TARGET_FILE_DIR:${target}>
-
-            COMMAND_EXPAND_LISTS
-            VERBATIM
-    )
-  endif()
 endfunction()

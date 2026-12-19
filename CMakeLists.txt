@@ -81,11 +81,11 @@ flint_configure_install(Flint)
 
 option(FLINT_BUILD_EXAMPLES "Build Flint example applications" OFF)
 
-if(FLINT_BUILD_EXAMPLES)
-  add_subdirectory(examples/minimal)
-endif()
-
 if(FLINT_BUILD_TESTS)
   enable_testing()
   add_subdirectory(tests)
+endif()
+
+if(FLINT_BUILD_EXAMPLES)
+  add_subdirectory(examples/minimal)
 endif()

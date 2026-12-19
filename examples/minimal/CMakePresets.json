@@ -44,13 +44,11 @@
     },
     {
       "name": "run-debug",
-      "inherits": "debug",
-      "targets": ["run"]
+      "inherits": "debug"
     },
     {
       "name": "run-release",
-      "inherits": "release",
-      "targets": ["run"]
+      "inherits": "release"
     }
   ],
   "testPresets": [

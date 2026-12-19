@@ -26,6 +26,13 @@ function(flint_configure_install target)
           DESTINATION "${CMAKE_INSTALL_LIBDIR}/cmake/Flint"
   )
 
+  install(
+          FILES
+          "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/RuntimeDependencies.cmake"
+          "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/CopyRuntimeDependencies.cmake"
+          DESTINATION "${CMAKE_INSTALL_LIBDIR}/cmake/Flint"
+  )
+
   configure_package_config_file(
           "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/FlintConfig.cmake.in"
           "${CMAKE_CURRENT_BINARY_DIR}/FlintConfig.cmake"
