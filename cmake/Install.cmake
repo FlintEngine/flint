@@ -8,6 +8,16 @@ include(CMakePackageConfigHelpers)
 include(Licenses)
 
 function(flint_configure_install target)
+  if(APPLE)
+    set_target_properties(${target} PROPERTIES
+            INSTALL_RPATH "@loader_path"
+    )
+  elseif(UNIX)
+    set_target_properties(${target} PROPERTIES
+            INSTALL_RPATH "$ORIGIN"
+    )
+  endif()
+
   install(TARGETS ${target}
           EXPORT FlintTargets
           RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}"
