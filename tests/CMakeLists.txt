@@ -88,3 +88,8 @@ add_test(
         NAME FlintTests
         COMMAND FlintTests
 )
+
+set_tests_properties(FlintTests PROPERTIES
+        TIMEOUT 60
+        LABELS "unit"
+)

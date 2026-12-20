@@ -17,7 +17,7 @@ namespace {
 }
 
 int main() {
-  Flint::Log::init("FlintSDKSmoke", Flint::LOG_LEVEL::Info, Flint::LOG_LEVEL::Info);
+  Flint::Log::init("FlintSDK Validation", Flint::LOG_LEVEL::Info, Flint::LOG_LEVEL::Info);
 
   FLINT_APP_INFO("Flint SDK initialized");
 
@@ -26,7 +26,7 @@ int main() {
   logVersion("SDL3_ttf", TTF_Version());
   logVersion("SDL3_mixer", MIX_Version());
 
-  FLINT_APP_INFO("SDK smoke test passed");
+  FLINT_APP_INFO("SDK Validation Test passed");
 
   return 0;
 }

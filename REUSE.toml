@@ -64,7 +64,8 @@ path = [
     ".gitignore",
     ".pre-commit-config.yaml",
     ".doxygen",
-    "CMakePresets.json"
+    "CMakePresets.json",
+    "examples/**/CMakePresets.json"
 ]
 precedence = "aggregate"
 SPDX-FileCopyrightText = "2026 Manuel Osorio"
