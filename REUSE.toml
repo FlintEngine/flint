@@ -72,6 +72,9 @@ SPDX-FileCopyrightText = "2026 Manuel Osorio"
 SPDX-License-Identifier = "CC0-1.0"
 
 [[annotations]]
-path = "documentation/images/guides/**"
+path = [
+    "documentation/images/guides/**",
+    "documentation/footer.html"
+]
 SPDX-FileCopyrightText = "2026 Manuel Osorio"
 SPDX-License-Identifier = "MIT"
