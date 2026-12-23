@@ -17,6 +17,8 @@ path = [
     "documentation/guides/*.md",
     "documentation/examples/*.md",
     "documentation/legal/*.md",
+    "documentation/images/guides/**",
+    "documentation/footer.html",
     "THIRD_PARTY_NOTICES.md"
 ]
 precedence = "aggregate"
@@ -70,11 +72,3 @@ path = [
 precedence = "aggregate"
 SPDX-FileCopyrightText = "2026 Manuel Osorio"
 SPDX-License-Identifier = "CC0-1.0"
-
-[[annotations]]
-path = [
-    "documentation/images/guides/**",
-    "documentation/footer.html"
-]
-SPDX-FileCopyrightText = "2026 Manuel Osorio"
-SPDX-License-Identifier = "MIT"

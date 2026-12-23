@@ -1,8 +1,3 @@
-<!--
-SPDX-License-Identifier: MIT
-SPDX-FileCopyrightText: 2025-2026 Manuel Osorio
--->
-
 # Getting Started {#getting-started}
 
 This guide walks through building Flint from source, installing the engine as a CMake SDK, and creating your first Flint-powered application.
