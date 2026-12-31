@@ -23,7 +23,14 @@ When building Flint from source, the following shader tools are also required:
 - `xxd` — embeds generated shader binaries into C++ headers.
 - `spirv-cross` — converts SPIR-V into Metal Shading Language on macOS.
 
-Flint uses CMake's `FetchContent` to download and build its primary third-party dependencies. SDL3 and its extension libraries do not need to be installed manually.
+Flint acquires its third-party dependencies during CMake
+configuration. SDL3, its extension libraries, and spdlog
+are obtained through CMake's `FetchContent`. TinyXML2 and
+Doctest are downloaded directly into the build directory,
+with Doctest required only when building tests.
+
+SDL3 and its extension libraries do not need to be
+installed manually.
 
 ### Windows
 

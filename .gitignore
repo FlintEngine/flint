@@ -26,13 +26,6 @@ install/
 Makefile
 *.make
 
-# 3rd party dependencies
-!vendor/
-vendor/*
-!vendor/bin
-!vendor/tinyxml
-!vendor/doctest
-
 # compressed files
 *.7z
 *.jar

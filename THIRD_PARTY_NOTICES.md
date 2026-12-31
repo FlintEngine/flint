@@ -30,7 +30,6 @@ assets, and development tools governed by their respective licenses.
 | Component | Version / Revision | License | Purpose |
 |---|---|---|---|
 | Doctest | `2.5.0` | MIT | Automated C++ testing |
-| Premake | `5.0.0-beta3` | BSD-3-Clause | Build-system generation |
 | Doxygen Awesome CSS | Pinned Git submodule revision | MIT | Documentation website theme |
 
 Development and documentation components are not necessarily
@@ -101,18 +100,9 @@ The exact {fmt} revision depends on the selected spdlog revision.
 - **Copyright:** Copyright (c) 2016-2023 Viktor Kirilov
 - **License:** MIT
 
-Doctest is used by Flint's automated test suite and is not
-required by ordinary applications consuming the engine.
-
-### Premake
-
-- **Source:** https://github.com/premake/premake-core
-- **Copyright:** Copyright (c) 2003-2022 Jess Perkins and individual contributors
-- **License:** BSD-3-Clause
-
-Premake is build tooling and is not incorporated into an
-application merely because it was used to generate its
-build files.
+Doctest is downloaded during CMake configuration when tests
+are enabled. It is used by Flint's automated test suite and
+is not required by ordinary applications consuming the engine.
 
 ### Doxygen Awesome CSS
 
@@ -220,7 +210,6 @@ These include:
 - `Zlib.txt`
 - `MIT.txt`
 - `OFL-1.1.txt`
-- `BSD-3-Clause.txt`
 - `CC0-1.0.txt`
 
 Standard SPDX license texts are not a substitute for
@@ -310,18 +299,6 @@ copyright and permission notices.
 
 Redistribution of source code and other copies outside
 the exception remains subject to the MIT license terms.
-
-### BSD-3-Clause
-
-The BSD 3-Clause license requires applicable copyright
-notices, license conditions, and disclaimers to be preserved
-in source and binary redistributions.
-
-The names of copyright holders or contributors may not
-be used to endorse derived products without permission.
-
-For Premake, these requirements apply when distributing
-Premake itself, rather than merely using it as a build tool.
 
 ### SIL Open Font License 1.1
 
