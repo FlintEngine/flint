@@ -1,9 +1,3 @@
-
-<!--
-SPDX-License-Identifier: MIT
-SPDX-FileCopyrightText: 2025-2026 Manuel Osorio
--->
-
 # Getting Started {#getting-started}
 
 This guide walks through building Flint from source, installing the engine as a CMake SDK, and creating your first Flint-powered application.
@@ -234,25 +228,57 @@ Applications consuming Flint must target an architecture supported by the instal
 
 ## Run the Tests
 
-Flint uses Doctest for automated engine testing.
+Flint uses Doctest for unit testing and CTest for automated
+test execution and application validation.
 
 When using the provided CMake presets:
 
 ```sh
-ctest --preset debug
-
-ctest --preset release
+ctest --preset debug --no-tests=error
+ctest --preset release --no-tests=error
 ```
 
 For manually configured builds:
 
 ```sh
 ctest --test-dir build/debug -C Debug --output-on-failure
-
 ctest --test-dir build/release -C Release --output-on-failure
 ```
 
-Tests require `FLINT_BUILD_TESTS` to be enabled.
+Engine tests require `FLINT_BUILD_TESTS=ON`.
+Graphical application validation additionally requires
+`FLINT_BUILD_EXAMPLES=ON`.
+
+Make sure the project has been built before running the tests.
+
+### Test Filtering
+
+To run only the engine unit tests:
+
+```sh
+ctest --preset debug -L unit
+```
+
+To run only graphical application validation:
+
+```sh
+ctest --preset debug -L graphics
+```
+
+To exclude graphical tests on systems without a compatible
+display or GPU backend:
+
+```sh
+ctest --preset debug -LE graphics
+```
+
+### Continuous Integration
+
+Continuous integration validates Debug and Release engine builds,
+unit tests, and installed SDK consumption on Windows, Linux,
+and macOS.
+
+Automated graphical application validation currently runs on Linux.
 
 ## Install the Flint SDK
 
@@ -308,6 +334,61 @@ This is particularly important on Windows, where incompatible MSVC toolsets or r
 
 Use the Debug SDK for Debug applications and the Release SDK for Release applications.
 
+## Run the Minimal Example
+
+Flint includes a minimal application in `examples/minimal` that
+demonstrates the application lifecycle, window creation, game
+states, and rendering initialization.
+
+### Building Alongside Flint
+
+From the Flint repository root:
+
+```sh
+cmake --preset debug -DFLINT_BUILD_EXAMPLES=ON
+cmake --build --preset debug --target MinimalExample
+```
+
+### Building Against an Installed SDK
+
+After installing the Debug SDK:
+
+```sh
+cd examples/minimal
+
+cmake --preset debug \
+    -DCMAKE_PREFIX_PATH=/path/to/flint/install/debug
+
+cmake --build --preset debug
+```
+
+Ensure the example uses a compiler and toolchain compatible with the installed SDK.
+
+### Running the Example
+
+For builds alongside Flint, the executable is located in
+`build/debug/examples/minimal/`.
+
+For standalone builds, the executable is located in
+`examples/minimal/build/debug/`.
+
+Run `MinimalExample.exe` on Windows or `./MinimalExample`
+on Linux and macOS from the corresponding directory.
+
+![Minimal Flint application running on Windows](../images/guides/getting-started-minimal-example.png)
+
+A successfully initialized Flint application running with a custom background color.
+
+### Automated Validation
+
+The minimal example supports an automated validation mode that exercises application initialization, the rendering loop, and shutdown without user interaction.
+
+```sh
+ctest --preset debug -R MinimalExample.Validation --output-on-failure --no-tests=error
+```
+
+Testing must be enabled when configuring the project. Graphical validation requires a compatible SDL3 GPU backend.
+
 ## Create Your First Application
 
 Create a new project directory outside the Flint repository:
@@ -336,6 +417,8 @@ add_executable(HelloFlint main.cpp)
 
 target_link_libraries(HelloFlint PRIVATE Flint::Flint)
 
+flint_stage_runtime_dependencies(HelloFlint)
+
 add_custom_command(
     TARGET HelloFlint
     POST_BUILD
@@ -343,26 +426,15 @@ add_custom_command(
         "$<TARGET_FILE_DIR:HelloFlint>/assets"
     VERBATIM
 )
-
-if(WIN32)
-    add_custom_command(
-        TARGET HelloFlint
-        POST_BUILD
-        COMMAND ${CMAKE_COMMAND} -E copy_directory
-            "${FLINT_SDK_DIR}/bin"
-            "$<TARGET_FILE_DIR:HelloFlint>"
-        VERBATIM
-    )
-endif()
 ```
 
 The imported `Flint::Flint` target provides the engine's public include directories, required compile definitions, and transitive library dependencies.
 
-On Windows, the example also stages runtime DLLs from the installed SDK.
+The `flint_stage_runtime_dependencies()` function copies runtime DLLs known to CMake and supported MinGW compiler runtimes alongside the application executable on Windows.
 
-For this example, the SDK directory is supplied through the `FLINT_SDK_DIR` configuration variable.
+On Linux and macOS, the function performs no action.
 
-If the installed SDK has no `bin/` directory, omit the Windows runtime-copy command.
+The post-build command creates an empty asset directory alongside the executable. Applications containing assets must also arrange for those assets to be copied or packaged.
 
 ## Application Lifecycle
 
@@ -432,7 +504,7 @@ class HelloApplication final : public Flint::Application {
     }
 
     void onInit() override {
-      getRenderer().setClearColor({30, 35, 45, 255});
+      getRenderer().setClearColor({213, 81, 40});
 
       FLINT_APP_INFO("Hello, Flint!");
     }
@@ -610,7 +682,9 @@ Configure the project using the installed Release SDK.
 From Command Prompt:
 
 ```bat
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH=C:/path/to/flint/install/release -DFLINT_SDK_DIR=C:/path/to/flint/install/release
+cmake -S . -B build ^
+    -DCMAKE_BUILD_TYPE=Release ^
+    -DCMAKE_PREFIX_PATH=C:/path/to/flint/install/release
 
 cmake --build build --config Release
 ```
@@ -632,8 +706,7 @@ When using a single-configuration generator, the executable may instead be locat
 ```sh
 cmake -S . -B build \
     -DCMAKE_BUILD_TYPE=Release \
-    -DCMAKE_PREFIX_PATH=/path/to/flint/install/release \
-    -DFLINT_SDK_DIR=/path/to/flint/install/release
+    -DCMAKE_PREFIX_PATH=/path/to/flint/install/release
 
 cmake --build build --config Release
 ```
@@ -648,7 +721,7 @@ cd build
 
 Multi-configuration generators may place the executable inside a configuration-specific subdirectory.
 
-If everything is configured correctly, a window titled **Hello, Flint!** should appear with a dark background.
+If everything is configured correctly, a window titled **Hello, Flint!** should appear with an orange background.
 
 ## Debug Development
 
@@ -657,8 +730,7 @@ To develop against the Debug SDK, configure your application in a separate build
 ```sh
 cmake -S . -B build/debug \
     -DCMAKE_BUILD_TYPE=Debug \
-    -DCMAKE_PREFIX_PATH=/path/to/flint/install/debug \
-    -DFLINT_SDK_DIR=/path/to/flint/install/debug
+    -DCMAKE_PREFIX_PATH=/path/to/flint/install/debug
 
 cmake --build build/debug --config Debug
 ```
@@ -730,9 +802,17 @@ Flint's shader generation scripts run automatically during engine builds.
 
 ### Missing DLLs on Windows
 
-Ensure the required DLLs from the installed SDK's `bin/` directory are available next to the application executable.
+Ensure runtime dependency staging is configured for your application target:
 
-A static Release build of Flint may still require dynamically linked third-party runtime libraries.
+```cmake
+target_link_libraries(HelloFlint PRIVATE Flint::Flint)
+
+flint_stage_runtime_dependencies(HelloFlint)
+```
+
+Rebuild the application to stage its runtime dependencies alongside the executable.
+
+Ensure the application and installed SDK use compatible compiler toolchains and C++ runtimes.
 
 ### Unresolved External Symbols on Windows
 

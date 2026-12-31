@@ -17,6 +17,8 @@ path = [
     "documentation/guides/*.md",
     "documentation/examples/*.md",
     "documentation/legal/*.md",
+    "documentation/images/guides/**",
+    "documentation/footer.html",
     "THIRD_PARTY_NOTICES.md"
 ]
 precedence = "aggregate"
