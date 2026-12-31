@@ -1,10 +1,15 @@
 # Getting Started {#getting-started}
 
-This guide walks through building Flint from source, installing the engine as a CMake SDK, and creating your first Flint-powered application.
+This guide walks through building Flint from source, installing the engine as a
+CMake SDK, and creating your first Flint-powered application.
 
-Flint supports Windows, Linux, and macOS. Game logic is written directly in C++20, while Flint provides the underlying application lifecycle, rendering, windowing, input, audio, UI, and resource management systems.
+Flint supports Windows, Linux, and macOS. Game logic is written directly in
+C++20, while Flint provides the underlying application lifecycle, rendering,
+windowing, input, audio, UI, and resource management systems.
 
-> **Alpha notice:** Flint is currently in pre-1.0 development. Public APIs and ABI compatibility may change between releases. Pin an exact release tag or commit when integrating Flint into your project.
+> **Alpha notice:** Flint is currently in pre-1.0 development. Public APIs and
+> ABI compatibility may change between releases. Pin an exact release tag or
+> commit when integrating Flint into your project.
 
 ## Prerequisites
 
@@ -23,14 +28,12 @@ When building Flint from source, the following shader tools are also required:
 - `xxd` — embeds generated shader binaries into C++ headers.
 - `spirv-cross` — converts SPIR-V into Metal Shading Language on macOS.
 
-Flint acquires its third-party dependencies during CMake
-configuration. SDL3, its extension libraries, and spdlog
-are obtained through CMake's `FetchContent`. TinyXML2 and
-Doctest are downloaded directly into the build directory,
-with Doctest required only when building tests.
+Flint acquires its third-party dependencies during CMake configuration. SDL3,
+its extension libraries, and spdlog are obtained through CMake's `FetchContent`.
+TinyXML2 and Doctest are downloaded directly into the build directory, with
+Doctest required only when building tests.
 
-SDL3 and its extension libraries do not need to be
-installed manually.
+SDL3 and its extension libraries do not need to be installed manually.
 
 ### Windows
 
@@ -59,7 +62,8 @@ glslc --version
 xxd -v
 ```
 
-When using Ninja with MSVC, run the build commands from a Visual Studio Developer Command Prompt.
+When using Ninja with MSVC, run the build commands from a Visual Studio
+Developer Command Prompt.
 
 Alternatively, use CMake's default Visual Studio generator.
 
@@ -84,7 +88,8 @@ sudo apt-get install -y \
 
 Other Linux distributions may provide equivalent packages under different names.
 
-Ensure the installed compiler and standard library provide the C++20 features required by Flint.
+Ensure the installed compiler and standard library provide the C++20 features
+required by Flint.
 
 ### macOS
 
@@ -102,9 +107,11 @@ brew install cmake git ninja shaderc spirv-cross
 
 Ensure `xxd` is also available on PATH.
 
-Flint uses Metal as its default graphics backend on macOS and supports Apple Silicon and Intel builds.
+Flint uses Metal as its default graphics backend on macOS and supports Apple
+Silicon and Intel builds.
 
-The currently validated game integration uses macOS 14.6 as its deployment target.
+The currently validated game integration uses macOS 14.6 as its deployment
+target.
 
 ## Get the Source
 
@@ -126,26 +133,28 @@ git submodule update --init --recursive
 
 Replace `<release-tag>` with an available Flint release tag or an exact commit.
 
-The initial CMake configuration downloads the required third-party dependencies automatically.
+The initial CMake configuration downloads the required third-party dependencies
+automatically.
 
 ## Build Configurations
 
 Flint provides two primary build configurations.
 
-| Feature | Debug | Release |
-|---|---|---|
-| Engine library | Shared | Static |
-| Game-module hot reload | Available | Disabled |
-| Asset hot reload | Enabled by default | Disabled by default |
-| GPU resource tracking | Enabled | Disabled |
-| Compiler optimization | Debug | Release |
-| Intended use | Development | Distribution |
+| Feature                | Debug              | Release             |
+| ---------------------- | ------------------ | ------------------- |
+| Engine library         | Shared             | Static              |
+| Game-module hot reload | Available          | Disabled            |
+| Asset hot reload       | Enabled by default | Disabled by default |
+| GPU resource tracking  | Enabled            | Disabled            |
+| Compiler optimization  | Debug              | Release             |
+| Intended use           | Development        | Distribution        |
 
 Debug builds are intended for active game development and debugging.
 
 Release builds prioritize optimized execution and static engine linkage.
 
-Flint currently uses one configuration per CMake build directory, even when using a multi-configuration generator such as Visual Studio.
+Flint currently uses one configuration per CMake build directory, even when
+using a multi-configuration generator such as Visual Studio.
 
 Keep Debug and Release builds in separate directories.
 
@@ -181,7 +190,8 @@ build/
 
 ### Using the Default CMake Generator
 
-If you prefer to use your platform's default CMake generator, configure the engine manually.
+If you prefer to use your platform's default CMake generator, configure the
+engine manually.
 
 #### Debug
 
@@ -199,15 +209,20 @@ cmake -S . -B build/release -DCMAKE_BUILD_TYPE=Release
 cmake --build build/release --config Release
 ```
 
-On Windows, this allows CMake to generate Visual Studio projects when a compatible Visual Studio installation is available.
+On Windows, this allows CMake to generate Visual Studio projects when a
+compatible Visual Studio installation is available.
 
-Do not reuse an existing build directory with a different CMake generator or compiler. Create a new build directory or remove the existing one before changing toolchains.
+Do not reuse an existing build directory with a different CMake generator or
+compiler. Create a new build directory or remove the existing one before
+changing toolchains.
 
 ### Building Without Tests
 
-When Flint is built as a standalone project, its test suite is enabled by default.
+When Flint is built as a standalone project, its test suite is enabled by
+default.
 
-If you only need the engine and its dependencies, disable tests during configuration:
+If you only need the engine and its dependencies, disable tests during
+configuration:
 
 ```sh
 cmake -S . -B build/release -DCMAKE_BUILD_TYPE=Release -DFLINT_BUILD_TESTS=OFF
@@ -231,12 +246,13 @@ cmake --build build/universal-release --config Release
 
 Use a separate build directory for universal builds.
 
-Applications consuming Flint must target an architecture supported by the installed SDK.
+Applications consuming Flint must target an architecture supported by the
+installed SDK.
 
 ## Run the Tests
 
-Flint uses Doctest for unit testing and CTest for automated
-test execution and application validation.
+Flint uses Doctest for unit testing and CTest for automated test execution and
+application validation.
 
 When using the provided CMake presets:
 
@@ -252,9 +268,8 @@ ctest --test-dir build/debug -C Debug --output-on-failure
 ctest --test-dir build/release -C Release --output-on-failure
 ```
 
-Engine tests require `FLINT_BUILD_TESTS=ON`.
-Graphical application validation additionally requires
-`FLINT_BUILD_EXAMPLES=ON`.
+Engine tests require `FLINT_BUILD_TESTS=ON`. Graphical application validation
+additionally requires `FLINT_BUILD_EXAMPLES=ON`.
 
 Make sure the project has been built before running the tests.
 
@@ -272,8 +287,8 @@ To run only graphical application validation:
 ctest --preset debug -L graphics
 ```
 
-To exclude graphical tests on systems without a compatible
-display or GPU backend:
+To exclude graphical tests on systems without a compatible display or GPU
+backend:
 
 ```sh
 ctest --preset debug -LE graphics
@@ -281,9 +296,8 @@ ctest --preset debug -LE graphics
 
 ### Continuous Integration
 
-Continuous integration validates Debug and Release engine builds,
-unit tests, and installed SDK consumption on Windows, Linux,
-and macOS.
+Continuous integration validates Debug and Release engine builds, unit tests,
+and installed SDK consumption on Windows, Linux, and macOS.
 
 Automated graphical application validation currently runs on Linux.
 
@@ -305,7 +319,8 @@ cmake --install build/debug --config Debug --prefix install/debug
 cmake --install build/release --config Release --prefix install/release
 ```
 
-The resulting installation contains Flint's public headers, libraries, CMake package configuration, third-party dependencies, and license materials.
+The resulting installation contains Flint's public headers, libraries, CMake
+package configuration, third-party dependencies, and license materials.
 
 A typical installation looks like this:
 
@@ -321,9 +336,11 @@ install/
     └── share/
 ```
 
-On Windows, runtime DLLs are also installed into the corresponding SDK's `bin/` directory.
+On Windows, runtime DLLs are also installed into the corresponding SDK's `bin/`
+directory.
 
-The `lib/` directory contains the libraries and exported CMake package configuration used by consuming applications.
+The `lib/` directory contains the libraries and exported CMake package
+configuration used by consuming applications.
 
 ### SDK Compatibility
 
@@ -337,15 +354,17 @@ Ensure the following match:
 - Compatible compiler and standard library.
 - Compatible C++ runtime.
 
-This is particularly important on Windows, where incompatible MSVC toolsets or runtime libraries can produce linker errors or runtime failures.
+This is particularly important on Windows, where incompatible MSVC toolsets or
+runtime libraries can produce linker errors or runtime failures.
 
-Use the Debug SDK for Debug applications and the Release SDK for Release applications.
+Use the Debug SDK for Debug applications and the Release SDK for Release
+applications.
 
 ## Run the Minimal Example
 
-Flint includes a minimal application in `examples/minimal` that
-demonstrates the application lifecycle, window creation, game
-states, and rendering initialization.
+Flint includes a minimal application in `examples/minimal` that demonstrates the
+application lifecycle, window creation, game states, and rendering
+initialization.
 
 ### Building Alongside Flint
 
@@ -369,7 +388,8 @@ cmake --preset debug \
 cmake --build --preset debug
 ```
 
-Ensure the example uses a compiler and toolchain compatible with the installed SDK.
+Ensure the example uses a compiler and toolchain compatible with the installed
+SDK.
 
 ### Running the Example
 
@@ -379,22 +399,26 @@ For builds alongside Flint, the executable is located in
 For standalone builds, the executable is located in
 `examples/minimal/build/debug/`.
 
-Run `MinimalExample.exe` on Windows or `./MinimalExample`
-on Linux and macOS from the corresponding directory.
+Run `MinimalExample.exe` on Windows or `./MinimalExample` on Linux and macOS
+from the corresponding directory.
 
 ![Minimal Flint application running on Windows](../images/guides/getting-started-minimal-example.png)
 
-A successfully initialized Flint application running with a custom background color.
+A successfully initialized Flint application running with a custom background
+color.
 
 ### Automated Validation
 
-The minimal example supports an automated validation mode that exercises application initialization, the rendering loop, and shutdown without user interaction.
+The minimal example supports an automated validation mode that exercises
+application initialization, the rendering loop, and shutdown without user
+interaction.
 
 ```sh
 ctest --preset debug -R MinimalExample.Validation --output-on-failure --no-tests=error
 ```
 
-Testing must be enabled when configuring the project. Graphical validation requires a compatible SDL3 GPU backend.
+Testing must be enabled when configuring the project. Graphical validation
+requires a compatible SDL3 GPU backend.
 
 ## Create Your First Application
 
@@ -407,7 +431,8 @@ hello-flint/
 └── main.cpp
 ```
 
-The `assets/` directory will serve as the application's default resource directory.
+The `assets/` directory will serve as the application's default resource
+directory.
 
 ### Configure the Application
 
@@ -435,13 +460,18 @@ add_custom_command(
 )
 ```
 
-The imported `Flint::Flint` target provides the engine's public include directories, required compile definitions, and transitive library dependencies.
+The imported `Flint::Flint` target provides the engine's public include
+directories, required compile definitions, and transitive library dependencies.
 
-The `flint_stage_runtime_dependencies()` function copies runtime DLLs known to CMake and supported MinGW compiler runtimes alongside the application executable on Windows.
+The `flint_stage_runtime_dependencies()` function copies runtime DLLs known to
+CMake and supported MinGW compiler runtimes alongside the application executable
+on Windows.
 
 On Linux and macOS, the function performs no action.
 
-The post-build command creates an empty asset directory alongside the executable. Applications containing assets must also arrange for those assets to be copied or packaged.
+The post-build command creates an empty asset directory alongside the
+executable. Applications containing assets must also arrange for those assets to
+be copied or packaged.
 
 ## Application Lifecycle
 
@@ -463,13 +493,13 @@ The application provides an initial game state through `createInitialState()`.
 
 A game state derives from `Flint::State` and implements:
 
-| Method | Purpose |
-|---|---|
-| `handleInput()` | Process input and window events |
-| `update()` | Advance game logic |
-| `render()` | Submit rendering work |
-| `onEnter()` | Optional state activation callback |
-| `onExit()` | Optional state deactivation callback |
+| Method          | Purpose                              |
+| --------------- | ------------------------------------ |
+| `handleInput()` | Process input and window events      |
+| `update()`      | Advance game logic                   |
+| `render()`      | Submit rendering work                |
+| `onEnter()`     | Optional state activation callback   |
+| `onExit()`      | Optional state deactivation callback |
 
 ## Implement the Application
 
@@ -538,15 +568,18 @@ int main() {
 }
 ```
 
-This application creates a window, initializes Flint's runtime systems, and runs a minimal game state with a custom background color.
+This application creates a window, initializes Flint's runtime systems, and runs
+a minimal game state with a custom background color.
 
-Calling `pollEvents()` inside `handleInput()` allows Flint to process window events, including its global quit and fullscreen handlers.
+Calling `pollEvents()` inside `handleInput()` allows Flint to process window
+events, including its global quit and fullscreen handlers.
 
 The application runs until the window is closed.
 
 ## Understanding FlintConfig
 
-`Flint::FlintConfig` groups the configuration used to initialize a Flint application.
+`Flint::FlintConfig` groups the configuration used to initialize a Flint
+application.
 
 ```cpp
 Flint::FlintConfig config;
@@ -571,7 +604,8 @@ config.app.fullscreen = false;
 config.app.assetRoot = "assets";
 ```
 
-This section controls application metadata, window properties, and the default asset root.
+This section controls application metadata, window properties, and the default
+asset root.
 
 ### Engine Configuration
 
@@ -594,7 +628,8 @@ When the graphics backend is set to `AUTO`, Flint selects:
 - Vulkan on Windows and Linux.
 - Metal on macOS.
 
-Flint also exposes an explicit Direct3D 12 backend selection, although it is not part of the default validated integration described in this guide.
+Flint also exposes an explicit Direct3D 12 backend selection, although it is not
+part of the default validated integration described in this guide.
 
 ### Logging Configuration
 
@@ -611,13 +646,15 @@ Engine and application logging levels can be configured independently.
 config.codeHotReload.enabled = false;
 ```
 
-Game-module hot reload requires a compatible Debug engine build and additional game-module configuration.
+Game-module hot reload requires a compatible Debug engine build and additional
+game-module configuration.
 
 It is disabled by default and is not required for the first application.
 
 ## Asset Loading
 
-If no custom asset loader is provided, `Flint::Application` creates and owns a disk-backed `Flint::FileSystem` asset loader using the configured asset root.
+If no custom asset loader is provided, `Flint::Application` creates and owns a
+disk-backed `Flint::FileSystem` asset loader using the configured asset root.
 
 ```cpp
 config.app.assetRoot = "assets";
@@ -676,9 +713,12 @@ HelloApplication app(config, assets);
 app.run();
 ```
 
-An externally provided asset loader must remain alive for the lifetime of the application.
+An externally provided asset loader must remain alive for the lifetime of the
+application.
 
-Custom asset loaders allow applications to provide alternative resource storage and loading strategies without changing Flint's application or rendering interfaces.
+Custom asset loaders allow applications to provide alternative resource storage
+and loading strategies without changing Flint's application or rendering
+interfaces.
 
 ## Build Your Application
 
@@ -706,7 +746,8 @@ cd build\Release
 HelloFlint.exe
 ```
 
-When using a single-configuration generator, the executable may instead be located directly inside `build\`.
+When using a single-configuration generator, the executable may instead be
+located directly inside `build\`.
 
 ### Linux / macOS
 
@@ -726,13 +767,16 @@ cd build
 ./HelloFlint
 ```
 
-Multi-configuration generators may place the executable inside a configuration-specific subdirectory.
+Multi-configuration generators may place the executable inside a
+configuration-specific subdirectory.
 
-If everything is configured correctly, a window titled **Hello, Flint!** should appear with an orange background.
+If everything is configured correctly, a window titled **Hello, Flint!** should
+appear with an orange background.
 
 ## Debug Development
 
-To develop against the Debug SDK, configure your application in a separate build directory.
+To develop against the Debug SDK, configure your application in a separate build
+directory.
 
 ```sh
 cmake -S . -B build/debug \
@@ -744,17 +788,22 @@ cmake --build build/debug --config Debug
 
 Debug builds use the shared Flint engine library.
 
-The engine and its required shared libraries must be accessible to the operating system's runtime loader.
+The engine and its required shared libraries must be accessible to the operating
+system's runtime loader.
 
-On Windows, these libraries are typically staged next to the application executable.
+On Windows, these libraries are typically staged next to the application
+executable.
 
-On Linux and macOS, development builds can use CMake-generated runtime search paths. Redistributable applications require appropriate runtime library staging and relocatable search paths.
+On Linux and macOS, development builds can use CMake-generated runtime search
+paths. Redistributable applications require appropriate runtime library staging
+and relocatable search paths.
 
 ## Rendering
 
 Flint's renderer uses SDL3's GPU API.
 
-The main application loop manages frame acquisition, UI rendering, batched draw execution, and presentation.
+The main application loop manages frame acquisition, UI rendering, batched draw
+execution, and presentation.
 
 Game states provide rendering work through their `render()` method.
 
@@ -767,7 +816,8 @@ The typical rendering lifecycle is:
 5. The UI is emitted into the rendering pipeline.
 6. Flint completes and presents the frame.
 
-Applications using `Flint::Application` generally do not need to call `beginFrame()`, `draw()`, or `endFrame()` manually inside a game state.
+Applications using `Flint::Application` generally do not need to call
+`beginFrame()`, `draw()`, or `endFrame()` manually inside a game state.
 
 For more information, see [Rendering](rendering.md).
 
@@ -781,7 +831,8 @@ Verify that the SDK has been installed:
 cmake --install build/release --config Release --prefix install/release
 ```
 
-Ensure `CMAKE_PREFIX_PATH` points to the SDK installation directory rather than the engine source directory.
+Ensure `CMAKE_PREFIX_PATH` points to the SDK installation directory rather than
+the engine source directory.
 
 ```sh
 cmake -S . -B build \
@@ -791,7 +842,8 @@ cmake -S . -B build \
 
 ### Missing Shader Tools
 
-When building Flint from source, ensure the required shader utilities are available on PATH:
+When building Flint from source, ensure the required shader utilities are
+available on PATH:
 
 ```sh
 glslc --version
@@ -817,15 +869,19 @@ target_link_libraries(HelloFlint PRIVATE Flint::Flint)
 flint_stage_runtime_dependencies(HelloFlint)
 ```
 
-Rebuild the application to stage its runtime dependencies alongside the executable.
+Rebuild the application to stage its runtime dependencies alongside the
+executable.
 
-Ensure the application and installed SDK use compatible compiler toolchains and C++ runtimes.
+Ensure the application and installed SDK use compatible compiler toolchains and
+C++ runtimes.
 
 ### Unresolved External Symbols on Windows
 
-Verify that the engine and application use compatible MSVC toolsets and C++ runtimes.
+Verify that the engine and application use compatible MSVC toolsets and C++
+runtimes.
 
-Building the SDK with a newer MSVC toolset and linking it using an older toolset can cause unresolved standard library symbols.
+Building the SDK with a newer MSVC toolset and linking it using an older toolset
+can cause unresolved standard library symbols.
 
 Use compatible toolchains for both projects and rebuild the SDK if necessary.
 
@@ -854,13 +910,16 @@ config.engine.backend = Flint::GRAPHICS_BACKEND::AUTO;
 
 ### Assets Cannot Be Found
 
-The default asset root is relative to the application's process working directory.
+The default asset root is relative to the application's process working
+directory.
 
-Ensure that the configured asset directory exists and that the application is launched from the expected working directory.
+Ensure that the configured asset directory exists and that the application is
+launched from the expected working directory.
 
 ### Engine Changes Are Not Reflected in the Application
 
-When consuming an installed SDK, changes to the Flint source tree do not automatically update the installed libraries.
+When consuming an installed SDK, changes to the Flint source tree do not
+automatically update the installed libraries.
 
 Rebuild and reinstall the engine:
 
@@ -874,10 +933,15 @@ Then rebuild the consuming application.
 
 ## Next Steps
 
-Once your first Flint application is running, explore the engine's individual systems.
+Once your first Flint application is running, explore the engine's individual
+systems.
 
-- [Architecture](architecture.md) — understand the engine's structure and system boundaries.
-- [Rendering](rendering.md) — learn how to submit drawables and use the GPU rendering pipeline.
+- [Architecture](architecture.md) — understand the engine's structure and system
+  boundaries.
+- [Rendering](rendering.md) — learn how to submit drawables and use the GPU
+  rendering pipeline.
 - [Examples](../examples/index.md) — explore practical engine usage examples.
 
-From here, you can introduce additional game states, load assets, render sprites and geometry, construct user interfaces with FLML, and eventually integrate game-module hot reload into your development workflow.
+From here, you can introduce additional game states, load assets, render sprites
+and geometry, construct user interfaces with FLML, and eventually integrate
+game-module hot reload into your development workflow.
