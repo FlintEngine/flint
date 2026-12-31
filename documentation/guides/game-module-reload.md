@@ -559,7 +559,6 @@ Examples include:
 - Make.
 - MSBuild.
 - Xcodebuild.
-- Premake-generated build projects.
 
 Configure the executable, arguments, and working directory
 according to the selected build system.

@@ -15,8 +15,8 @@ max_line_length = 100
 indent_style = space
 indent_size = 2
 
-# Lua (premake), XML, and Flint Markup Language
-[*.{lua,xml,flml}]
+# XML, and Flint Markup Language
+[*.{xml,flml}]
 indent_style = space
 indent_size = 2
 max_line_length = 100

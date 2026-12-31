@@ -656,7 +656,6 @@ flint/
 ├── scripts/          # Development and build utilities
 ├── src/              # Engine implementation
 ├── tests/            # Engine unit tests and SDK validation
-├── vendor/           # Legacy tooling and vendored components
 ├── LICENSES/         # License texts
 ├── CMakeLists.txt
 ├── CMakePresets.json
@@ -783,7 +782,6 @@ Flint is built using the following open-source libraries:
 - [Ninja](https://ninja-build.org/)
 - [shaderc](https://github.com/google/shaderc)
 - [SPIRV-Cross](https://github.com/KhronosGroup/SPIRV-Cross)
-- [Premake](https://premake.github.io/)
 
 For additional licensing information, including build-dependent and transitive dependencies, see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and the [LICENSES/](LICENSES/) directory.
 
