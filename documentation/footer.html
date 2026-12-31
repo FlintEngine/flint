@@ -19,8 +19,12 @@
 </div>
 
 <script>
-    document.querySelectorAll('img[src*="images/guides/"]').forEach((img) => {
-        img.src = img.src.split("images/guides/")[1];
+    document.querySelectorAll("img.inline").forEach((img) => {
+      const prefix = "images/guides/";
+
+      if (img.src.includes(prefix)) {
+        img.src = img.src.split(prefix)[1];
+      }
     });
 </script>
 
