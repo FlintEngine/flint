@@ -1,7 +1,7 @@
 # Third-Party Notices {#third-party-notices}
 
 Flint Engine is MIT-licensed. See the
-[LICENSE](https://github.com/manuelosorio/flint-engine/blob/master/LICENSE)
+[LICENSE](https://github.com/FlintEngine/flint/blob/master/LICENSE)
 file for the complete license terms.
 
 Flint also uses, embeds, or builds against third-party libraries,
@@ -213,7 +213,7 @@ specific build being distributed.
 ## License Materials Included with Flint
 
 Standard license texts used by the repository are stored in
-[`LICENSES/`](https://github.com/manuelosorio/flint-engine/tree/master/LICENSES).
+[`LICENSES/`](https://github.com/FlintEngine/flint/tree/master/LICENSES).
 
 These include:
 

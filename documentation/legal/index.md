@@ -16,7 +16,7 @@ The applicable copyright and permission notices must be
 preserved as required by the license.
 
 Flint is provided without warranty. See the
-[LICENSE](https://github.com/manuelosorio/flint-engine/blob/master/LICENSE)
+[LICENSE](https://github.com/FlintEngine/flint/blob/master/LICENSE)
 file for the complete license terms and disclaimer.
 
 ## Third-Party Components
@@ -43,8 +43,8 @@ the repository.
 Licensing information is maintained through:
 
 - File-specific SPDX annotations.
-- The repository's [REUSE.toml](https://github.com/manuelosorio/flint-engine/blob/master/REUSE.toml) configuration.
-- License texts in the [LICENSES/](https://github.com/manuelosorio/flint-engine/tree/master/LICENSES) directory.
+- The repository's [REUSE.toml](https://github.com/FlintEngine/flint/blob/master/REUSE.toml) configuration.
+- License texts in the [LICENSES/](https://github.com/FlintEngine/flint/tree/master/LICENSES) directory.
 - Applicable third-party copyright and license notices.
 
 The license assigned to an individual file or asset may differ
